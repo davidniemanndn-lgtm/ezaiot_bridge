@@ -42,28 +42,40 @@ class EzaiotThermostatCard extends HTMLElement {
     };
   }
 
-  _resolveEntities(hass) {
-    const climateId = this.config.entity;
-    const climateObj = hass.states[climateId];
-    const baseName = climateId.replace(/^climate\./, "");
-    const cleanBase = baseName.replace(/_heizung(_\d+)?$/, "");
-    const prefix = this.config.bridge_prefix || baseName;
+_resolveEntities(hass) {
+  const climateId = this.config.entity;
+  const climateObj = hass.states[climateId];
+  const baseName = climateId.replace(/^climate\./, "");
+  const cleanBase = baseName.replace(/_heizung(_\d+)?$/, "");
 
-    const allIds = Object.keys(hass.states);
+  const entityReg = hass.entities || {};
+  const deviceReg = hass.devices || {};
+  const climateDeviceId = entityReg[climateId]?.device_id || null;
+  const climateDevice = climateDeviceId ? deviceReg[climateDeviceId] : null;
+  const climateAreaId = climateDevice?.area_id || entityReg[climateId]?.area_id || null;
 
-    const findEntity = (domain, patterns) => {
-      for (const pat of patterns) {
-        const exact = `${domain}.${pat}`;
-        if (hass.states[exact]) return exact;
-      }
-      for (const pat of patterns) {
-        const hit = allIds.find(
-          (id) => id.startsWith(`${domain}.`) && id.includes(pat)
-        );
-        if (hit) return hit;
-      }
-      return null;
-    };
+  // Kandidaten-Entitäten sammeln: zuerst gleiches Gerät, sonst gleicher Bereich oder passender Basisname
+  const candidateIds = Object.keys(hass.states).filter((id) => {
+    const reg = entityReg[id];
+    if (climateDeviceId && reg?.device_id === climateDeviceId) return true;
+    if (climateAreaId && (reg?.area_id === climateAreaId || deviceReg[reg?.device_id]?.area_id === climateAreaId)) {
+      return id.includes(cleanBase) || id.includes(baseName);
+    }
+    return id.includes(baseName) || id.includes(cleanBase);
+  });
+
+  const findEntity = (domain, patterns) => {
+    const domainCandidates = candidateIds.filter((id) => id.startsWith(`${domain}.`));
+    for (const pat of patterns) {
+      const exact = domainCandidates.find((id) => id === `${domain}.${pat}`);
+      if (exact) return exact;
+    }
+    for (const pat of patterns) {
+      const hit = domainCandidates.find((id) => id.includes(pat));
+      if (hit) return hit;
+    }
+    return null;
+  };
 
     const floorSensor =
       this.config.floor_sensor ||
