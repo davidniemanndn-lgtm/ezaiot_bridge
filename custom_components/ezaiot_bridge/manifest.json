@@ -1,11 +1,17 @@
 {
   "domain": "ezaiot_bridge",
   "name": "EZAIoT Thermostat Bridge",
-  "codeowners": ["@davidniemanndn-lgtm"],
+  "codeowners": [
+    "@davidniemanndn-lgtm"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "tuya_local"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "tuya_local"
+  ],
   "documentation": "https://github.com/davidniemanndn-lgtm/ezaiot_bridge",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/davidniemanndn-lgtm/ezaiot_bridge/issues",
-  "version": "2026.12.01_1"
+  "version": "2026.12.01_3"
 }
