@@ -1,12 +1,12 @@
 const SLOT_META = [
-  { key: "slot_1", defaultLabel: "Morgens", icon: "mdi:weather-sunset-up" },
-  { key: "slot_2", defaultLabel: "Vormittags", icon: "mdi:briefcase-outline" },
-  { key: "slot_3", defaultLabel: "Mittags", icon: "mdi:weather-sunny" },
-  { key: "slot_4", defaultLabel: "Nachmittags", icon: "mdi:sofa-outline" },
-  { key: "slot_5", defaultLabel: "Abends", icon: "mdi:weather-sunset-down" },
-  { key: "slot_6", defaultLabel: "Nachts", icon: "mdi:weather-night" },
-  { key: "slot_7", defaultLabel: "WE: Tag", icon: "mdi:weather-sunny" },
-  { key: "slot_8", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
+  { key: "morgens", defaultLabel: "Morgens", icon: "mdi:weather-sunset-up" },
+  { key: "vormittags", defaultLabel: "Vormittags", icon: "mdi:briefcase-outline" },
+  { key: "mittags", defaultLabel: "Mittags", icon: "mdi:weather-sunny" },
+  { key: "nachmittags", defaultLabel: "Nachmittags", icon: "mdi:sofa-outline" },
+  { key: "abends", defaultLabel: "Abends", icon: "mdi:weather-sunset-down" },
+  { key: "nachts", defaultLabel: "Nachts", icon: "mdi:weather-night" },
+  { key: "we_tag", defaultLabel: "WE: Tag", icon: "mdi:weather-sunny" },
+  { key: "we_nacht", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
 ];
 
 class EzaiotThermostatCard extends HTMLElement {
@@ -27,6 +27,8 @@ class EzaiotThermostatCard extends HTMLElement {
       floor_sensor: config.floor_sensor || "",
       window_sensors: Array.isArray(config.window_sensors) ? config.window_sensors : [],
       schedule_select: config.schedule_select || "",
+      frost_switch: config.frost_switch || "",
+      lock_switch: config.lock_switch || "",
       bridge_prefix: config.bridge_prefix || "",
       ...config,
     };
@@ -44,8 +46,8 @@ class EzaiotThermostatCard extends HTMLElement {
     const climateId = this.config.entity;
     const climateObj = hass.states[climateId];
     const baseName = climateId.replace(/^climate\./, "");
-    const cleanBase = baseName.replace(/_heizung$/, "");
-    const prefix = this.config.bridge_prefix || baseName;
+    const cleanBase = baseName.replace(/_heizung(_\d+)?$/, "");
+    const prefix = this.config.bridge_prefix || cleanBase;
 
     const allIds = Object.keys(hass.states);
 
@@ -68,8 +70,9 @@ class EzaiotThermostatCard extends HTMLElement {
       this.config.floor_sensor ||
       findEntity("sensor", [
         `${baseName}_bodentemperatur`,
-        `${baseName}_floor_temperature`,
         `${cleanBase}_bodentemperatur`,
+        `${baseName}_floor_temperature`,
+        `${cleanBase}_floor_temperature`,
       ]);
 
     // Zeitplan-Modus Select (tuya_local)
@@ -77,34 +80,59 @@ class EzaiotThermostatCard extends HTMLElement {
       this.config.schedule_select ||
       findEntity("select", [
         `${baseName}_zeitplan`,
-        `${baseName}_schedule`,
         `${cleanBase}_zeitplan`,
+        `${baseName}_schedule`,
+        `${cleanBase}_schedule`,
       ]);
 
-    // 8 Bridge-Slots (time + number)
+    // Frostschutz- & Tastensperre-Switches
+    const frostSwitchId =
+      this.config.frost_switch ||
+      findEntity("switch", [
+        `${baseName}_frostschutz`,
+        `${cleanBase}_frostschutz`,
+        `${baseName}_frost_protection`,
+        `${cleanBase}_frost_protection`,
+      ]);
+
+    const lockSwitchId =
+      this.config.lock_switch ||
+      findEntity("switch", [
+        `${baseName}_kindersicherung`,
+        `${cleanBase}_kindersicherung`,
+        `${baseName}_tastensperre`,
+        `${cleanBase}_tastensperre`,
+        `${baseName}_child_lock`,
+        `${cleanBase}_child_lock`,
+      ]);
+
+    // 8 Bridge-Slots passend zu SLOTS_META (time + number)
     const slots = SLOT_META.map((meta, idx) => {
       const n = idx + 1;
-      const slug = meta.defaultLabel
-        .toLowerCase()
-        .replace(/[:]/g, "")
-        .replace(/\s+/g, "_");
       const timeId = findEntity("time", [
+        `${prefix}_${meta.key}_time`,
+        `${prefix}_${meta.key}_zeit`,
+        `${prefix}_${meta.key}`,
+        `${baseName}_${meta.key}_time`,
+        `${baseName}_${meta.key}`,
         `${prefix}_slot_${n}_time`,
         `${prefix}_slot_${n}`,
-        `${prefix}_${slug}_start`,
-        `${prefix}_${slug}`,
       ]);
       const tempId = findEntity("number", [
+        `${prefix}_${meta.key}_temperature`,
+        `${prefix}_${meta.key}_temperatur`,
+        `${prefix}_${meta.key}_temp`,
+        `${prefix}_${meta.key}`,
+        `${baseName}_${meta.key}_temperature`,
+        `${baseName}_${meta.key}_temp`,
         `${prefix}_slot_${n}_temperature`,
         `${prefix}_slot_${n}_temp`,
-        `${prefix}_${slug}_temperatur`,
-        `${prefix}_${slug}_temp`,
       ]);
       const friendly =
         hass.states[timeId]?.attributes?.friendly_name || meta.defaultLabel;
       const shortLabel = friendly
         .replace(new RegExp(`^${climateObj?.attributes?.friendly_name || ""}\\s*`, "i"), "")
-        .replace(/\s*(Start|Zeit|Time)$/i, "")
+        .replace(/\s*(Start|Zeit|Time|Temperatur|Temp)$/i, "")
         .trim();
 
       return {
@@ -118,21 +146,25 @@ class EzaiotThermostatCard extends HTMLElement {
     // Display-Dimmung (DP 106)
     const dimStartId = findEntity("time", [
       `${prefix}_dim_start`,
+      `${baseName}_dim_start`,
       `${prefix}_dimmung_start`,
       `${prefix}_display_dimmung_start`,
     ]);
     const dimEndId = findEntity("time", [
       `${prefix}_dim_end`,
+      `${baseName}_dim_end`,
       `${prefix}_dimmung_ende`,
       `${prefix}_display_dimmung_ende`,
     ]);
     const autoDimId = findEntity("switch", [
       `${prefix}_auto_dim`,
+      `${baseName}_auto_dim`,
       `${prefix}_auto_dimmung`,
       `${prefix}_automatische_dimmung`,
     ]);
     const brightnessId = findEntity("number", [
       `${prefix}_brightness`,
+      `${baseName}_brightness`,
       `${prefix}_helligkeit`,
       `${prefix}_display_helligkeit`,
     ]);
@@ -140,11 +172,13 @@ class EzaiotThermostatCard extends HTMLElement {
     // Sende-Buttons
     const sendScheduleBtn = findEntity("button", [
       `${prefix}_zeitplan_senden`,
+      `${baseName}_zeitplan_senden`,
       `${prefix}_send_schedule`,
       `${prefix}_push_dp30`,
     ]);
     const sendDisplayBtn = findEntity("button", [
       `${prefix}_display_senden`,
+      `${baseName}_display_senden`,
       `${prefix}_send_display`,
       `${prefix}_push_dp106`,
     ]);
@@ -155,6 +189,8 @@ class EzaiotThermostatCard extends HTMLElement {
       baseName,
       floorSensor,
       scheduleSelect,
+      frostSwitchId,
+      lockSwitchId,
       slots,
       dimStartId,
       dimEndId,
@@ -193,7 +229,6 @@ class EzaiotThermostatCard extends HTMLElement {
           padding: 0;
           background: transparent;
         }
-        /* Info-Chips (Boden + Fenster) */
         .chip-row {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
@@ -230,7 +265,6 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--primary-text-color);
         }
 
-        /* Modus-Buttons (5 nebeneinander) */
         .mode-row {
           display: grid;
           grid-template-columns: repeat(5, 1fr);
@@ -265,7 +299,6 @@ class EzaiotThermostatCard extends HTMLElement {
           color: #fff;
         }
 
-        /* Blaue Trennlinie */
         .blue-divider {
           height: 1px;
           background: #2b6cb0;
@@ -273,7 +306,6 @@ class EzaiotThermostatCard extends HTMLElement {
           opacity: 0.85;
         }
 
-        /* Zeitplan-Header */
         .section-header {
           display: flex;
           align-items: center;
@@ -308,7 +340,6 @@ class EzaiotThermostatCard extends HTMLElement {
           outline: none;
         }
 
-        /* Zeitplan-Zeilen */
         .slot-row {
           display: grid;
           grid-template-columns: 78px 1fr 122px;
@@ -330,7 +361,6 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--secondary-text-color);
         }
 
-        /* Zeit-Input (HH : MM) */
         .time-box {
           display: flex;
           align-items: center;
@@ -352,7 +382,6 @@ class EzaiotThermostatCard extends HTMLElement {
           border-color: #4da3ff;
         }
 
-        /* Stepper (- Wert +) */
         .stepper {
           display: flex;
           align-items: center;
@@ -386,7 +415,6 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--primary-text-color);
         }
 
-        /* Displaydimmung Block */
         .dim-grid {
           display: grid;
           grid-template-columns: 78px 1fr;
@@ -430,7 +458,6 @@ class EzaiotThermostatCard extends HTMLElement {
           margin-bottom: 4px;
         }
 
-        /* Toggle Switch */
         .switch-wrap {
           display: flex;
           flex-direction: column;
@@ -463,7 +490,6 @@ class EzaiotThermostatCard extends HTMLElement {
           transform: translateX(22px);
         }
 
-        /* Speichern Footer */
         .footer-row {
           display: flex;
           justify-content: flex-end;
@@ -501,7 +527,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="chip-row" id="chip-row"></div>
 
         <div class="mode-row">
-          <button class="mode-btn" data-mode="cool" title="Frostschutz / Eco">
+          <button class="mode-btn" data-mode="frost" title="Frostschutz">
             <ha-icon icon="mdi:snowflake"></ha-icon>
           </button>
           <button class="mode-btn" data-mode="manual" title="Manuell">
@@ -513,8 +539,8 @@ class EzaiotThermostatCard extends HTMLElement {
           <button class="mode-btn" data-mode="heat" title="Heizen">
             <ha-icon icon="mdi:fire"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="off" title="Ausschalten">
-            <ha-icon icon="mdi:power"></ha-icon>
+          <button class="mode-btn" data-mode="lock" title="Tastensperre">
+            <ha-icon icon="mdi:lock"></ha-icon>
           </button>
         </div>
 
@@ -607,7 +633,6 @@ class EzaiotThermostatCard extends HTMLElement {
       </ha-card>
     `;
 
-    // Eingebettete native HA-Thermostat-Karte erzeugen
     const thermoEl = document.createElement("hui-thermostat-card");
     thermoEl.setConfig({
       type: "thermostat",
@@ -621,266 +646,4 @@ class EzaiotThermostatCard extends HTMLElement {
     this._built = true;
   }
 
-  _bindEvents(resolved) {
-    // Modus-Buttons
-    this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.dataset.mode;
-        const climateObj = this._hass.states[resolved.climateId];
-        const hvacModes = climateObj?.attributes?.hvac_modes || [];
-        const presetModes = climateObj?.attributes?.preset_modes || [];
-
-        if (mode === "manual") {
-          if (presetModes.includes("manual")) {
-            this._hass.callService("climate", "set_preset_mode", {
-              entity_id: resolved.climateId,
-              preset_mode: "manual",
-            });
-          } else if (hvacModes.includes("heat")) {
-            this._hass.callService("climate", "set_hvac_mode", {
-              entity_id: resolved.climateId,
-              hvac_mode: "heat",
-            });
-          }
-        } else if (hvacModes.includes(mode)) {
-          this._hass.callService("climate", "set_hvac_mode", {
-            entity_id: resolved.climateId,
-            hvac_mode: mode,
-          });
-        } else if (presetModes.includes(mode)) {
-          this._hass.callService("climate", "set_preset_mode", {
-            entity_id: resolved.climateId,
-            preset_mode: mode,
-          });
-        }
-      });
-    });
-
-    // Zeitplan-Modus Dropdown
-    const sel = this.shadowRoot.querySelector("#schedule-select");
-    sel.addEventListener("change", () => {
-      if (resolved.scheduleSelect) {
-        this._hass.callService("select", "select_option", {
-          entity_id: resolved.scheduleSelect,
-          option: sel.value,
-        });
-      }
-    });
-
-    // Zeit-Inputs (HH : MM)
-    this.shadowRoot.querySelectorAll(".time-box").forEach((box) => {
-      const hh = box.querySelector(".hh");
-      const mm = box.querySelector(".mm");
-      const commitTime = () => {
-        const entityId = hh.dataset.entity;
-        if (!entityId) return;
-        const hVal = Math.min(23, Math.max(0, parseInt(hh.value, 10) || 0));
-        const mVal = Math.min(59, Math.max(0, parseInt(mm.value, 10) || 0));
-        const formatted = `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}:00`;
-        this._hass.callService("time", "set_value", {
-          entity_id: entityId,
-          time: formatted,
-        });
-      };
-      hh.addEventListener("change", commitTime);
-      mm.addEventListener("change", commitTime);
-    });
-
-    // Temperatur- & Helligkeits-Stepper
-    this.shadowRoot.querySelectorAll(".stepper").forEach((stepper) => {
-      const entityId = stepper.dataset.tempEntity;
-      const updateStep = (delta) => {
-        if (!entityId || !this._hass.states[entityId]) return;
-        const st = this._hass.states[entityId];
-        const cur = parseFloat(st.state);
-        if (isNaN(cur)) return;
-        const step = st.attributes.step || 0.5;
-        const min = st.attributes.min ?? 5;
-        const max = st.attributes.max ?? 30;
-        const next = Math.min(max, Math.max(min, +(cur + delta * step).toFixed(1)));
-        this._hass.callService("number", "set_value", {
-          entity_id: entityId,
-          value: next,
-        });
-      };
-      stepper.querySelector(".dec").addEventListener("click", () => updateStep(-1));
-      stepper.querySelector(".inc").addEventListener("click", () => updateStep(1));
-    });
-
-    // Auto-Dimmung Switch
-    const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
-    toggle.addEventListener("click", () => {
-      const entityId = toggle.dataset.entity;
-      if (!entityId) return;
-      this._hass.callService("switch", "toggle", { entity_id: entityId });
-    });
-
-    // Speichern-Button (sendet DP 30 und DP 106 über Bridge-Buttons)
-    const saveBtn = this.shadowRoot.querySelector("#save-all-btn");
-    saveBtn.addEventListener("click", async () => {
-      if (resolved.sendScheduleBtn) {
-        await this._hass.callService("button", "press", {
-          entity_id: resolved.sendScheduleBtn,
-        });
-      }
-      if (resolved.sendDisplayBtn) {
-        await this._hass.callService("button", "press", {
-          entity_id: resolved.sendDisplayBtn,
-        });
-      }
-      saveBtn.style.borderColor = "#43a047";
-      setTimeout(() => {
-        saveBtn.style.borderColor = "";
-      }, 1200);
-    });
-  }
-
-  set hass(hass) {
-    this._hass = hass;
-    const resolved = this._resolveEntities(hass);
-
-    if (!this._built) {
-      this._buildDOM(hass, resolved);
-    }
-
-    if (this._thermostatCard) {
-      this._thermostatCard.hass = hass;
-    }
-
-    // Chips aktualisieren (Boden + optionale Fenster)
-    const chipRow = this.shadowRoot.querySelector("#chip-row");
-    const chips = [];
-    if (resolved.floorSensor && hass.states[resolved.floorSensor]) {
-      const fs = hass.states[resolved.floorSensor];
-      const unit = fs.attributes.unit_of_measurement || "°C";
-      chips.push({
-        entity: resolved.floorSensor,
-        icon: "mdi:thermometer-lines",
-        label: `${fs.state} ${unit}`,
-        open: false,
-      });
-    }
-    for (const winId of this.config.window_sensors) {
-      const ws = hass.states[winId];
-      if (!ws) continue;
-      const isOpen = ws.state === "on" || ws.state === "open";
-      const label = (ws.attributes.friendly_name || winId)
-        .replace(/^Fenster\s*/i, "")
-        .trim();
-      chips.push({
-        entity: winId,
-        icon: isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant",
-        label,
-        open: isOpen,
-      });
-    }
-    chipRow.innerHTML = chips
-      .map(
-        (c) => `
-      <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${c.entity}">
-        <ha-icon icon="${c.icon}"></ha-icon>
-        <span>${c.label}</span>
-      </div>
-    `
-      )
-      .join("");
-    chipRow.querySelectorAll(".info-chip").forEach((el) => {
-      el.onclick = () => {
-        const ev = new Event("hass-more-info", { bubbles: true, composed: true });
-        ev.detail = { entityId: el.dataset.moreInfo };
-        this.dispatchEvent(ev);
-      };
-    });
-
-    // Aktiven Modus hervorheben
-    const climateObj = resolved.climateObj;
-    const hvacMode = climateObj?.state;
-    const presetMode = climateObj?.attributes?.preset_mode;
-    this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.classList.remove("active-blue", "active-green", "active-orange");
-      const m = btn.dataset.mode;
-      if (m === "cool" && hvacMode === "cool") btn.classList.add("active-blue");
-      if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
-      if (m === "heat" && hvacMode === "heat") btn.classList.add("active-orange");
-      if (m === "manual" && presetMode === "manual") btn.classList.add("active-green");
-    });
-
-    // Zeitplan-Select aktualisieren
-    const selRow = this.shadowRoot.querySelector("#schedule-select-row");
-    const sel = this.shadowRoot.querySelector("#schedule-select");
-    if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
-      selRow.style.display = "flex";
-      const st = hass.states[resolved.scheduleSelect];
-      const opts = st.attributes.options || [];
-      if (sel.options.length !== opts.length) {
-        sel.innerHTML = opts
-          .map((o) => `<option value="${o}">${o}</option>`)
-          .join("");
-      }
-      sel.value = st.state;
-    } else {
-      selRow.style.display = "none";
-    }
-
-    // 8 Slots aktualisieren
-    resolved.slots.forEach((s, idx) => {
-      const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
-      if (!row) return;
-      const tState = s.timeId ? hass.states[s.timeId]?.state : null;
-      const hh = row.querySelector(".hh");
-      const mm = row.querySelector(".mm");
-      if (tState && tState.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
-        const [h, m] = tState.split(":");
-        hh.value = h.padStart(2, "0");
-        mm.value = m.padStart(2, "0");
-      }
-
-      const nState = s.tempId ? hass.states[s.tempId]?.state : null;
-      const valEl = row.querySelector(".val");
-      if (nState && !isNaN(parseFloat(nState))) {
-        valEl.textContent = `${parseFloat(nState).toFixed(1).replace(".", ",")} °C`;
-      }
-    });
-
-    // Displaydimmung aktualisieren
-    const updateTimeBox = (boxId, entityId) => {
-      const box = this.shadowRoot.querySelector(boxId);
-      if (!box || !entityId) return;
-      const st = hass.states[entityId]?.state;
-      const hh = box.querySelector(".hh");
-      const mm = box.querySelector(".mm");
-      if (st && st.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
-        const [h, m] = st.split(":");
-        hh.value = h.padStart(2, "0");
-        mm.value = m.padStart(2, "0");
-      }
-    };
-    updateTimeBox("#dim-start-box", resolved.dimStartId);
-    updateTimeBox("#dim-end-box", resolved.dimEndId);
-
-    const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
-    if (resolved.autoDimId && hass.states[resolved.autoDimId]) {
-      toggle.classList.toggle("on", hass.states[resolved.autoDimId].state === "on");
-    }
-
-    const bVal = this.shadowRoot.querySelector("#brightness-stepper .val");
-    if (resolved.brightnessId && hass.states[resolved.brightnessId]) {
-      const bState = parseFloat(hass.states[resolved.brightnessId].state);
-      if (!isNaN(bState)) {
-        bVal.textContent = `${Math.round(bState)} %`;
-      }
-    }
-  }
-
-  getCardSize() {
-    return 10;
-  }
-}
-
-customElements.define("ezaiot-thermostat-card", EzaiotThermostatCard);
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "ezaiot-thermostat-card",
-  name: "EZAIoT Thermostat Card",
-  description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
-});
+  _bindEvents(
