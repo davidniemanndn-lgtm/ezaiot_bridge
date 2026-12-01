@@ -1,0 +1,128 @@
+"""EZAIoT Thermostat Bridge Integration."""
+from __future__ import annotations
+
+import logging
+from typing import Callable
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
+
+from .codec import (
+    ThermostatState,
+    decode_dp30,
+    decode_dp106,
+    encode_dp30,
+    encode_dp106,
+)
+from .const import CONF_DP30_ENTITY, CONF_DP106_ENTITY, CONF_NAME, DOMAIN, PLATFORMS
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class EzaiotBridgeCoordinator:
+    """Hält die Werte eines Thermostats und synchronisiert mit den erkannten tuya_local-Entitäten."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.name: str = entry.data[CONF_NAME]
+        self.dp30_entity: str = entry.data[CONF_DP30_ENTITY]
+        self.dp106_entity: str | None = entry.data.get(CONF_DP106_ENTITY)
+        self.state = ThermostatState()
+        self._listeners: list[Callable[[], None]] = []
+
+    def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
+        self._listeners.append(update_callback)
+        return lambda: self._listeners.remove(update_callback)
+
+    def notify_listeners(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    @callback
+    def sync_from_tuya(self) -> None:
+        """Liest DP 30 und DP 106 aus tuya_local ein."""
+        dp30_state = self.hass.states.get(self.dp30_entity)
+        if dp30_state:
+            decoded_30 = decode_dp30(dp30_state.state)
+            if decoded_30:
+                self.state.slots, self.state.dp30_prefix = decoded_30
+
+        if self.dp106_entity:
+            dp106_state = self.hass.states.get(self.dp106_entity)
+            if dp106_state:
+                disp = decode_dp106(dp106_state.state)
+                if disp:
+                    self.state.dim_start = disp["dim_start"]
+                    self.state.dim_end = disp["dim_end"]
+                    self.state.brightness = disp["brightness"]
+                    self.state.auto_dim = disp["auto_dim"]
+                    self.state.dp106_prefix = disp["prefix"]
+
+        self.notify_listeners()
+
+    async def async_push_dp30(self) -> None:
+        """Kodiert nur den Wochenplan (DP 30) und sendet ihn an tuya_local."""
+        b64_dp30 = encode_dp30(self.state.slots, self.state.dp30_prefix)
+        await self.hass.services.async_call(
+            "text",
+            "set_value",
+            {"entity_id": self.dp30_entity, "value": b64_dp30},
+            blocking=True,
+        )
+
+    async def async_push_dp106(self) -> None:
+        """Kodiert nur die Displaydimmung (DP 106) und sendet sie an tuya_local."""
+        if not self.dp106_entity:
+            return
+        b64_dp106 = encode_dp106(self.state)
+        await self.hass.services.async_call(
+            "text",
+            "set_value",
+            {"entity_id": self.dp106_entity, "value": b64_dp106},
+            blocking=True,
+        )
+
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Richtet die EZAIoT Bridge für ein Thermostat ein."""
+    hass.data.setdefault(DOMAIN, {})
+    coordinator = EzaiotBridgeCoordinator(hass, entry)
+    hass.data[DOMAIN][entry.entry_id] = coordinator
+
+    tracked = [coordinator.dp30_entity]
+    if coordinator.dp106_entity:
+        tracked.append(coordinator.dp106_entity)
+
+    @callback
+    def _on_tuya_change(event: Event) -> None:
+        coordinator.sync_from_tuya()
+
+    entry.async_on_unload(
+        async_track_state_change_event(hass, tracked, _on_tuya_change)
+    )
+
+    @callback
+    def _on_ha_started(event: Event) -> None:
+        coordinator.sync_from_tuya()
+
+    if hass.is_running:
+        coordinator.sync_from_tuya()
+    else:
+        entry.async_on_unload(
+            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_ha_started)
+        )
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Entlädt die Integration."""
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        hass.data[DOMAIN].pop(entry.entry_id)
+    return unload_ok
