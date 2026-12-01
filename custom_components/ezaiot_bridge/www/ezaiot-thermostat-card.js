@@ -9,6 +9,16 @@ const SLOT_META = [
   { key: "we_nacht", timePrefix: "8_1", tempPrefix: "8_2", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
 ];
 
+// Lesbare Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local).
+const SCHEDULE_MODE_LABELS = {
+  "5_2": "Mo–Fr + Sa–So (5+2)",
+  "6_1": "Mo–Sa + So (6+1)",
+  "7": "Täglich gleich (7)",
+  "7_0": "Täglich gleich (7)",
+};
+
+const scheduleModeLabel = (opt) => SCHEDULE_MODE_LABELS[String(opt).toLowerCase()] || opt;
+
 class EzaiotThermostatCard extends HTMLElement {
   constructor() {
     super();
@@ -123,7 +133,9 @@ class EzaiotThermostatCard extends HTMLElement {
         return (
           opts.includes("Woche+Wochenende") ||
           opts.includes("Mo.-Sa.+So.") ||
-          opts.includes("täglich")
+          opts.includes("täglich") ||
+          opts.includes("5_2") ||
+          opts.includes("6_1")
         );
       }) ||
       findEntity(
@@ -910,7 +922,7 @@ class EzaiotThermostatCard extends HTMLElement {
         const opts = st.attributes.options || [];
         if (sel.options.length !== opts.length) {
           sel.innerHTML = opts
-            .map((o) => `<option value="${o}">${o}</option>`)
+            .map((o) => `<option value="${o}">${scheduleModeLabel(o)}</option>`)
             .join("");
         }
         sel.value = st.state;
