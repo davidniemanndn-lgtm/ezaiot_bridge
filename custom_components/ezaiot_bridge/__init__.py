@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Callable
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.typing import ConfigType
 
 from .codec import (
     ThermostatState,
@@ -19,6 +23,9 @@ from .codec import (
 from .const import CONF_DP30_ENTITY, CONF_DP106_ENTITY, CONF_NAME, DOMAIN, PLATFORMS
 
 _LOGGER = logging.getLogger(__name__)
+
+URL_BASE = "/ezaiot_bridge_static"
+JS_FILENAME = "ezaiot-thermostat-card.js"
 
 
 class EzaiotBridgeCoordinator:
@@ -85,6 +92,22 @@ class EzaiotBridgeCoordinator:
             blocking=True,
         )
 
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Registriert den statischen Karten-Pfad und lädt die Lovelace-Karte."""
+    www_path = Path(__file__).parent / "www"
+    if www_path.is_dir():
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    URL_BASE,
+                    str(www_path),
+                    cache_headers=False,
+                )
+            ]
+        )
+        add_extra_js_url(hass, f"{URL_BASE}/{JS_FILENAME}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
