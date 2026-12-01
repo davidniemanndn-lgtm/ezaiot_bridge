@@ -1,0 +1,886 @@
+const SLOT_META = [
+  { key: "slot_1", defaultLabel: "Morgens", icon: "mdi:weather-sunset-up" },
+  { key: "slot_2", defaultLabel: "Vormittags", icon: "mdi:briefcase-outline" },
+  { key: "slot_3", defaultLabel: "Mittags", icon: "mdi:weather-sunny" },
+  { key: "slot_4", defaultLabel: "Nachmittags", icon: "mdi:sofa-outline" },
+  { key: "slot_5", defaultLabel: "Abends", icon: "mdi:weather-sunset-down" },
+  { key: "slot_6", defaultLabel: "Nachts", icon: "mdi:weather-night" },
+  { key: "slot_7", defaultLabel: "WE: Tag", icon: "mdi:weather-sunny" },
+  { key: "slot_8", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
+];
+
+class EzaiotThermostatCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._built = false;
+    this._thermostatCard = null;
+  }
+
+  setConfig(config) {
+    if (!config.entity) {
+      throw new Error("Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.");
+    }
+    this.config = {
+      name: config.name || "",
+      entity: config.entity,
+      floor_sensor: config.floor_sensor || "",
+      window_sensors: Array.isArray(config.window_sensors) ? config.window_sensors : [],
+      schedule_select: config.schedule_select || "",
+      bridge_prefix: config.bridge_prefix || "",
+      ...config,
+    };
+    this._built = false;
+  }
+
+  static getStubConfig() {
+    return {
+      entity: "climate.wohnzimmer_heizung",
+      window_sensors: [],
+    };
+  }
+
+  _resolveEntities(hass) {
+    const climateId = this.config.entity;
+    const climateObj = hass.states[climateId];
+    const baseName = climateId.replace(/^climate\./, "");
+    const cleanBase = baseName.replace(/_heizung$/, "");
+    const prefix = this.config.bridge_prefix || baseName;
+
+    const allIds = Object.keys(hass.states);
+
+    const findEntity = (domain, patterns) => {
+      for (const pat of patterns) {
+        const exact = `${domain}.${pat}`;
+        if (hass.states[exact]) return exact;
+      }
+      for (const pat of patterns) {
+        const hit = allIds.find(
+          (id) => id.startsWith(`${domain}.`) && id.includes(pat)
+        );
+        if (hit) return hit;
+      }
+      return null;
+    };
+
+    // Bodentemperatur
+    const floorSensor =
+      this.config.floor_sensor ||
+      findEntity("sensor", [
+        `${baseName}_bodentemperatur`,
+        `${baseName}_floor_temperature`,
+        `${cleanBase}_bodentemperatur`,
+      ]);
+
+    // Zeitplan-Modus Select (tuya_local)
+    const scheduleSelect =
+      this.config.schedule_select ||
+      findEntity("select", [
+        `${baseName}_zeitplan`,
+        `${baseName}_schedule`,
+        `${cleanBase}_zeitplan`,
+      ]);
+
+    // 8 Bridge-Slots (time + number)
+    const slots = SLOT_META.map((meta, idx) => {
+      const n = idx + 1;
+      const slug = meta.defaultLabel
+        .toLowerCase()
+        .replace(/[:]/g, "")
+        .replace(/\s+/g, "_");
+      const timeId = findEntity("time", [
+        `${prefix}_slot_${n}_time`,
+        `${prefix}_slot_${n}`,
+        `${prefix}_${slug}_start`,
+        `${prefix}_${slug}`,
+      ]);
+      const tempId = findEntity("number", [
+        `${prefix}_slot_${n}_temperature`,
+        `${prefix}_slot_${n}_temp`,
+        `${prefix}_${slug}_temperatur`,
+        `${prefix}_${slug}_temp`,
+      ]);
+      const friendly =
+        hass.states[timeId]?.attributes?.friendly_name || meta.defaultLabel;
+      const shortLabel = friendly
+        .replace(new RegExp(`^${climateObj?.attributes?.friendly_name || ""}\\s*`, "i"), "")
+        .replace(/\s*(Start|Zeit|Time)$/i, "")
+        .trim();
+
+      return {
+        ...meta,
+        label: shortLabel || meta.defaultLabel,
+        timeId,
+        tempId,
+      };
+    });
+
+    // Display-Dimmung (DP 106)
+    const dimStartId = findEntity("time", [
+      `${prefix}_dim_start`,
+      `${prefix}_dimmung_start`,
+      `${prefix}_display_dimmung_start`,
+    ]);
+    const dimEndId = findEntity("time", [
+      `${prefix}_dim_end`,
+      `${prefix}_dimmung_ende`,
+      `${prefix}_display_dimmung_ende`,
+    ]);
+    const autoDimId = findEntity("switch", [
+      `${prefix}_auto_dim`,
+      `${prefix}_auto_dimmung`,
+      `${prefix}_automatische_dimmung`,
+    ]);
+    const brightnessId = findEntity("number", [
+      `${prefix}_brightness`,
+      `${prefix}_helligkeit`,
+      `${prefix}_display_helligkeit`,
+    ]);
+
+    // Sende-Buttons
+    const sendScheduleBtn = findEntity("button", [
+      `${prefix}_zeitplan_senden`,
+      `${prefix}_send_schedule`,
+      `${prefix}_push_dp30`,
+    ]);
+    const sendDisplayBtn = findEntity("button", [
+      `${prefix}_display_senden`,
+      `${prefix}_send_display`,
+      `${prefix}_push_dp106`,
+    ]);
+
+    return {
+      climateId,
+      climateObj,
+      baseName,
+      floorSensor,
+      scheduleSelect,
+      slots,
+      dimStartId,
+      dimEndId,
+      autoDimId,
+      brightnessId,
+      sendScheduleBtn,
+      sendDisplayBtn,
+    };
+  }
+
+  _buildDOM(hass, resolved) {
+    const titleBase = (
+      this.config.name ||
+      resolved.climateObj?.attributes?.friendly_name ||
+      resolved.baseName
+    ).replace(/\s*Heizung$/i, "");
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host {
+          display: block;
+        }
+        ha-card {
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+          border-radius: var(--ha-card-border-radius, 12px);
+          padding: 12px;
+          color: var(--primary-text-color);
+          font-family: var(--paper-font-body1_-_font-family, sans-serif);
+        }
+        .thermostat-wrap {
+          margin-bottom: 8px;
+        }
+        .thermostat-wrap ha-card {
+          box-shadow: none;
+          border: none;
+          padding: 0;
+          background: transparent;
+        }
+        /* Info-Chips (Boden + Fenster) */
+        .chip-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+          gap: 6px;
+          margin-bottom: 8px;
+        }
+        .info-chip {
+          background: rgba(255, 255, 255, 0.05);
+          border-radius: 8px;
+          padding: 6px 4px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+          color: var(--secondary-text-color);
+          cursor: pointer;
+          border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .info-chip ha-icon {
+          --mdc-icon-size: 16px;
+          margin-bottom: 2px;
+          color: var(--primary-text-color);
+        }
+        .info-chip.open ha-icon {
+          color: #ff9800;
+        }
+        .info-chip span {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 100%;
+          font-weight: 500;
+          color: var(--primary-text-color);
+        }
+
+        /* Modus-Buttons (5 nebeneinander) */
+        .mode-row {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 6px;
+          margin-bottom: 12px;
+        }
+        .mode-btn {
+          background: rgba(255, 255, 255, 0.06);
+          border: none;
+          border-radius: 8px;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--primary-text-color);
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .mode-btn:hover {
+          background: rgba(255, 255, 255, 0.12);
+        }
+        .mode-btn.active-blue {
+          background: #3b7ddd;
+          color: #fff;
+        }
+        .mode-btn.active-green {
+          background: #43a047;
+          color: #fff;
+        }
+        .mode-btn.active-orange {
+          background: #ef6c00;
+          color: #fff;
+        }
+
+        /* Blaue Trennlinie */
+        .blue-divider {
+          height: 1px;
+          background: #2b6cb0;
+          margin: 12px 0;
+          opacity: 0.85;
+        }
+
+        /* Zeitplan-Header */
+        .section-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #4da3ff;
+          font-size: 14px;
+          font-weight: 500;
+          margin-bottom: 12px;
+        }
+        .section-header ha-icon {
+          --mdc-icon-size: 18px;
+        }
+
+        .select-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
+          font-size: 13px;
+          font-weight: 500;
+        }
+        .select-row select {
+          flex: 1;
+          max-width: 190px;
+          background: rgba(255, 255, 255, 0.07);
+          color: var(--primary-text-color);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 8px;
+          padding: 8px 10px;
+          font-size: 13px;
+          outline: none;
+        }
+
+        /* Zeitplan-Zeilen */
+        .slot-row {
+          display: grid;
+          grid-template-columns: 78px 1fr 122px;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 0;
+        }
+        .slot-label {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          font-size: 11px;
+          color: var(--primary-text-color);
+          gap: 3px;
+        }
+        .slot-label ha-icon {
+          --mdc-icon-size: 20px;
+          color: var(--secondary-text-color);
+        }
+
+        /* Zeit-Input (HH : MM) */
+        .time-box {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+        }
+        .time-box input {
+          width: 34px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 6px;
+          color: var(--primary-text-color);
+          text-align: center;
+          font-size: 13px;
+          padding: 5px 2px;
+          outline: none;
+        }
+        .time-box input:focus {
+          border-color: #4da3ff;
+        }
+
+        /* Stepper (- Wert +) */
+        .stepper {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background: rgba(255, 255, 255, 0.06);
+          border-radius: 8px;
+          height: 34px;
+          padding: 0 4px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .stepper button {
+          background: transparent;
+          border: none;
+          color: var(--secondary-text-color);
+          font-size: 18px;
+          width: 28px;
+          height: 28px;
+          cursor: pointer;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .stepper button:hover {
+          background: rgba(255, 255, 255, 0.1);
+          color: var(--primary-text-color);
+        }
+        .stepper span {
+          font-size: 12px;
+          font-weight: 500;
+          color: var(--primary-text-color);
+        }
+
+        /* Displaydimmung Block */
+        .dim-grid {
+          display: grid;
+          grid-template-columns: 78px 1fr;
+          gap: 10px;
+          align-items: center;
+          padding: 4px 0;
+        }
+        .dim-left {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          font-size: 11px;
+          gap: 4px;
+        }
+        .dim-left ha-icon {
+          --mdc-icon-size: 22px;
+          color: #4da3ff;
+        }
+        .dim-right {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .dim-times {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+        }
+        .dim-controls {
+          display: grid;
+          grid-template-columns: 1fr 122px;
+          gap: 10px;
+          align-items: center;
+          text-align: center;
+        }
+        .dim-sub-label {
+          font-size: 11px;
+          color: var(--secondary-text-color);
+          margin-bottom: 4px;
+        }
+
+        /* Toggle Switch */
+        .switch-wrap {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .toggle-btn {
+          width: 48px;
+          height: 26px;
+          border-radius: 13px;
+          background: rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          position: relative;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .toggle-btn.on {
+          background: #4da3ff;
+        }
+        .toggle-knob {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #fff;
+          position: absolute;
+          top: 2px;
+          left: 2px;
+          transition: transform 0.2s;
+        }
+        .toggle-btn.on .toggle-knob {
+          transform: translateX(22px);
+        }
+
+        /* Speichern Footer */
+        .footer-row {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 8px;
+        }
+        .save-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: rgba(255, 255, 255, 0.08);
+          color: var(--primary-text-color);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          border-radius: 8px;
+          padding: 8px 14px;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: background 0.2s, transform 0.1s;
+        }
+        .save-btn:hover {
+          background: rgba(77, 163, 255, 0.22);
+          border-color: #4da3ff;
+        }
+        .save-btn:active {
+          transform: scale(0.97);
+        }
+        .save-btn ha-icon {
+          --mdc-icon-size: 17px;
+        }
+      </style>
+
+      <ha-card>
+        <div class="thermostat-wrap" id="thermostat-slot"></div>
+
+        <div class="chip-row" id="chip-row"></div>
+
+        <div class="mode-row">
+          <button class="mode-btn" data-mode="cool" title="Frostschutz / Eco">
+            <ha-icon icon="mdi:snowflake"></ha-icon>
+          </button>
+          <button class="mode-btn" data-mode="manual" title="Manuell">
+            <ha-icon icon="mdi:hand-back-right"></ha-icon>
+          </button>
+          <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik">
+            <ha-icon icon="mdi:thermostat-auto"></ha-icon>
+          </button>
+          <button class="mode-btn" data-mode="heat" title="Heizen">
+            <ha-icon icon="mdi:fire"></ha-icon>
+          </button>
+          <button class="mode-btn" data-mode="off" title="Ausschalten">
+            <ha-icon icon="mdi:power"></ha-icon>
+          </button>
+        </div>
+
+        <div class="blue-divider"></div>
+
+        <div class="section-header">
+          <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
+          <span>${titleBase} Zeitplan</span>
+        </div>
+
+        <div class="select-row" id="schedule-select-row">
+          <span>verwendeter Zeitplan:</span>
+          <select id="schedule-select"></select>
+        </div>
+
+        <div id="slots-container">
+          ${resolved.slots
+            .map(
+              (s, i) => `
+            <div class="slot-row" data-slot="${i}">
+              <div class="slot-label">
+                <ha-icon icon="${s.icon}"></ha-icon>
+                <span>${s.label}</span>
+              </div>
+              <div class="time-box">
+                <input type="text" maxlength="2" class="hh" data-entity="${s.timeId || ""}" placeholder="--" />
+                <span>:</span>
+                <input type="text" maxlength="2" class="mm" data-entity="${s.timeId || ""}" placeholder="--" />
+              </div>
+              <div class="stepper" data-temp-entity="${s.tempId || ""}">
+                <button type="button" class="dec">−</button>
+                <span class="val">-- °C</span>
+                <button type="button" class="inc">+</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+
+        <div class="blue-divider"></div>
+
+        <div class="dim-grid">
+          <div class="dim-left">
+            <ha-icon icon="mdi:brightness-6"></ha-icon>
+            <span>Display-<br/>dimmung</span>
+          </div>
+          <div class="dim-right">
+            <div class="dim-times">
+              <div class="time-box" id="dim-start-box">
+                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
+                <span>:</span>
+                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
+              </div>
+              <span>–</span>
+              <div class="time-box" id="dim-end-box">
+                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
+                <span>:</span>
+                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
+              </div>
+            </div>
+
+            <div class="dim-controls">
+              <div class="switch-wrap">
+                <div class="dim-sub-label">Auto-Dimmung</div>
+                <div class="toggle-btn" id="auto-dim-toggle" data-entity="${resolved.autoDimId || ""}">
+                  <div class="toggle-knob"></div>
+                </div>
+              </div>
+              <div>
+                <div class="dim-sub-label">Helligkeit</div>
+                <div class="stepper" id="brightness-stepper" data-temp-entity="${resolved.brightnessId || ""}">
+                  <button type="button" class="dec">−</button>
+                  <span class="val">-- %</span>
+                  <button type="button" class="inc">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="blue-divider"></div>
+
+        <div class="footer-row">
+          <button type="button" class="save-btn" id="save-all-btn">
+            <ha-icon icon="mdi:content-save-outline"></ha-icon>
+            <span>Speichern</span>
+          </button>
+        </div>
+      </ha-card>
+    `;
+
+    // Eingebettete native HA-Thermostat-Karte erzeugen
+    const thermoEl = document.createElement("hui-thermostat-card");
+    thermoEl.setConfig({
+      type: "thermostat",
+      entity: this.config.entity,
+      name: this.config.name || undefined,
+    });
+    this._thermostatCard = thermoEl;
+    this.shadowRoot.querySelector("#thermostat-slot").appendChild(thermoEl);
+
+    this._bindEvents(resolved);
+    this._built = true;
+  }
+
+  _bindEvents(resolved) {
+    // Modus-Buttons
+    this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        const climateObj = this._hass.states[resolved.climateId];
+        const hvacModes = climateObj?.attributes?.hvac_modes || [];
+        const presetModes = climateObj?.attributes?.preset_modes || [];
+
+        if (mode === "manual") {
+          if (presetModes.includes("manual")) {
+            this._hass.callService("climate", "set_preset_mode", {
+              entity_id: resolved.climateId,
+              preset_mode: "manual",
+            });
+          } else if (hvacModes.includes("heat")) {
+            this._hass.callService("climate", "set_hvac_mode", {
+              entity_id: resolved.climateId,
+              hvac_mode: "heat",
+            });
+          }
+        } else if (hvacModes.includes(mode)) {
+          this._hass.callService("climate", "set_hvac_mode", {
+            entity_id: resolved.climateId,
+            hvac_mode: mode,
+          });
+        } else if (presetModes.includes(mode)) {
+          this._hass.callService("climate", "set_preset_mode", {
+            entity_id: resolved.climateId,
+            preset_mode: mode,
+          });
+        }
+      });
+    });
+
+    // Zeitplan-Modus Dropdown
+    const sel = this.shadowRoot.querySelector("#schedule-select");
+    sel.addEventListener("change", () => {
+      if (resolved.scheduleSelect) {
+        this._hass.callService("select", "select_option", {
+          entity_id: resolved.scheduleSelect,
+          option: sel.value,
+        });
+      }
+    });
+
+    // Zeit-Inputs (HH : MM)
+    this.shadowRoot.querySelectorAll(".time-box").forEach((box) => {
+      const hh = box.querySelector(".hh");
+      const mm = box.querySelector(".mm");
+      const commitTime = () => {
+        const entityId = hh.dataset.entity;
+        if (!entityId) return;
+        const hVal = Math.min(23, Math.max(0, parseInt(hh.value, 10) || 0));
+        const mVal = Math.min(59, Math.max(0, parseInt(mm.value, 10) || 0));
+        const formatted = `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}:00`;
+        this._hass.callService("time", "set_value", {
+          entity_id: entityId,
+          time: formatted,
+        });
+      };
+      hh.addEventListener("change", commitTime);
+      mm.addEventListener("change", commitTime);
+    });
+
+    // Temperatur- & Helligkeits-Stepper
+    this.shadowRoot.querySelectorAll(".stepper").forEach((stepper) => {
+      const entityId = stepper.dataset.tempEntity;
+      const updateStep = (delta) => {
+        if (!entityId || !this._hass.states[entityId]) return;
+        const st = this._hass.states[entityId];
+        const cur = parseFloat(st.state);
+        if (isNaN(cur)) return;
+        const step = st.attributes.step || 0.5;
+        const min = st.attributes.min ?? 5;
+        const max = st.attributes.max ?? 30;
+        const next = Math.min(max, Math.max(min, +(cur + delta * step).toFixed(1)));
+        this._hass.callService("number", "set_value", {
+          entity_id: entityId,
+          value: next,
+        });
+      };
+      stepper.querySelector(".dec").addEventListener("click", () => updateStep(-1));
+      stepper.querySelector(".inc").addEventListener("click", () => updateStep(1));
+    });
+
+    // Auto-Dimmung Switch
+    const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
+    toggle.addEventListener("click", () => {
+      const entityId = toggle.dataset.entity;
+      if (!entityId) return;
+      this._hass.callService("switch", "toggle", { entity_id: entityId });
+    });
+
+    // Speichern-Button (sendet DP 30 und DP 106 über Bridge-Buttons)
+    const saveBtn = this.shadowRoot.querySelector("#save-all-btn");
+    saveBtn.addEventListener("click", async () => {
+      if (resolved.sendScheduleBtn) {
+        await this._hass.callService("button", "press", {
+          entity_id: resolved.sendScheduleBtn,
+        });
+      }
+      if (resolved.sendDisplayBtn) {
+        await this._hass.callService("button", "press", {
+          entity_id: resolved.sendDisplayBtn,
+        });
+      }
+      saveBtn.style.borderColor = "#43a047";
+      setTimeout(() => {
+        saveBtn.style.borderColor = "";
+      }, 1200);
+    });
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    const resolved = this._resolveEntities(hass);
+
+    if (!this._built) {
+      this._buildDOM(hass, resolved);
+    }
+
+    if (this._thermostatCard) {
+      this._thermostatCard.hass = hass;
+    }
+
+    // Chips aktualisieren (Boden + optionale Fenster)
+    const chipRow = this.shadowRoot.querySelector("#chip-row");
+    const chips = [];
+    if (resolved.floorSensor && hass.states[resolved.floorSensor]) {
+      const fs = hass.states[resolved.floorSensor];
+      const unit = fs.attributes.unit_of_measurement || "°C";
+      chips.push({
+        entity: resolved.floorSensor,
+        icon: "mdi:thermometer-lines",
+        label: `${fs.state} ${unit}`,
+        open: false,
+      });
+    }
+    for (const winId of this.config.window_sensors) {
+      const ws = hass.states[winId];
+      if (!ws) continue;
+      const isOpen = ws.state === "on" || ws.state === "open";
+      const label = (ws.attributes.friendly_name || winId)
+        .replace(/^Fenster\s*/i, "")
+        .trim();
+      chips.push({
+        entity: winId,
+        icon: isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant",
+        label,
+        open: isOpen,
+      });
+    }
+    chipRow.innerHTML = chips
+      .map(
+        (c) => `
+      <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${c.entity}">
+        <ha-icon icon="${c.icon}"></ha-icon>
+        <span>${c.label}</span>
+      </div>
+    `
+      )
+      .join("");
+    chipRow.querySelectorAll(".info-chip").forEach((el) => {
+      el.onclick = () => {
+        const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+        ev.detail = { entityId: el.dataset.moreInfo };
+        this.dispatchEvent(ev);
+      };
+    });
+
+    // Aktiven Modus hervorheben
+    const climateObj = resolved.climateObj;
+    const hvacMode = climateObj?.state;
+    const presetMode = climateObj?.attributes?.preset_mode;
+    this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.classList.remove("active-blue", "active-green", "active-orange");
+      const m = btn.dataset.mode;
+      if (m === "cool" && hvacMode === "cool") btn.classList.add("active-blue");
+      if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
+      if (m === "heat" && hvacMode === "heat") btn.classList.add("active-orange");
+      if (m === "manual" && presetMode === "manual") btn.classList.add("active-green");
+    });
+
+    // Zeitplan-Select aktualisieren
+    const selRow = this.shadowRoot.querySelector("#schedule-select-row");
+    const sel = this.shadowRoot.querySelector("#schedule-select");
+    if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
+      selRow.style.display = "flex";
+      const st = hass.states[resolved.scheduleSelect];
+      const opts = st.attributes.options || [];
+      if (sel.options.length !== opts.length) {
+        sel.innerHTML = opts
+          .map((o) => `<option value="${o}">${o}</option>`)
+          .join("");
+      }
+      sel.value = st.state;
+    } else {
+      selRow.style.display = "none";
+    }
+
+    // 8 Slots aktualisieren
+    resolved.slots.forEach((s, idx) => {
+      const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
+      if (!row) return;
+      const tState = s.timeId ? hass.states[s.timeId]?.state : null;
+      const hh = row.querySelector(".hh");
+      const mm = row.querySelector(".mm");
+      if (tState && tState.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
+        const [h, m] = tState.split(":");
+        hh.value = h.padStart(2, "0");
+        mm.value = m.padStart(2, "0");
+      }
+
+      const nState = s.tempId ? hass.states[s.tempId]?.state : null;
+      const valEl = row.querySelector(".val");
+      if (nState && !isNaN(parseFloat(nState))) {
+        valEl.textContent = `${parseFloat(nState).toFixed(1).replace(".", ",")} °C`;
+      }
+    });
+
+    // Displaydimmung aktualisieren
+    const updateTimeBox = (boxId, entityId) => {
+      const box = this.shadowRoot.querySelector(boxId);
+      if (!box || !entityId) return;
+      const st = hass.states[entityId]?.state;
+      const hh = box.querySelector(".hh");
+      const mm = box.querySelector(".mm");
+      if (st && st.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
+        const [h, m] = st.split(":");
+        hh.value = h.padStart(2, "0");
+        mm.value = m.padStart(2, "0");
+      }
+    };
+    updateTimeBox("#dim-start-box", resolved.dimStartId);
+    updateTimeBox("#dim-end-box", resolved.dimEndId);
+
+    const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
+    if (resolved.autoDimId && hass.states[resolved.autoDimId]) {
+      toggle.classList.toggle("on", hass.states[resolved.autoDimId].state === "on");
+    }
+
+    const bVal = this.shadowRoot.querySelector("#brightness-stepper .val");
+    if (resolved.brightnessId && hass.states[resolved.brightnessId]) {
+      const bState = parseFloat(hass.states[resolved.brightnessId].state);
+      if (!isNaN(bState)) {
+        bVal.textContent = `${Math.round(bState)} %`;
+      }
+    }
+  }
+
+  getCardSize() {
+    return 10;
+  }
+}
+
+customElements.define("ezaiot-thermostat-card", EzaiotThermostatCard);
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "ezaiot-thermostat-card",
+  name: "EZAIoT Thermostat Card",
+  description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
+});
