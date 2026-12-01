@@ -18,7 +18,7 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config.entity) {
+    if (!config || !config.entity) {
       throw new Error("Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.");
     }
     this.config = {
@@ -29,7 +29,6 @@ class EzaiotThermostatCard extends HTMLElement {
       schedule_select: config.schedule_select || "",
       frost_switch: config.frost_switch || "",
       lock_switch: config.lock_switch || "",
-      bridge_prefix: config.bridge_prefix || "",
       ...config,
     };
     this._built = false;
@@ -42,103 +41,126 @@ class EzaiotThermostatCard extends HTMLElement {
     };
   }
 
-_resolveEntities(hass) {
-  const climateId = this.config.entity;
-  const climateObj = hass.states[climateId];
-  const baseName = climateId.replace(/^climate\./, "");
-  const cleanBase = baseName.replace(/_heizung(_\d+)?$/, "");
+  _resolveEntities(hass) {
+    const climateId = this.config.entity;
+    const climateObj = hass.states ? hass.states[climateId] : null;
+    const baseName = climateId.replace(/^climate\./, "");
+    const cleanBase = baseName.replace(/_heizung(_\d+)?$/, "");
 
-  const entityReg = hass.entities || {};
-  const deviceReg = hass.devices || {};
-  const climateDeviceId = entityReg[climateId]?.device_id || null;
-  const climateDevice = climateDeviceId ? deviceReg[climateDeviceId] : null;
-  const climateAreaId = climateDevice?.area_id || entityReg[climateId]?.area_id || null;
+    const entityReg = hass.entities || {};
+    const deviceReg = hass.devices || {};
+    const climateDeviceId = entityReg[climateId]?.device_id || null;
+    const climateDevice = climateDeviceId ? deviceReg[climateDeviceId] : null;
+    const climateAreaId =
+      climateDevice?.area_id || entityReg[climateId]?.area_id || null;
 
-  // Kandidaten-Entitäten sammeln: zuerst gleiches Gerät, sonst gleicher Bereich oder passender Basisname
-  const candidateIds = Object.keys(hass.states).filter((id) => {
-    const reg = entityReg[id];
-    if (climateDeviceId && reg?.device_id === climateDeviceId) return true;
-    if (climateAreaId && (reg?.area_id === climateAreaId || deviceReg[reg?.device_id]?.area_id === climateAreaId)) {
-      return id.includes(cleanBase) || id.includes(baseName);
-    }
-    return id.includes(baseName) || id.includes(cleanBase);
-  });
+    const allIds = Object.keys(hass.states || {});
 
-  const findEntity = (domain, patterns) => {
-    const domainCandidates = candidateIds.filter((id) => id.startsWith(`${domain}.`));
-    for (const pat of patterns) {
-      const exact = domainCandidates.find((id) => id === `${domain}.${pat}`);
-      if (exact) return exact;
-    }
-    for (const pat of patterns) {
-      const hit = domainCandidates.find((id) => id.includes(pat));
-      if (hit) return hit;
-    }
-    return null;
-  };
+    // Kandidaten-Entitäten priorisiert nach device_id, dann area_id, dann Basisname
+    const sameDeviceIds = climateDeviceId
+      ? allIds.filter((id) => entityReg[id]?.device_id === climateDeviceId)
+      : [];
+
+    const sameAreaIds = climateAreaId
+      ? allIds.filter((id) => {
+          const reg = entityReg[id];
+          const devArea = reg?.device_id ? deviceReg[reg.device_id]?.area_id : null;
+          return (
+            (reg?.area_id === climateAreaId || devArea === climateAreaId) &&
+            (id.includes(cleanBase) || id.includes(baseName))
+          );
+        })
+      : [];
+
+    const nameMatchIds = allIds.filter(
+      (id) => id.includes(baseName) || id.includes(cleanBase)
+    );
+
+    const candidateIds = Array.from(
+      new Set([...sameDeviceIds, ...sameAreaIds, ...nameMatchIds, ...allIds])
+    );
+
+    const findEntity = (domain, prefixes, patterns) => {
+      const domainCands = candidateIds.filter((id) => id.startsWith(`${domain}.`));
+
+      for (const pfx of prefixes) {
+        for (const pat of patterns) {
+          const exact = domainCands.find((id) => id === `${domain}.${pfx}_${pat}`);
+          if (exact) return exact;
+        }
+      }
+      for (const pfx of prefixes) {
+        for (const pat of patterns) {
+          const hit = domainCands.find(
+            (id) => id.includes(`${pfx}_${pat}`) || id.includes(pat)
+          );
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+
+    const prefixes = Array.from(new Set([baseName, cleanBase].filter(Boolean)));
 
     const floorSensor =
       this.config.floor_sensor ||
-      findEntity("sensor", [
-        `${baseName}_bodentemperatur`,
-        `${cleanBase}_bodentemperatur`,
-        `${baseName}_floor_temperature`,
-        `${cleanBase}_floor_temperature`,
+      findEntity("sensor", prefixes, [
+        "bodentemperatur",
+        "floor_temperature",
+        "floor_temp",
       ]);
 
     const scheduleSelect =
       this.config.schedule_select ||
-      findEntity("select", [
-        `${baseName}_zeitplan`,
-        `${cleanBase}_zeitplan`,
-        `${baseName}_schedule`,
-        `${cleanBase}_schedule`,
+      findEntity("select", prefixes, [
+        "zeitplan",
+        "schedule",
       ]);
 
     const frostSwitchId =
       this.config.frost_switch ||
-      findEntity("switch", [
-        `${baseName}_frostschutz`,
-        `${cleanBase}_frostschutz`,
-        `${baseName}_frost_protection`,
-        `${cleanBase}_frost_protection`,
+      findEntity("switch", prefixes, [
+        "frostschutz",
+        "frost_protection",
+        "frost",
       ]);
 
     const lockSwitchId =
       this.config.lock_switch ||
-      findEntity("switch", [
-        `${baseName}_kindersicherung`,
-        `${cleanBase}_kindersicherung`,
-        `${baseName}_tastensperre`,
-        `${cleanBase}_tastensperre`,
-        `${baseName}_child_lock`,
-        `${cleanBase}_child_lock`,
+      findEntity("switch", prefixes, [
+        "kindersicherung",
+        "tastensperre",
+        "child_lock",
+        "lock",
       ]);
 
     const slots = SLOT_META.map((meta, idx) => {
       const n = idx + 1;
-      const timeId = findEntity("time", [
-        `${prefix}_zeitplan_${meta.timePrefix}_${meta.key}_zeit`,
-        `${baseName}_zeitplan_${meta.timePrefix}_${meta.key}_zeit`,
-        `${prefix}_${meta.key}_time`,
-        `${prefix}_${meta.key}_zeit`,
-        `${prefix}_${meta.key}`,
-        `${prefix}_slot_${n}_time`,
+      const timeId = findEntity("time", prefixes, [
+        `zeitplan_${meta.timePrefix}_${meta.key}_zeit`,
+        `zeitplan_${meta.timePrefix}_${meta.key}_time`,
+        `${meta.key}_zeit`,
+        `${meta.key}_time`,
+        `${meta.key}`,
+        `slot_${n}_time`,
       ]);
-      const tempId = findEntity("number", [
-        `${prefix}_zeitplan_${meta.tempPrefix}_${meta.key}_temperatur`,
-        `${baseName}_zeitplan_${meta.tempPrefix}_${meta.key}_temperatur`,
-        `${prefix}_zeitplan_${meta.tempPrefix}_${meta.key}_temp`,
-        `${prefix}_${meta.key}_temperature`,
-        `${prefix}_${meta.key}_temperatur`,
-        `${prefix}_${meta.key}_temp`,
-        `${prefix}_slot_${n}_temperature`,
+
+      const tempId = findEntity("number", prefixes, [
+        `zeitplan_${meta.tempPrefix}_${meta.key}_temperatur`,
+        `zeitplan_${meta.tempPrefix}_${meta.key}_temp`,
+        `zeitplan_${meta.tempPrefix}_${meta.key}_temperature`,
+        `${meta.key}_temperatur`,
+        `${meta.key}_temp`,
+        `${meta.key}_temperature`,
+        `slot_${n}_temperature`,
+        `slot_${n}_temp`,
       ]);
+
       const friendly =
         hass.states[timeId]?.attributes?.friendly_name || meta.defaultLabel;
       const shortLabel = friendly
         .replace(/^\d+(\.\d+)?\s*/, "")
-        .replace(/\s*[–-]\s*(Zeit|Temperatur|Temp|Start)$/i, "")
+        .replace(/\s*[–-]\s*(Zeit|Temperatur|Temp|Start|Time)$/i, "")
         .trim();
 
       return {
@@ -149,43 +171,43 @@ _resolveEntities(hass) {
       };
     });
 
-    const dimStartId = findEntity("time", [
-      `${prefix}_displaydimmung_start`,
-      `${baseName}_displaydimmung_start`,
-      `${prefix}_dim_start`,
-      `${prefix}_dimmung_start`,
-    ]);
-    const dimEndId = findEntity("time", [
-      `${prefix}_displaydimmung_ende`,
-      `${baseName}_displaydimmung_ende`,
-      `${prefix}_dim_end`,
-      `${prefix}_dimmung_ende`,
-    ]);
-    const autoDimId = findEntity("switch", [
-      `${prefix}_auto_dimmung`,
-      `${baseName}_auto_dimmung`,
-      `${prefix}_auto_dim`,
-      `${prefix}_automatische_dimmung`,
-    ]);
-    const brightnessId = findEntity("number", [
-      `${prefix}_display_helligkeit`,
-      `${baseName}_display_helligkeit`,
-      `${prefix}_helligkeit`,
-      `${prefix}_brightness`,
+    const dimStartId = findEntity("time", prefixes, [
+      "displaydimmung_start",
+      "dimmung_start",
+      "dim_start",
+      "display_dimmung_start",
     ]);
 
-    const sendScheduleBtn = findEntity("button", [
-      `${prefix}_zeitplan_speichern`,
-      `${baseName}_zeitplan_speichern`,
-      `${prefix}_zeitplan_senden`,
-      `${prefix}_send_schedule`,
+    const dimEndId = findEntity("time", prefixes, [
+      "displaydimmung_ende",
+      "dimmung_ende",
+      "dim_end",
+      "display_dimmung_ende",
     ]);
-    const sendDisplayBtn = findEntity("button", [
-      `${prefix}_9_speichern`,
-      `${baseName}_9_speichern`,
-      `${prefix}_speichern`,
-      `${prefix}_display_senden`,
-      `${prefix}_send_display`,
+
+    const autoDimId = findEntity("switch", prefixes, [
+      "auto_dimmung",
+      "auto_dim",
+      "automatische_dimmung",
+    ]);
+
+    const brightnessId = findEntity("number", prefixes, [
+      "display_helligkeit",
+      "helligkeit",
+      "brightness",
+    ]);
+
+    const sendScheduleBtn = findEntity("button", prefixes, [
+      "zeitplan_speichern",
+      "zeitplan_senden",
+      "send_schedule",
+    ]);
+
+    const sendDisplayBtn = findEntity("button", prefixes, [
+      "9_speichern",
+      "speichern",
+      "display_senden",
+      "send_display",
     ]);
 
     return {
@@ -638,14 +660,22 @@ _resolveEntities(hass) {
       </ha-card>
     `;
 
-    const thermoEl = document.createElement("hui-thermostat-card");
-    thermoEl.setConfig({
-      type: "thermostat",
-      entity: this.config.entity,
-      name: this.config.name || undefined,
-    });
-    this._thermostatCard = thermoEl;
-    this.shadowRoot.querySelector("#thermostat-slot").appendChild(thermoEl);
+    try {
+      const CardClass = customElements.get("hui-thermostat-card");
+      if (CardClass) {
+        const thermoEl = new CardClass();
+        thermoEl.setConfig({
+          type: "thermostat",
+          entity: this.config.entity,
+          name: this.config.name || undefined,
+        });
+        thermoEl.hass = hass;
+        this._thermostatCard = thermoEl;
+        this.shadowRoot.querySelector("#thermostat-slot").appendChild(thermoEl);
+      }
+    } catch (err) {
+      console.warn("EZAIoT Card: hui-thermostat-card konnte nicht initialisiert werden:", err);
+    }
 
     this._bindEvents(resolved);
     this._built = true;
@@ -782,142 +812,158 @@ _resolveEntities(hass) {
   }
 
   set hass(hass) {
+    if (!hass || !hass.states) return;
     this._hass = hass;
-    const resolved = this._resolveEntities(hass);
 
-    if (!this._built) {
-      this._buildDOM(hass, resolved);
-    }
+    try {
+      const resolved = this._resolveEntities(hass);
 
-    if (this._thermostatCard) {
-      this._thermostatCard.hass = hass;
-    }
+      if (!this._built) {
+        this._buildDOM(hass, resolved);
+      }
 
-    const chipRow = this.shadowRoot.querySelector("#chip-row");
-    const chips = [];
-    if (resolved.floorSensor && hass.states[resolved.floorSensor]) {
-      const fs = hass.states[resolved.floorSensor];
-      const unit = fs.attributes.unit_of_measurement || "°C";
-      chips.push({
-        entity: resolved.floorSensor,
-        icon: "mdi:thermometer-lines",
-        label: `${fs.state} ${unit}`,
-        open: false,
+      if (this._thermostatCard) {
+        this._thermostatCard.hass = hass;
+      }
+
+      const chipRow = this.shadowRoot.querySelector("#chip-row");
+      const chips = [];
+      if (resolved.floorSensor && hass.states[resolved.floorSensor]) {
+        const fs = hass.states[resolved.floorSensor];
+        const unit = fs.attributes.unit_of_measurement || "°C";
+        chips.push({
+          entity: resolved.floorSensor,
+          icon: "mdi:thermometer-lines",
+          label: `${fs.state} ${unit}`,
+          open: false,
+        });
+      }
+      for (const winId of this.config.window_sensors) {
+        const ws = hass.states[winId];
+        if (!ws) continue;
+        const isOpen = ws.state === "on" || ws.state === "open";
+        const label = (ws.attributes.friendly_name || winId)
+          .replace(/^Fenster\s*/i, "")
+          .trim();
+        chips.push({
+          entity: winId,
+          icon: isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant",
+          label,
+          open: isOpen,
+        });
+      }
+      chipRow.innerHTML = chips
+        .map(
+          (c) => `
+        <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${c.entity}">
+          <ha-icon icon="${c.icon}"></ha-icon>
+          <span>${c.label}</span>
+        </div>
+      `
+        )
+        .join("");
+      chipRow.querySelectorAll(".info-chip").forEach((el) => {
+        el.onclick = () => {
+          const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+          ev.detail = { entityId: el.dataset.moreInfo };
+          this.dispatchEvent(ev);
+        };
       });
-    }
-    for (const winId of this.config.window_sensors) {
-      const ws = hass.states[winId];
-      if (!ws) continue;
-      const isOpen = ws.state === "on" || ws.state === "open";
-      const label = (ws.attributes.friendly_name || winId)
-        .replace(/^Fenster\s*/i, "")
-        .trim();
-      chips.push({
-        entity: winId,
-        icon: isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant",
-        label,
-        open: isOpen,
+
+      const climateObj = resolved.climateObj;
+      const hvacMode = climateObj?.state;
+      const presetMode = climateObj?.attributes?.preset_mode;
+      const frostOn = resolved.frostSwitchId
+        ? hass.states[resolved.frostSwitchId]?.state === "on"
+        : false;
+      const lockOn = resolved.lockSwitchId
+        ? hass.states[resolved.lockSwitchId]?.state === "on"
+        : false;
+
+      this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.remove("active-blue", "active-green", "active-orange");
+        const m = btn.dataset.mode;
+        if (m === "frost" && frostOn) btn.classList.add("active-blue");
+        if (m === "manual" && presetMode === "manual") btn.classList.add("active-green");
+        if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
+        if (m === "heat" && hvacMode === "heat") btn.classList.add("active-orange");
+        if (m === "lock" && lockOn) btn.classList.add("active-orange");
       });
-    }
-    chipRow.innerHTML = chips
-      .map(
-        (c) => `
-      <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${c.entity}">
-        <ha-icon icon="${c.icon}"></ha-icon>
-        <span>${c.label}</span>
-      </div>
-    `
-      )
-      .join("");
-    chipRow.querySelectorAll(".info-chip").forEach((el) => {
-      el.onclick = () => {
-        const ev = new Event("hass-more-info", { bubbles: true, composed: true });
-        ev.detail = { entityId: el.dataset.moreInfo };
-        this.dispatchEvent(ev);
+
+      const selRow = this.shadowRoot.querySelector("#schedule-select-row");
+      const sel = this.shadowRoot.querySelector("#schedule-select");
+      if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
+        selRow.style.display = "flex";
+        const st = hass.states[resolved.scheduleSelect];
+        const opts = st.attributes.options || [];
+        if (sel.options.length !== opts.length) {
+          sel.innerHTML = opts
+            .map((o) => `<option value="${o}">${o}</option>`)
+            .join("");
+        }
+        sel.value = st.state;
+      } else {
+        selRow.style.display = "none";
+      }
+
+      resolved.slots.forEach((s, idx) => {
+        const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
+        if (!row) return;
+        const tState = s.timeId ? hass.states[s.timeId]?.state : null;
+        const hh = row.querySelector(".hh");
+        const mm = row.querySelector(".mm");
+        if (
+          tState &&
+          tState.includes(":") &&
+          this.shadowRoot.activeElement !== hh &&
+          this.shadowRoot.activeElement !== mm
+        ) {
+          const [h, m] = tState.split(":");
+          hh.value = h.padStart(2, "0");
+          mm.value = m.padStart(2, "0");
+        }
+
+        const nState = s.tempId ? hass.states[s.tempId]?.state : null;
+        const valEl = row.querySelector(".val");
+        if (nState && !isNaN(parseFloat(nState))) {
+          valEl.textContent = `${parseFloat(nState).toFixed(1).replace(".", ",")} °C`;
+        }
+      });
+
+      const updateTimeBox = (boxId, entityId) => {
+        const box = this.shadowRoot.querySelector(boxId);
+        if (!box || !entityId) return;
+        const st = hass.states[entityId]?.state;
+        const hh = box.querySelector(".hh");
+        const mm = box.querySelector(".mm");
+        if (
+          st &&
+          st.includes(":") &&
+          this.shadowRoot.activeElement !== hh &&
+          this.shadowRoot.activeElement !== mm
+        ) {
+          const [h, m] = st.split(":");
+          hh.value = h.padStart(2, "0");
+          mm.value = m.padStart(2, "0");
+        }
       };
-    });
+      updateTimeBox("#dim-start-box", resolved.dimStartId);
+      updateTimeBox("#dim-end-box", resolved.dimEndId);
 
-    const climateObj = resolved.climateObj;
-    const hvacMode = climateObj?.state;
-    const presetMode = climateObj?.attributes?.preset_mode;
-    const frostOn = resolved.frostSwitchId
-      ? hass.states[resolved.frostSwitchId]?.state === "on"
-      : false;
-    const lockOn = resolved.lockSwitchId
-      ? hass.states[resolved.lockSwitchId]?.state === "on"
-      : false;
-
-    this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.classList.remove("active-blue", "active-green", "active-orange");
-      const m = btn.dataset.mode;
-      if (m === "frost" && frostOn) btn.classList.add("active-blue");
-      if (m === "manual" && presetMode === "manual") btn.classList.add("active-green");
-      if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
-      if (m === "heat" && hvacMode === "heat") btn.classList.add("active-orange");
-      if (m === "lock" && lockOn) btn.classList.add("active-orange");
-    });
-
-    const selRow = this.shadowRoot.querySelector("#schedule-select-row");
-    const sel = this.shadowRoot.querySelector("#schedule-select");
-    if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
-      selRow.style.display = "flex";
-      const st = hass.states[resolved.scheduleSelect];
-      const opts = st.attributes.options || [];
-      if (sel.options.length !== opts.length) {
-        sel.innerHTML = opts
-          .map((o) => `<option value="${o}">${o}</option>`)
-          .join("");
-      }
-      sel.value = st.state;
-    } else {
-      selRow.style.display = "none";
-    }
-
-    resolved.slots.forEach((s, idx) => {
-      const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
-      if (!row) return;
-      const tState = s.timeId ? hass.states[s.timeId]?.state : null;
-      const hh = row.querySelector(".hh");
-      const mm = row.querySelector(".mm");
-      if (tState && tState.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
-        const [h, m] = tState.split(":");
-        hh.value = h.padStart(2, "0");
-        mm.value = m.padStart(2, "0");
+      const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
+      if (resolved.autoDimId && hass.states[resolved.autoDimId]) {
+        toggle.classList.toggle("on", hass.states[resolved.autoDimId].state === "on");
       }
 
-      const nState = s.tempId ? hass.states[s.tempId]?.state : null;
-      const valEl = row.querySelector(".val");
-      if (nState && !isNaN(parseFloat(nState))) {
-        valEl.textContent = `${parseFloat(nState).toFixed(1).replace(".", ",")} °C`;
+      const bVal = this.shadowRoot.querySelector("#brightness-stepper .val");
+      if (resolved.brightnessId && hass.states[resolved.brightnessId]) {
+        const bState = parseFloat(hass.states[resolved.brightnessId].state);
+        if (!isNaN(bState)) {
+          bVal.textContent = `${Math.round(bState)} %`;
+        }
       }
-    });
-
-    const updateTimeBox = (boxId, entityId) => {
-      const box = this.shadowRoot.querySelector(boxId);
-      if (!box || !entityId) return;
-      const st = hass.states[entityId]?.state;
-      const hh = box.querySelector(".hh");
-      const mm = box.querySelector(".mm");
-      if (st && st.includes(":") && this.shadowRoot.activeElement !== hh && this.shadowRoot.activeElement !== mm) {
-        const [h, m] = st.split(":");
-        hh.value = h.padStart(2, "0");
-        mm.value = m.padStart(2, "0");
-      }
-    };
-    updateTimeBox("#dim-start-box", resolved.dimStartId);
-    updateTimeBox("#dim-end-box", resolved.dimEndId);
-
-    const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
-    if (resolved.autoDimId && hass.states[resolved.autoDimId]) {
-      toggle.classList.toggle("on", hass.states[resolved.autoDimId].state === "on");
-    }
-
-    const bVal = this.shadowRoot.querySelector("#brightness-stepper .val");
-    if (resolved.brightnessId && hass.states[resolved.brightnessId]) {
-      const bState = parseFloat(hass.states[resolved.brightnessId].state);
-      if (!isNaN(bState)) {
-        bVal.textContent = `${Math.round(bState)} %`;
-      }
+    } catch (err) {
+      console.error("EZAIoT Card render error:", err);
     }
   }
 
