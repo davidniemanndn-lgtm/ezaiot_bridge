@@ -1,0 +1,62 @@
+name: Auto CalVer Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'custom_components/ezaiot_bridge/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Nächste Versionsnummer (YYYY.MM.DD[_N]) berechnen
+        id: ver
+        run: |
+          TODAY=$(TZ="Europe/Berlin" date +"%Y.%m.%d")
+          git fetch --tags
+          EXISTING=$(git tag -l "${TODAY}*")
+          if [ -z "$EXISTING" ]; then
+            NEW_VER="$TODAY"
+          else
+            MAX_N=0
+            for t in $EXISTING; do
+              if [[ "$t" =~ ^${TODAY}_([0-9]+)$ ]]; then
+                N="${BASH_REMATCH[1]}"
+                if (( N > MAX_N )); then MAX_N=$N; fi
+              fi
+            done
+            NEW_VER="${TODAY}_$((MAX_N + 1))"
+          fi
+          echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Version in manifest.json aktualisieren
+        run: |
+          jq --arg v "${{ steps.ver.outputs.version }}" '.version = $v' \
+            custom_components/ezaiot_bridge/manifest.json > manifest.tmp && \
+            mv manifest.tmp custom_components/ezaiot_bridge/manifest.json
+
+      - name: manifest.json committen & taggen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add custom_components/ezaiot_bridge/manifest.json
+          git commit -m "Bump version to ${{ steps.ver.outputs.version }} [skip ci]"
+          git push
+
+      - name: GitHub Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: ${{ steps.ver.outputs.version }}
+          generate_release_notes: true
