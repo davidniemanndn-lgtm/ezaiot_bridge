@@ -56,7 +56,6 @@ class EzaiotThermostatCard extends HTMLElement {
 
     const allIds = Object.keys(hass.states || {});
 
-    // Kandidaten-Entitäten priorisiert nach device_id, dann area_id, dann Basisname
     const sameDeviceIds = climateDeviceId
       ? allIds.filter((id) => entityReg[id]?.device_id === climateDeviceId)
       : [];
@@ -80,8 +79,10 @@ class EzaiotThermostatCard extends HTMLElement {
       new Set([...sameDeviceIds, ...sameAreaIds, ...nameMatchIds, ...allIds])
     );
 
-    const findEntity = (domain, prefixes, patterns) => {
-      const domainCands = candidateIds.filter((id) => id.startsWith(`${domain}.`));
+    const findEntity = (domain, prefixes, patterns, excludeFn = null) => {
+      const domainCands = candidateIds.filter(
+        (id) => id.startsWith(`${domain}.`) && (!excludeFn || !excludeFn(id))
+      );
 
       for (const pfx of prefixes) {
         for (const pat of patterns) {
@@ -110,12 +111,21 @@ class EzaiotThermostatCard extends HTMLElement {
         "floor_temp",
       ]);
 
+    // Verhindert, dass ein Slot-Select wie "5_2" als verwendeter Zeitplan gewählt wird
     const scheduleSelect =
       this.config.schedule_select ||
-      findEntity("select", prefixes, [
-        "zeitplan",
-        "schedule",
-      ]);
+      findEntity(
+        "select",
+        prefixes,
+        [
+          "schedule",
+          "zeitplan_modus",
+          "mode",
+          "program",
+          "zeitplan",
+        ],
+        (id) => /_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id)
+      );
 
     const frostSwitchId =
       this.config.frost_switch ||
@@ -156,16 +166,9 @@ class EzaiotThermostatCard extends HTMLElement {
         `slot_${n}_temp`,
       ]);
 
-      const friendly =
-        hass.states[timeId]?.attributes?.friendly_name || meta.defaultLabel;
-      const shortLabel = friendly
-        .replace(/^\d+(\.\d+)?\s*/, "")
-        .replace(/\s*[–-]\s*(Zeit|Temperatur|Temp|Start|Time)$/i, "")
-        .trim();
-
       return {
         ...meta,
-        label: shortLabel || meta.defaultLabel,
+        label: meta.defaultLabel,
         timeId,
         tempId,
       };
@@ -204,6 +207,8 @@ class EzaiotThermostatCard extends HTMLElement {
     ]);
 
     const sendDisplayBtn = findEntity("button", prefixes, [
+      "display_speichern",
+      "dimmung_speichern",
       "9_speichern",
       "speichern",
       "display_senden",
@@ -333,17 +338,18 @@ class EzaiotThermostatCard extends HTMLElement {
           opacity: 0.85;
         }
 
+        /* Größere Abschnittsüberschrift */
         .section-header {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
           color: #4da3ff;
-          font-size: 14px;
-          font-weight: 500;
-          margin-bottom: 12px;
+          font-size: 17px;
+          font-weight: 600;
+          margin-bottom: 14px;
         }
         .section-header ha-icon {
-          --mdc-icon-size: 18px;
+          --mdc-icon-size: 22px;
         }
 
         .select-row {
@@ -369,22 +375,25 @@ class EzaiotThermostatCard extends HTMLElement {
 
         .slot-row {
           display: grid;
-          grid-template-columns: 78px 1fr 122px;
+          grid-template-columns: 92px 1fr 122px;
           align-items: center;
           gap: 8px;
-          padding: 8px 0;
+          padding: 9px 0;
         }
+
+        /* Größere Slot-Icons und Beschriftungen */
         .slot-label {
           display: flex;
           flex-direction: column;
           align-items: center;
           text-align: center;
-          font-size: 11px;
+          font-size: 13px;
+          font-weight: 500;
           color: var(--primary-text-color);
-          gap: 3px;
+          gap: 4px;
         }
         .slot-label ha-icon {
-          --mdc-icon-size: 20px;
+          --mdc-icon-size: 25px;
           color: var(--secondary-text-color);
         }
 
@@ -395,14 +404,14 @@ class EzaiotThermostatCard extends HTMLElement {
           gap: 4px;
         }
         .time-box input {
-          width: 34px;
+          width: 36px;
           background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.1);
           border-radius: 6px;
           color: var(--primary-text-color);
           text-align: center;
           font-size: 13px;
-          padding: 5px 2px;
+          padding: 6px 2px;
           outline: none;
         }
         .time-box input:focus {
@@ -444,7 +453,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
         .dim-grid {
           display: grid;
-          grid-template-columns: 78px 1fr;
+          grid-template-columns: 92px 1fr;
           gap: 10px;
           align-items: center;
           padding: 4px 0;
@@ -454,11 +463,12 @@ class EzaiotThermostatCard extends HTMLElement {
           flex-direction: column;
           align-items: center;
           text-align: center;
-          font-size: 11px;
+          font-size: 13px;
+          font-weight: 500;
           gap: 4px;
         }
         .dim-left ha-icon {
-          --mdc-icon-size: 22px;
+          --mdc-icon-size: 25px;
           color: #4da3ff;
         }
         .dim-right {
@@ -794,15 +804,11 @@ class EzaiotThermostatCard extends HTMLElement {
 
     const saveBtn = this.shadowRoot.querySelector("#save-all-btn");
     saveBtn.addEventListener("click", async () => {
-      if (resolved.sendScheduleBtn) {
-        await this._hass.callService("button", "press", {
-          entity_id: resolved.sendScheduleBtn,
-        });
-      }
-      if (resolved.sendDisplayBtn) {
-        await this._hass.callService("button", "press", {
-          entity_id: resolved.sendDisplayBtn,
-        });
+      const buttons = Array.from(
+        new Set([resolved.sendScheduleBtn, resolved.sendDisplayBtn].filter(Boolean))
+      );
+      for (const btnId of buttons) {
+        await this._hass.callService("button", "press", { entity_id: btnId });
       }
       saveBtn.style.borderColor = "#43a047";
       setTimeout(() => {
