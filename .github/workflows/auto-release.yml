@@ -52,7 +52,14 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add custom_components/ezaiot_bridge/manifest.json
           git commit -m "Bump version to ${{ steps.ver.outputs.version }} [skip ci]"
-          git push
+          git pull --rebase origin main || {
+            jq --arg v "${{ steps.ver.outputs.version }}" '.version = $v' \
+              custom_components/ezaiot_bridge/manifest.json > manifest.tmp && \
+              mv manifest.tmp custom_components/ezaiot_bridge/manifest.json
+            git add custom_components/ezaiot_bridge/manifest.json
+            git rebase --continue
+          }
+          git push origin main
 
       - name: GitHub Release erstellen
         uses: softprops/action-gh-release@v2
