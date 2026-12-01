@@ -9,6 +9,26 @@ const SLOT_META = [
   { key: "we_nacht", timePrefix: "8_1", tempPrefix: "8_2", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
 ];
 
+// Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
+// falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
+const SCHEDULE_MODE_LABELS = {
+  "5_2": "Woche+Wochenende",
+  "6_1": "Mo.-Sa.+So.",
+  "7": "täglich",
+};
+
+const scheduleModeLabel = (hass, stateObj, opt) => {
+  if (hass && stateObj && typeof hass.formatEntityState === "function") {
+    try {
+      const translated = hass.formatEntityState(stateObj, opt);
+      if (translated && translated !== opt) return translated;
+    } catch (e) {
+      // ignorieren, Fallback unten
+    }
+  }
+  return SCHEDULE_MODE_LABELS[String(opt)] || opt;
+};
+
 class EzaiotThermostatCard extends HTMLElement {
   constructor() {
     super();
@@ -123,7 +143,9 @@ class EzaiotThermostatCard extends HTMLElement {
         return (
           opts.includes("Woche+Wochenende") ||
           opts.includes("Mo.-Sa.+So.") ||
-          opts.includes("täglich")
+          opts.includes("täglich") ||
+          opts.includes("5_2") ||
+          opts.includes("6_1")
         );
       }) ||
       findEntity(
@@ -910,7 +932,7 @@ class EzaiotThermostatCard extends HTMLElement {
         const opts = st.attributes.options || [];
         if (sel.options.length !== opts.length) {
           sel.innerHTML = opts
-            .map((o) => `<option value="${o}">${o}</option>`)
+            .map((o) => `<option value="${o}">${scheduleModeLabel(hass, st, o)}</option>`)
             .join("");
         }
         sel.value = st.state;
