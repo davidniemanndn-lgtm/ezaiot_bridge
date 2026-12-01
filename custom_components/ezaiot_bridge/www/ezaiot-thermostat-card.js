@@ -111,14 +111,26 @@ class EzaiotThermostatCard extends HTMLElement {
         "floor_temp",
       ]);
 
-    // Slot-Auswahl-Selects ("5_2" usw.) sicher ausschließen
+    // In _resolveEntities(hass) gezielt den Zeitplan-Modus-Select anhand der Optionen/ID finden:
+    const selectCandidates = candidateIds.filter(
+      (id) => id.startsWith("select.") && !/_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id)
+    );
+    
     const scheduleSelect =
       this.config.schedule_select ||
+      selectCandidates.find((id) => {
+        const opts = hass.states[id]?.attributes?.options || [];
+        return (
+          opts.includes("Woche+Wochenende") ||
+          opts.includes("Mo.-Sa.+So.") ||
+          opts.includes("täglich")
+        );
+      }) ||
       findEntity(
         "select",
         prefixes,
         ["schedule", "zeitplan_modus", "program", "mode", "zeitplan"],
-        (id) => /_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id) || id.includes("5_2")
+        (id) => /_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id)
       );
 
     const frostSwitchId =
