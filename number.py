@@ -1,0 +1,97 @@
+"""Number-Entitäten für Soll-Temperaturen (Slider 5–30 °C) und Helligkeit."""
+from __future__ import annotations
+
+from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from . import EzaiotBridgeCoordinator
+from .const import DOMAIN, SLOTS_META
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator: EzaiotBridgeCoordinator = hass.data[DOMAIN][entry.entry_id]
+    entities: list[NumberEntity] = [
+        EzaiotSlotTemp(coordinator, entry.entry_id, i) for i in range(8)
+    ]
+    if coordinator.dp106_entity:
+        entities.append(EzaiotDisplayBrightness(coordinator, entry.entry_id))
+    async_add_entities(entities)
+
+
+class EzaiotSlotTemp(NumberEntity):
+    """Solltemperatur eines Slots als Schieberegler (5–30 °C)."""
+
+    _attr_has_entity_name = True
+    _attr_native_min_value = 5.0
+    _attr_native_max_value = 30.0
+    _attr_native_step = 0.5
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str, slot_idx: int) -> None:
+        self.coordinator = coordinator
+        self.slot_idx = slot_idx
+        key, _, p_temp, label, _ = SLOTS_META[slot_idx]
+        self._attr_unique_id = f"{entry_id}_{key}_temperatur"
+        self._attr_name = f"{p_temp} {label} – Temperatur"
+        self._attr_icon = "mdi:thermometer"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name=coordinator.name,
+            manufacturer="EZAIoT Bridge",
+            model="R9Lite / V8W Zeitplan",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
+
+    @property
+    def native_value(self) -> float:
+        return self.coordinator.state.slots[self.slot_idx].temp
+
+    async def async_set_value(self, value: float) -> None:
+        self.coordinator.state.slots[self.slot_idx].temp = float(value)
+        self.async_write_ha_state()
+
+
+class EzaiotDisplayBrightness(NumberEntity):
+    """Helligkeit des Displays (erscheint im Bereich Konfiguration)."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_min_value = 1
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_mode = NumberMode.SLIDER
+    _attr_icon = "mdi:brightness-6"
+
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
+        self.coordinator = coordinator
+        self._attr_unique_id = f"{entry_id}_helligkeit"
+        self._attr_name = "4. Display Helligkeit"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name=coordinator.name,
+            manufacturer="EZAIoT Bridge",
+            model="R9Lite / V8W Zeitplan",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
+
+    @property
+    def native_value(self) -> float:
+        return float(self.coordinator.state.brightness)
+
+    async def async_set_value(self, value: float) -> None:
+        self.coordinator.state.brightness = int(value)
+        self.async_write_ha_state()

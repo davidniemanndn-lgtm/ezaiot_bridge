@@ -1,0 +1,22 @@
+"""Konstanten für EZAIoT Thermostat Bridge."""
+
+DOMAIN = "ezaiot_bridge"
+
+CONF_CLIMATE_ENTITY = "climate_entity"
+CONF_NAME = "name"
+CONF_DP30_ENTITY = "dp30_entity"
+CONF_DP106_ENTITY = "dp106_entity"
+
+# (key, Prefix-Zeit, Prefix-Temp, Anzeigename, Icon)
+SLOTS_META = [
+    ("morgens", "1.1", "1.2", "Morgens", "mdi:weather-sunset-up"),
+    ("vormittags", "2.1", "2.2", "Vormittags", "mdi:briefcase-outline"),
+    ("mittags", "3.1", "3.2", "Mittags", "mdi:weather-sunny"),
+    ("nachmittags", "4.1", "4.2", "Nachmittags", "mdi:sofa-outline"),
+    ("abends", "5.1", "5.2", "Abends", "mdi:weather-sunset-down"),
+    ("nachts", "6.1", "6.2", "Nachts", "mdi:weather-night"),
+    ("we_tag", "7.1", "7.2", "WE: Tag", "mdi:weather-sunny"),
+    ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
+]
+
+PLATFORMS = ["time", "number", "switch", "button"]

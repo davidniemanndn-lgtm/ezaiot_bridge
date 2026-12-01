@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Thermostat auswählen",
+        "description": "Wähle dein EZAIoT-Thermostat aus. Wochenplan (DP 30) und Display-Einstellungen (DP 106) werden automatisch erkannt.",
+        "data": {
+          "climate_entity": "Thermostat"
+        }
+      }
+    },
+    "error": {
+      "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden."
+    },
+    "abort": {
+      "already_configured": "Dieses Thermostat ist bereits eingerichtet."
+    }
+  }
+}
