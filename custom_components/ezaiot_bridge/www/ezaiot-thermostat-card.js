@@ -111,20 +111,14 @@ class EzaiotThermostatCard extends HTMLElement {
         "floor_temp",
       ]);
 
-    // Verhindert, dass ein Slot-Select wie "5_2" als verwendeter Zeitplan gewählt wird
+    // Slot-Auswahl-Selects ("5_2" usw.) sicher ausschließen
     const scheduleSelect =
       this.config.schedule_select ||
       findEntity(
         "select",
         prefixes,
-        [
-          "schedule",
-          "zeitplan_modus",
-          "mode",
-          "program",
-          "zeitplan",
-        ],
-        (id) => /_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id)
+        ["schedule", "zeitplan_modus", "program", "mode", "zeitplan"],
+        (id) => /_(1|2|3|4|5|6|7|8)_(1|2)(_|$)/.test(id) || id.includes("5_2")
       );
 
     const frostSwitchId =
@@ -344,32 +338,32 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           gap: 10px;
           color: #4da3ff;
-          font-size: 17px;
+          font-size: 20px;
           font-weight: 600;
           margin-bottom: 14px;
         }
         .section-header ha-icon {
-          --mdc-icon-size: 22px;
+          --mdc-icon-size: 24px;
         }
-
+        
         .select-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 14px;
-          font-size: 13px;
+          gap: 12px;
+          margin-bottom: 16px;
+          font-size: 16px;
           font-weight: 500;
         }
         .select-row select {
           flex: 1;
-          max-width: 190px;
+          max-width: 210px;
           background: rgba(255, 255, 255, 0.07);
           color: var(--primary-text-color);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.14);
           border-radius: 8px;
-          padding: 8px 10px;
-          font-size: 13px;
+          padding: 8px 12px;
+          font-size: 15px;
           outline: none;
         }
 
