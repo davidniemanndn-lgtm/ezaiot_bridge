@@ -12,6 +12,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .codec import (
     ThermostatState,
@@ -94,9 +95,11 @@ class EzaiotBridgeCoordinator:
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Registriert den statischen Karten-Pfad und lädt die Lovelace-Karte."""
+    """Registriert den statischen Karten-Pfad und lädt die Lovelace-Karte mit Versions-Query."""
     www_path = Path(__file__).parent / "www"
     if www_path.is_dir():
+        integration = await async_get_integration(hass, DOMAIN)
+        version = integration.version or "0"
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(
@@ -106,7 +109,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 )
             ]
         )
-        add_extra_js_url(hass, f"{URL_BASE}/{JS_FILENAME}")
+        add_extra_js_url(hass, f"{URL_BASE}/{JS_FILENAME}?v={version}")
     return True
 
 
@@ -145,7 +148,4 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Entlädt die Integration."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id)
-    return unload_ok
+    unload_ok = await hass.config_entries
