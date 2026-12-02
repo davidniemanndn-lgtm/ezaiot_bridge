@@ -231,6 +231,25 @@ class ProfileManager:
         self._save()
         self._notify()
 
+    async def async_rename_profile(self, name: str, new_name: str) -> None:
+        self._require_profile(name)
+        new_name = (new_name or "").strip()
+        if not new_name:
+            raise ServiceValidationError("Neuer Profilname fehlt")
+        if new_name == name:
+            return
+        if new_name in self.profiles:
+            raise ServiceValidationError(f"Profil '{new_name}' existiert bereits")
+        # Reihenfolge beibehalten
+        self.profiles = {
+            (new_name if key == name else key): ({**p, "name": new_name} if key == name else p)
+            for key, p in self.profiles.items()
+        }
+        if self.vacation and self.vacation.get("profile") == name:
+            self.vacation["profile"] = new_name
+        self._save()
+        self._notify()
+
     async def async_apply_profile(self, name: str) -> None:
         profile = self._require_profile(name)
         await self._async_write_schedule(profile["slots"], profile.get("mode"))

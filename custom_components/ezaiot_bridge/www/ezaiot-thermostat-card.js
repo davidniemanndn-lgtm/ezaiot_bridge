@@ -30,6 +30,13 @@ const I18N = {
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
     pf: {
+      profiles: "Profile",
+      profiles_title: "Zeitplan-Profile",
+      profiles_hint: "Name antippen: anwenden · ✏️ umbenennen · 💾 aktuellen Zeitplan speichern · 🗑️ löschen",
+      new_profile: "Neues Profil",
+      rename: "Umbenennen",
+      rename_placeholder: "Neuer Name",
+      saved: "Gespeichert",
       vacation: "Urlaub",
       boost: "Boost",
       add: "Neues Profil aus aktuellem Zeitplan",
@@ -113,6 +120,13 @@ const I18N = {
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
     pf: {
+      profiles: "Profiles",
+      profiles_title: "Schedule profiles",
+      profiles_hint: "Tap a name: apply · ✏️ rename · 💾 save current schedule · 🗑️ delete",
+      new_profile: "New profile",
+      rename: "Rename",
+      rename_placeholder: "New name",
+      saved: "Saved",
       vacation: "Vacation",
       boost: "Boost",
       add: "New profile from current schedule",
@@ -766,6 +780,54 @@ class EzaiotThermostatCard extends HTMLElement {
           border-color: #c62828;
           color: #fff;
         }
+        .profile-panel .pp-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .profile-panel .pp-item {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+        }
+        .profile-panel .pp-item .pp-apply {
+          flex: 1 1 auto;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          justify-content: flex-start;
+          text-align: left;
+        }
+        .profile-panel .pp-item .pp-apply span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .profile-panel .pp-item.active .pp-apply {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .profile-panel .pp-item .pp-icon {
+          flex: 0 0 34px;
+          width: 34px;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .profile-panel ha-icon {
+          --mdc-icon-size: 18px;
+        }
+        .profile-panel .pp-ok {
+          color: #66bb6a;
+          font-size: 12px;
+        }
+        .profile-panel .pp-ok:empty,
+        .profile-panel .pp-error:empty {
+          display: none;
+        }
         .profile-panel .pp-error {
           color: #ef5350;
           font-size: 12px;
@@ -1408,20 +1470,17 @@ class EzaiotThermostatCard extends HTMLElement {
       const vacLabel = ps.vacation
         ? fmt(tr.vac_short, { date: this._formatDate(ps.vacation.until, false) })
         : tr.vacation;
+      const activeLabel = ps.active || tr.profiles;
       row.innerHTML =
-        ps.profiles
-          .map(
-            (p) => `<button type="button" class="pf-btn ${p.name === ps.active ? "active" : ""}" data-kind="profile" data-name="${escapeHtml(p.name)}" title="${escapeHtml(p.name)} – ${escapeHtml(tr.hold_hint)}">
-              <ha-icon icon="${escapeHtml(p.icon || "mdi:calendar-clock")}"></ha-icon><span>${escapeHtml(p.name)}</span></button>`
-          )
-          .join("") +
+        `<button type="button" class="pf-btn ${ps.active ? "active" : ""}" data-kind="profiles" title="${escapeHtml(tr.profiles_title)}">
+          <ha-icon icon="mdi:calendar-star"></ha-icon><span>${escapeHtml(activeLabel)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>` +
         `<button type="button" class="pf-btn ${ps.vacation ? "vac-active" : ""}" data-kind="vacation" title="${escapeHtml(ps.vacation ? fmt(tr.vac_tooltip, { date: this._formatDate(ps.vacation.until, true) }) : tr.vac_title)}">
           <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon><span>${escapeHtml(vacLabel)}</span></button>` +
         `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
-          <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>` +
-        `<button type="button" class="pf-btn add" data-kind="add" title="${escapeHtml(tr.add)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
+          <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`;
       row.querySelectorAll(".pf-btn").forEach((btn) => this._bindProfileButton(btn));
       if (this._panel?.type === "vacation-active" && !ps.vacation) this._closePanel();
+      else if (this._panel?.type === "profiles") this._openPanel({ ...this._panel, editing: null, adding: false });
     }
     this._updateBoostCountdown();
   }
@@ -1451,26 +1510,15 @@ class EzaiotThermostatCard extends HTMLElement {
 
   _bindProfileButton(btn) {
     const kind = btn.dataset.kind;
-    if (kind === "profile") {
-      this._bindLongPress(btn, () => this._openPanel({ type: "edit", name: btn.dataset.name }));
-    }
-    btn.addEventListener("click", (ev) => {
-      if (btn._longPressFired) {
-        btn._longPressFired = false;
-        ev.preventDefault();
-        return;
-      }
+    btn.addEventListener("click", () => {
       const ps = this._ps;
       if (!ps) return;
-      if (kind === "profile") {
-        this._closePanel();
-        this._profileCall("apply_profile", { name: btn.dataset.name });
+      if (kind === "profiles") {
+        this._togglePanel({ type: "profiles" });
       } else if (kind === "boost") {
         this._profileCall(ps.boost ? "stop_boost" : "start_boost", {});
       } else if (kind === "vacation") {
         this._togglePanel({ type: ps.vacation ? "vacation-active" : "vacation" });
-      } else if (kind === "add") {
-        this._togglePanel({ type: "new" });
       }
     });
   }
@@ -1490,7 +1538,7 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   _togglePanel(panel) {
-    if (this._panel && this._panel.type === panel.type && this._panel.name === panel.name) {
+    if (this._panel && this._panel.type === panel.type) {
       this._closePanel();
     } else {
       this._openPanel(panel);
@@ -1513,7 +1561,34 @@ class EzaiotThermostatCard extends HTMLElement {
     this._panel = panel;
     const tr = t(this._hass).pf;
     const err = '<div class="pp-error"></div>';
-    if (panel.type === "new") {
+    if (panel.type === "profiles") {
+      const items = ps.profiles
+        .map((p) => {
+          const name = escapeHtml(p.name);
+          if (panel.editing === p.name) {
+            return `<div class="pp-item"><input type="text" maxlength="24" data-rename="${name}" value="${name}" placeholder="${escapeHtml(tr.rename_placeholder)}">
+              <button type="button" class="pp-icon" data-a="rename-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
+              <button type="button" class="pp-icon primary" data-a="rename-save" data-name="${name}" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>`;
+          }
+          return `<div class="pp-item ${p.name === ps.active ? "active" : ""}">
+            <button type="button" class="pp-apply" data-a="apply" data-name="${name}"><ha-icon icon="${escapeHtml(p.icon || "mdi:calendar-clock")}"></ha-icon><span>${name}</span></button>
+            <button type="button" class="pp-icon" data-a="rename" data-name="${name}" title="${escapeHtml(tr.rename)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
+            <button type="button" class="pp-icon" data-a="overwrite" data-name="${name}" title="${escapeHtml(tr.overwrite)}"><ha-icon icon="mdi:content-save-outline"></ha-icon></button>
+            <button type="button" class="pp-icon" data-a="delete" data-name="${name}" title="${escapeHtml(tr.delete)}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button></div>`;
+        })
+        .join("");
+      const adding = panel.adding
+        ? `<div class="pp-item"><input type="text" maxlength="24" data-new="1" placeholder="${escapeHtml(tr.name_placeholder)}">
+            <button type="button" class="pp-icon" data-a="add-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
+            <button type="button" class="pp-icon primary" data-a="save" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+           <div class="pp-hint">${escapeHtml(tr.new_hint)}</div>`
+        : `<div class="pp-actions" style="justify-content:flex-start"><button type="button" data-a="add"><ha-icon icon="mdi:plus"></ha-icon> ${escapeHtml(tr.new_profile)}</button></div>`;
+      el.innerHTML = `
+        <div class="pp-title">${escapeHtml(tr.profiles_title)}</div>
+        ${ps.profiles.length ? `<div class="pp-list">${items}</div><div class="pp-hint">${escapeHtml(tr.profiles_hint)}</div>` : `<div class="pp-hint">${escapeHtml(tr.no_profiles)}</div>`}
+        ${adding}
+        <div class="pp-ok">${escapeHtml(panel.msg || "")}</div>${err}`;
+    } else if (panel.type === "new") {
       el.innerHTML = `
         <div class="pp-title">${escapeHtml(tr.new_title)}</div>
         <div class="pp-hint">${escapeHtml(tr.new_hint)}</div>
@@ -1555,18 +1630,62 @@ class EzaiotThermostatCard extends HTMLElement {
     const input = el.querySelector('input[type="text"]');
     if (input) {
       input.focus();
+      if (input.dataset.rename) input.select();
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") el.querySelector('[data-a="save"]')?.click();
+        if (e.key === "Enter") el.querySelector('[data-a="save"], [data-a="rename-save"]')?.click();
+        if (e.key === "Escape") el.querySelector('[data-a="rename-cancel"], [data-a="add-cancel"]')?.click();
       });
     }
+    const okEl = el.querySelector(".pp-ok");
     el.querySelectorAll("button[data-a]").forEach((b) =>
       b.addEventListener("click", async () => {
         const a = b.dataset.a;
+        const inMenu = panel.type === "profiles";
         if (a === "cancel") return this._closePanel();
+        if (a === "apply") {
+          if (this._panel) this._panel.msg = "";
+          await this._profileCall("apply_profile", { name: b.dataset.name }, errorEl);
+          return;
+        }
+        if (a === "add") return this._openPanel({ ...panel, adding: true, editing: null });
+        if (a === "add-cancel" || a === "rename-cancel") return this._openPanel({ ...panel, adding: false, editing: null });
+        if (a === "rename") return this._openPanel({ ...panel, editing: b.dataset.name, adding: false });
+        if (a === "rename-save") {
+          const field = el.querySelector("input[data-rename]");
+          const newName = (field?.value || "").trim();
+          if (!newName) return field?.focus();
+          if (await this._profileCall("rename_profile", { name: b.dataset.name, new_name: newName }, errorEl)) {
+            this._openPanel({ ...panel, editing: null });
+          }
+          return;
+        }
+        if (inMenu && a === "overwrite") {
+          if (await this._profileCall("save_profile", { name: b.dataset.name }, errorEl)) {
+            const msg = `${tr.saved}: ${b.dataset.name}`;
+            if (this._panel?.type === "profiles") this._panel.msg = msg;
+            const ok = this.shadowRoot.querySelector("#profile-panel .pp-ok");
+            if (ok) ok.textContent = msg;
+          }
+          return;
+        }
+        if (inMenu && a === "delete") {
+          if (!b.dataset.confirm) {
+            b.dataset.confirm = "1";
+            b.classList.add("danger");
+            b.title = tr.delete_confirm;
+            if (errorEl) errorEl.textContent = `${tr.delete_confirm} (${b.dataset.name})`;
+            return;
+          }
+          await this._profileCall("delete_profile", { name: b.dataset.name }, errorEl);
+          return;
+        }
         if (a === "save") {
           const name = (input?.value || "").trim();
           if (!name) return input?.focus();
-          if (await this._profileCall("save_profile", { name }, errorEl)) this._closePanel();
+          if (await this._profileCall("save_profile", { name }, errorEl)) {
+            if (inMenu) this._openPanel({ ...panel, adding: false });
+            else this._closePanel();
+          }
         } else if (a === "overwrite") {
           if (await this._profileCall("save_profile", { name: panel.name }, errorEl)) this._closePanel();
         } else if (a === "delete") {

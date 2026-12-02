@@ -198,6 +198,20 @@
       "name": "Boost beenden",
       "description": "Beendet den Boost sofort und kehrt in den vorherigen Modus zurück.",
       "fields": {}
+    },
+    "rename_profile": {
+      "name": "Profil umbenennen",
+      "description": "Gibt einem gespeicherten Profil einen neuen Namen. Ein laufender Urlaub mit diesem Profil wird angepasst.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Bisheriger Name des Profils."
+        },
+        "new_name": {
+          "name": "Neuer Name",
+          "description": "Neuer Name des Profils."
+        }
+      }
     }
   }
 }
