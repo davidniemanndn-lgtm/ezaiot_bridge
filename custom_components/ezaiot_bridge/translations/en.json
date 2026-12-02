@@ -19,17 +19,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Window & door contacts",
+        "title": "Window & door contacts, boost",
         "description": "Select the contacts that should turn the heating off. If any of them is open, the thermostat is switched off. When all are closed again, the previous mode (auto or manual) is restored. Do not select contacts that should only be shown on the card.",
         "data": {
           "contact_sensors": "Contacts that turn the heating off",
           "open_delay": "Delay when opening",
-          "close_delay": "Delay when closing"
+          "close_delay": "Delay when closing",
+          "boost_duration": "Boost duration",
+          "boost_temperature": "Boost temperature"
         },
         "data_description": {
           "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
           "open_delay": "How long a contact must be open before the heating is switched off.",
-          "close_delay": "How long all contacts must be closed before the heating is switched back on."
+          "close_delay": "How long all contacts must be closed before the heating is switched back on.",
+          "boost_duration": "How long the boost heats with a higher temperature before returning to the previous mode.",
+          "boost_temperature": "Target temperature during the boost."
         }
       }
     }
@@ -111,6 +115,89 @@
       "contact_guard": {
         "name": "Window/door shut-off"
       }
+    },
+    "select": {
+      "profile": {
+        "name": "Schedule profile"
+      }
+    }
+  },
+  "services": {
+    "save_profile": {
+      "name": "Save profile",
+      "description": "Saves the current schedule (8 slots and schedule mode) under a name. An existing profile with the same name is overwritten.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name, e.g. Normal or Vacation."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Optional icon for the card."
+        },
+        "include_mode": {
+          "name": "Save schedule mode",
+          "description": "Also store the schedule mode (5+2, 6+1, daily) in the profile."
+        }
+      }
+    },
+    "delete_profile": {
+      "name": "Delete profile",
+      "description": "Deletes a saved profile.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name."
+        }
+      }
+    },
+    "apply_profile": {
+      "name": "Apply profile",
+      "description": "Writes the schedule of a profile to the thermostat.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name."
+        }
+      }
+    },
+    "start_vacation": {
+      "name": "Start vacation",
+      "description": "Applies a profile until the end date and restores the previous schedule afterwards.",
+      "fields": {
+        "profile": {
+          "name": "Profile",
+          "description": "Profile used during the vacation."
+        },
+        "until": {
+          "name": "Until",
+          "description": "End of the vacation."
+        }
+      }
+    },
+    "end_vacation": {
+      "name": "End vacation",
+      "description": "Ends the vacation immediately and restores the previous schedule.",
+      "fields": {}
+    },
+    "start_boost": {
+      "name": "Start boost",
+      "description": "Heats with a higher temperature for a while, then returns to the previous mode.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "Duration in minutes (default from options)."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature (default from options)."
+        }
+      }
+    },
+    "stop_boost": {
+      "name": "Stop boost",
+      "description": "Ends the boost immediately and returns to the previous mode.",
+      "fields": {}
     }
   }
 }

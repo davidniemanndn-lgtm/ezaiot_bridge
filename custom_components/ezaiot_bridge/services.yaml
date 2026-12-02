@@ -1,0 +1,92 @@
+save_profile:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    name:
+      required: true
+      example: Urlaub
+      selector:
+        text:
+    icon:
+      required: false
+      selector:
+        icon:
+    include_mode:
+      required: false
+      default: true
+      selector:
+        boolean:
+
+delete_profile:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+
+apply_profile:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+
+start_vacation:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    profile:
+      required: true
+      example: Urlaub
+      selector:
+        text:
+    until:
+      required: true
+      selector:
+        datetime:
+
+end_vacation:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+
+start_boost:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    duration:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 720
+          unit_of_measurement: min
+    temperature:
+      required: false
+      selector:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"
+
+stop_boost:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
