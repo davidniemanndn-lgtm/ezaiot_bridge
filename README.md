@@ -30,6 +30,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
   - [2. Window & door shut-off (optional)](#2-window--door-shut-off-optional)
   - [3. Add the dashboard card](#3-add-the-dashboard-card)
 - [Using the card](#using-the-card)
+- [Schedule profiles, vacation & boost](#schedule-profiles-vacation--boost)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
@@ -45,6 +46,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness (1–100 %).
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
+- **Schedule profiles, vacation & boost:** save your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*) and switch with one tap, start a vacation with an end date (the previous schedule is restored automatically) or boost the heating for 30 minutes.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -101,6 +103,8 @@ Select the `climate` entity of your thermostat. The schedule (`DP 30`) and displ
 | **Contacts that turn the heating off** | Window or door contacts (`binary_sensor`). If **any** of them is open, the thermostat is switched off. |
 | **Delay when opening** | How long a contact must stay open before the heating turns off (default 30 s), so short airing is ignored. |
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
+| **Boost duration** | How long a boost lasts (default 30 min), see [boost](#boost). |
+| **Boost temperature** | Target temperature during a boost (default 24 °C). |
 
 How it behaves:
 
@@ -147,6 +151,60 @@ Tapping a contact chip or the floor temperature opens its history.
 
 ---
 
+## Schedule profiles, vacation & boost
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-profiles.png" alt="Profile row with active profile, vacation and boost" width="520">
+</p>
+
+Below the mode buttons the card shows a row with your **schedule profiles**, **Vacation** and **Boost**. Profiles are stored per thermostat in the bridge, so they work on every dashboard, survive restarts and can be used in automations.
+
+### Profiles
+
+| Action | Result |
+|---|---|
+| **+** | Saves the current schedule (all slots and the schedule mode) as a new profile. |
+| **Tap a profile** | Writes the profile's schedule to the thermostat immediately. |
+| **Long press a profile** | *Save current schedule here* (overwrite) or *Delete*. |
+
+The profile that matches the current schedule is highlighted in green. Typical setup: adjust the schedule for normal weeks → **+** → *Normal*; lower the temperatures → **+** → *Vacation*.
+
+### Vacation
+
+Tap **Vacation**, choose a profile and an end date/time and start it. The button then shows the end date (blue). At the end, the bridge restores the schedule and mode that were active **before** the vacation, even if Home Assistant was restarted in the meantime. Tap the button again to end the vacation early.
+
+If the thermostat was in manual mode, it is switched to auto during the vacation (so the vacation schedule applies) and back afterwards.
+
+### Boost
+
+Tap **Boost** to heat in manual mode at the boost temperature (default 24 °C) for the boost duration (default 30 min). The button shows a countdown. Afterwards the thermostat returns to its previous mode (and temperature). Tap again to stop early. Switching to auto or off yourself also ends the boost. If a window is opened during the boost, the window/door shut-off takes over and restores the previous mode once all contacts are closed.
+
+### Services
+
+All functions are available as services for automations. The target is the thermostat's **Schedule profile** select entity:
+
+| Service | Fields |
+|---|---|
+| `ezaiot_bridge.save_profile` | `name`, optional `icon`, `include_mode` |
+| `ezaiot_bridge.apply_profile` | `name` (or use `select.select_option` on the profile entity) |
+| `ezaiot_bridge.delete_profile` | `name` |
+| `ezaiot_bridge.start_vacation` | `profile`, `until` |
+| `ezaiot_bridge.end_vacation` | – |
+| `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
+| `ezaiot_bridge.stop_boost` | – |
+
+```yaml
+# Example: start a vacation for the living room until Sunday evening
+action: ezaiot_bridge.start_vacation
+target:
+  entity_id: select.living_room_heating_schedule_schedule_profile
+data:
+  profile: Vacation
+  until: "2026-12-13 18:00:00"
+```
+
+---
+
 ## Card options (YAML)
 
 ```yaml
@@ -163,6 +221,7 @@ contact_names:                               # alternative way to set display na
   binary_sensor.terrace_door: Terrace
 floor_position: dial                         # dial (default) or chip
 schedule_collapsed: true                     # always start collapsed
+show_profiles: true                          # profile / vacation / boost row (default true)
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -178,6 +237,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `contact_names` | `{}` | Map of entity ID → display name. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
+| `show_profiles` | `true` | Show the row with schedule profiles, vacation and boost. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
@@ -191,6 +251,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **8 schedule slots:** time (`time`) and target temperature (`number`) each
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
+- **Schedule profile** (`select`): selects/applies profiles; its attributes list the profiles and the vacation/boost state
 - **Window/door shut-off** switch, if contacts are configured
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.

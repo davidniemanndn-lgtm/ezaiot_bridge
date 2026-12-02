@@ -19,17 +19,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Fenster- & Türkontakte",
+        "title": "Fenster- & Türkontakte, Boost",
         "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
         "data": {
           "contact_sensors": "Kontakte, die die Heizung abschalten",
           "open_delay": "Verzögerung beim Öffnen",
-          "close_delay": "Verzögerung beim Schließen"
+          "close_delay": "Verzögerung beim Schließen",
+          "boost_duration": "Boost-Dauer",
+          "boost_temperature": "Boost-Temperatur"
         },
         "data_description": {
           "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
           "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
-          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird."
+          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird.",
+          "boost_duration": "So lange heizt der Boost mit erhöhter Temperatur, danach kehrt das Thermostat in den vorherigen Modus zurück.",
+          "boost_temperature": "Solltemperatur während des Boosts."
         }
       }
     }
@@ -111,6 +115,89 @@
       "contact_guard": {
         "name": "Fenster-/Türabschaltung"
       }
+    },
+    "select": {
+      "profile": {
+        "name": "Zeitplan-Profil"
+      }
+    }
+  },
+  "services": {
+    "save_profile": {
+      "name": "Profil speichern",
+      "description": "Speichert den aktuellen Zeitplan (8 Zeitfenster und Zeitplan-Modus) unter einem Namen. Ein vorhandenes Profil mit gleichem Namen wird überschrieben.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils, z. B. Normal oder Urlaub."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Optionales Icon für die Karte."
+        },
+        "include_mode": {
+          "name": "Zeitplan-Modus speichern",
+          "description": "Auch den Zeitplan-Modus (5+2, 6+1, täglich) im Profil speichern."
+        }
+      }
+    },
+    "delete_profile": {
+      "name": "Profil löschen",
+      "description": "Löscht ein gespeichertes Profil.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "apply_profile": {
+      "name": "Profil anwenden",
+      "description": "Schreibt den Zeitplan eines Profils ans Thermostat.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "start_vacation": {
+      "name": "Urlaub starten",
+      "description": "Wendet ein Profil bis zum Enddatum an und stellt danach den vorherigen Zeitplan wieder her.",
+      "fields": {
+        "profile": {
+          "name": "Profil",
+          "description": "Profil für die Urlaubszeit."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Ende des Urlaubs."
+        }
+      }
+    },
+    "end_vacation": {
+      "name": "Urlaub beenden",
+      "description": "Beendet den Urlaub sofort und stellt den vorherigen Zeitplan wieder her.",
+      "fields": {}
+    },
+    "start_boost": {
+      "name": "Boost starten",
+      "description": "Heizt für eine Dauer mit erhöhter Temperatur und kehrt danach in den vorherigen Modus zurück.",
+      "fields": {
+        "duration": {
+          "name": "Dauer",
+          "description": "Dauer in Minuten (Standard aus den Optionen)."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Solltemperatur (Standard aus den Optionen)."
+        }
+      }
+    },
+    "stop_boost": {
+      "name": "Boost beenden",
+      "description": "Beendet den Boost sofort und kehrt in den vorherigen Modus zurück.",
+      "fields": {}
     }
   }
 }

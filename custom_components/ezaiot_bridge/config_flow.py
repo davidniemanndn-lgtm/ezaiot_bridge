@@ -9,6 +9,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, selector
 
 from .const import (
+    CONF_BOOST_DURATION,
+    CONF_BOOST_TEMPERATURE,
     CONF_CLIMATE_ENTITY,
     CONF_CLOSE_DELAY,
     CONF_CONTACT_SENSORS,
@@ -16,6 +18,8 @@ from .const import (
     CONF_DP106_ENTITY,
     CONF_NAME,
     CONF_OPEN_DELAY,
+    DEFAULT_BOOST_DURATION,
+    DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_OPEN_DELAY,
     DOMAIN,
@@ -130,7 +134,7 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
-    """Optionen: Fenster-/Türkontakte, die die Heizung abschalten."""
+    """Optionen: Fenster-/Türkontakte und Boost."""
 
     async def async_step_init(self, user_input=None):
         if user_input is not None:
@@ -160,6 +164,24 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0, max=1800, step=5, unit_of_measurement="s",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BOOST_DURATION,
+                    default=options.get(CONF_BOOST_DURATION, DEFAULT_BOOST_DURATION),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=5, max=240, step=5, unit_of_measurement="min",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BOOST_TEMPERATURE,
+                    default=options.get(CONF_BOOST_TEMPERATURE, DEFAULT_BOOST_TEMPERATURE),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=10, max=35, step=0.5, unit_of_measurement="°C",
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
