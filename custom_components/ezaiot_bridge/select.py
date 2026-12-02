@@ -16,25 +16,21 @@ from . import EzaiotBridgeCoordinator
 from .const import DOMAIN
 
 SERVICES: dict[str, tuple[dict, str]] = {
-    "save_profile": (
-        {
-            vol.Required("name"): cv.string,
-            vol.Optional("icon"): cv.icon,
-            vol.Optional("include_mode", default=True): cv.boolean,
-        },
-        "async_service_save_profile",
+    "create_profile": (
+        {vol.Required("name"): cv.string, vol.Optional("icon"): cv.icon},
+        "async_service_create_profile",
     ),
-    "delete_profile": ({vol.Required("name"): cv.string}, "async_service_delete_profile"),
+    "select_profile": ({vol.Required("name"): cv.string}, "async_service_select_profile"),
     "rename_profile": (
         {vol.Required("name"): cv.string, vol.Required("new_name"): cv.string},
         "async_service_rename_profile",
     ),
-    "apply_profile": ({vol.Required("name"): cv.string}, "async_service_apply_profile"),
-    "start_vacation": (
-        {vol.Required("profile"): cv.string, vol.Required("until"): cv.datetime},
-        "async_service_start_vacation",
+    "delete_profile": ({vol.Required("name"): cv.string}, "async_service_delete_profile"),
+    "set_profile_period": (
+        {vol.Required("name"): cv.string, vol.Required("start"): cv.date, vol.Required("end"): cv.date},
+        "async_service_set_profile_period",
     ),
-    "end_vacation": ({}, "async_service_end_vacation"),
+    "clear_profile_period": ({vol.Required("name"): cv.string}, "async_service_clear_profile_period"),
     "start_boost": (
         {
             vol.Optional("duration"): vol.All(vol.Coerce(int), vol.Range(min=1, max=720)),
@@ -98,33 +94,33 @@ class EzaiotProfileSelect(SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self.manager.active_profile
+        return self.manager.selected
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {**self.manager.as_attributes(), "climate_entity": self.coordinator.climate_entity}
 
     async def async_select_option(self, option: str) -> None:
-        await self.manager.async_apply_profile(option)
+        await self.manager.async_select_profile(option)
 
     # ---------------------------------------------------------------- Dienste
-    async def async_service_save_profile(self, name: str, icon: str | None = None, include_mode: bool = True) -> None:
-        await self.manager.async_save_profile(name, icon, include_mode)
+    async def async_service_create_profile(self, name: str, icon: str | None = None) -> None:
+        await self.manager.async_create_profile(name, icon)
 
-    async def async_service_delete_profile(self, name: str) -> None:
-        await self.manager.async_delete_profile(name)
+    async def async_service_select_profile(self, name: str) -> None:
+        await self.manager.async_select_profile(name)
 
     async def async_service_rename_profile(self, name: str, new_name: str) -> None:
         await self.manager.async_rename_profile(name, new_name)
 
-    async def async_service_apply_profile(self, name: str) -> None:
-        await self.manager.async_apply_profile(name)
+    async def async_service_delete_profile(self, name: str) -> None:
+        await self.manager.async_delete_profile(name)
 
-    async def async_service_start_vacation(self, profile: str, until) -> None:
-        await self.manager.async_start_vacation(until, profile)
+    async def async_service_set_profile_period(self, name: str, start, end) -> None:
+        await self.manager.async_set_period(name, start, end)
 
-    async def async_service_end_vacation(self) -> None:
-        await self.manager.async_end_vacation()
+    async def async_service_clear_profile_period(self, name: str) -> None:
+        await self.manager.async_clear_period(name)
 
     async def async_service_start_boost(self, duration: int | None = None, temperature: float | None = None) -> None:
         await self.manager.async_start_boost(duration, temperature)

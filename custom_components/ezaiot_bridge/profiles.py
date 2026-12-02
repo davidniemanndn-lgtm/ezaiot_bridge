@@ -1,7 +1,7 @@
-"""Zeitplan-Profile, Urlaub mit Enddatum und Boost für ein Thermostat."""
+"""Zeitplan-Profile mit Zeiträumen und Boost für ein Thermostat."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -36,9 +36,13 @@ STORAGE_VERSION = 1
 MAX_PROFILES = 20
 SCHEDULE_MODES = ("5_2", "6_1", "7")
 INVALID = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
-# Wartezeit nach dem Start, bevor abgelaufene Urlaube/Boosts zurückgesetzt werden
+# Nach dem Start: Wartezeit, bevor fällige Zeiträume/Boosts umgesetzt werden
 # (tuya_local braucht nach einem Neustart einen Moment, bis das Thermostat erreichbar ist).
 STARTUP_GRACE = 20
+# Nach dem Anwenden eines Profils werden Geräte-Rückmeldungen so lange nicht
+# ins ausgewählte Profil übernommen (verspätete Syncs des vorherigen Zeitplans).
+IGNORE_DEVICE_AFTER_APPLY = 20
+DEFAULT_PROFILE_NAME = {"de": "Normal", "en": "Normal"}
 
 
 def _slots_to_list(slots: list[ScheduleSlot]) -> list[list[float]]:
@@ -49,16 +53,28 @@ def _list_to_slots(data: list[list[float]]) -> list[ScheduleSlot]:
     return [ScheduleSlot(hour=int(h), minute=int(m), temp=float(t)) for h, m, t in data]
 
 
-class ProfileManager:
-    """Verwaltet Profile, Urlaub und Boost eines Thermostats.
+def _as_date(value: Any) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    parsed = dt_util.parse_date(str(value)[:10])
+    if parsed is None:
+        raise ServiceValidationError(f"Ungültiges Datum: {value}")
+    return parsed
 
-    - Profile: benannte Kopien der 8 Zeitfenster (+ optional Zeitplan-Modus).
-      Anwenden schreibt sie per DP 30 ans Thermostat.
-    - Urlaub: wendet ein Profil bis zu einem Enddatum an und stellt danach den
-      Zeitplan (und Modus) von vorher wieder her.
-    - Boost: Handbetrieb mit erhöhter Temperatur für eine Dauer, danach zurück
-      zum vorherigen HVAC-Modus.
-    Alle Zustände werden gespeichert und überstehen einen Neustart.
+
+class ProfileManager:
+    """Verwaltet die Zeitplan-Profile eines Thermostats.
+
+    - Genau ein Profil ist **ausgewählt**. Der aktuelle Zeitplan (8 Zeitfenster +
+      Zeitplan-Modus) gehört zu diesem Profil: Änderungen werden automatisch dort
+      gespeichert.
+    - Das erste Profil ist das **Grundprofil** (z. B. "Normal") ohne Zeitraum.
+    - Andere Profile können einen **Zeitraum** (von/bis, tageweise) haben. Zu Beginn
+      wird das Profil ausgewählt, am Ende wieder das Profil davor (meist "Normal").
+    - **Boost**: Handbetrieb mit erhöhter Temperatur für eine Dauer, danach zurück.
+    Alles wird gespeichert und übersteht einen Neustart.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, coordinator: EzaiotBridgeCoordinator) -> None:
@@ -71,14 +87,18 @@ class ProfileManager:
 
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.profiles.{entry.entry_id}")
         self.profiles: dict[str, dict[str, Any]] = {}
-        self.vacation: dict[str, Any] | None = None
+        self.selected: str | None = None
+        # laufender Zeitraum: {"profile", "return", "prev_hvac"}
+        self.running: dict[str, Any] | None = None
         self.boost: dict[str, Any] | None = None
 
-        self._vacation_timer: CALLBACK_TYPE | None = None
+        self._period_timer: CALLBACK_TYPE | None = None
         self._boost_timer: CALLBACK_TYPE | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._listeners: list[Callable[[], None]] = []
         self._changing_mode = False
+        self._ignore_device_until: datetime | None = None
+        self._started = False
 
     # ------------------------------------------------------------------ Listener
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -93,35 +113,46 @@ class ProfileManager:
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self.profiles = {p["name"]: p for p in data.get("profiles", []) if p.get("name")}
-        self.vacation = data.get("vacation")
+        self.selected = data.get("selected") if data.get("selected") in self.profiles else None
+        if self.selected is None and self.profiles:
+            self.selected = self.default_profile
+        self.running = data.get("running")
         self.boost = data.get("boost")
 
         self._unsubs.append(
             async_track_state_change_event(self.hass, [self.climate_entity], self._on_climate_change)
         )
-        # Änderungen am Zeitplan (z. B. Profil angewendet) -> aktives Profil neu berechnen
-        self._unsubs.append(self.coordinator.add_listener(self._notify))
+        self._unsubs.append(self.coordinator.add_schedule_listener(self._on_schedule_changed))
+        sel = self.schedule_select_entity()
+        if sel:
+            self._unsubs.append(async_track_state_change_event(self.hass, [sel], self._on_mode_change))
 
-        now = dt_util.utcnow()
-        if self.vacation:
-            until = dt_util.parse_datetime(self.vacation["until"])
-            if until is None or until <= now:
-                self._unsubs.append(async_call_later(self.hass, STARTUP_GRACE, self._vacation_end_cb))
-            else:
-                self._schedule_vacation_end(until)
+        # Fällige Zeiträume/Boosts erst nach kurzer Wartezeit umsetzen
+        self._unsubs.append(async_call_later(self.hass, STARTUP_GRACE, self._startup_check))
         if self.boost:
             until = dt_util.parse_datetime(self.boost["until"])
-            if until is None or until <= now:
-                self._unsubs.append(async_call_later(self.hass, STARTUP_GRACE, self._boost_end_cb))
-            else:
+            if until and until > dt_util.utcnow():
                 self._schedule_boost_end(until)
+        self._started = True
+        self._ensure_default()
+
+    async def _startup_check(self, _now: Any = None) -> None:
+        if self.boost:
+            until = dt_util.parse_datetime(self.boost["until"])
+            if until is None or until <= dt_util.utcnow():
+                await self._boost_end_cb()
+        try:
+            await self._async_evaluate_periods()
+        except HomeAssistantError as err:
+            _LOGGER.warning("Profil-Zeiträume für %s nicht umsetzbar (%s), neuer Versuch in 5 min", self.climate_entity, err)
+            self._unsubs.append(async_call_later(self.hass, 300, self._startup_check))
 
     @callback
     def async_stop(self) -> None:
-        for unsub in (self._vacation_timer, self._boost_timer):
+        for unsub in (self._period_timer, self._boost_timer):
             if unsub:
                 unsub()
-        self._vacation_timer = self._boost_timer = None
+        self._period_timer = self._boost_timer = None
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -131,11 +162,16 @@ class ProfileManager:
         self._store.async_delay_save(
             lambda: {
                 "profiles": list(self.profiles.values()),
-                "vacation": self.vacation,
+                "selected": self.selected,
+                "running": self.running,
                 "boost": self.boost,
             },
             1,
         )
+
+    @property
+    def default_profile(self) -> str | None:
+        return next(iter(self.profiles), None)
 
     def _climate(self):
         return self.hass.states.get(self.climate_entity)
@@ -162,28 +198,40 @@ class ProfileManager:
         state = self.hass.states.get(sel) if sel else None
         return state.state if state and state.state in SCHEDULE_MODES else None
 
-    def _snapshot(self) -> dict[str, Any]:
-        return {"slots": _slots_to_list(self.coordinator.state.slots), "mode": self._current_mode()}
+    def _have_schedule(self) -> bool:
+        """True, sobald ein Zeitplan vom Gerät gelesen wurde."""
+        dp30 = self.hass.states.get(self.coordinator.dp30_entity)
+        return bool(dp30 and dp30.state not in INVALID and dp30.state)
 
-    @property
-    def active_profile(self) -> str | None:
-        """Name des Profils, das dem aktuellen Zeitplan entspricht (sonst None)."""
-        current = _slots_to_list(self.coordinator.state.slots)
-        mode = self._current_mode()
-        for name, profile in self.profiles.items():
-            if profile["slots"] == current and (not profile.get("mode") or profile["mode"] == mode):
-                return name
-        return None
+    @callback
+    def _ensure_default(self) -> None:
+        """Legt 'Normal' aus dem aktuellen Zeitplan an, wenn es noch kein Profil gibt."""
+        if self.profiles or not self._have_schedule():
+            return
+        lang = (self.hass.config.language or "en")[:2]
+        name = DEFAULT_PROFILE_NAME.get(lang, "Normal")
+        self.profiles[name] = {
+            "name": name,
+            "icon": "mdi:home-outline",
+            "slots": _slots_to_list(self.coordinator.state.slots),
+            "mode": self._current_mode(),
+            "period": None,
+        }
+        self.selected = name
+        self._save()
+        self._notify()
 
     def _require_profile(self, name: str) -> dict[str, Any]:
         if name not in self.profiles:
             raise ServiceValidationError(f"Profil '{name}' existiert nicht")
         return self.profiles[name]
 
-    async def _async_write_schedule(self, slots: list[list[float]], mode: str | None) -> None:
-        self.coordinator.state.slots = _list_to_slots(slots)
+    async def _async_write_schedule(self, profile: dict[str, Any]) -> None:
+        self._ignore_device_until = dt_util.utcnow() + timedelta(seconds=IGNORE_DEVICE_AFTER_APPLY)
+        self.coordinator.state.slots = _list_to_slots(profile["slots"])
         self.coordinator.notify_listeners()
         await self.coordinator.async_push_dp30()
+        mode = profile.get("mode")
         if mode in SCHEDULE_MODES:
             sel = self.schedule_select_entity()
             state = self.hass.states.get(sel) if sel else None
@@ -207,28 +255,70 @@ class ProfileManager:
         finally:
             self._changing_mode = False
 
+    # ------------------------------------------------------------------ Auto-Speichern
+    @callback
+    def _on_schedule_changed(self, source: str) -> None:
+        if not self._started:
+            return
+        if not self.profiles:
+            self._ensure_default()
+            return
+        if (
+            source == "device"
+            and self._ignore_device_until
+            and dt_util.utcnow() < self._ignore_device_until
+        ):
+            return
+        profile = self.profiles.get(self.selected or "")
+        if not profile:
+            return
+        slots = _slots_to_list(self.coordinator.state.slots)
+        if profile["slots"] != slots:
+            profile["slots"] = slots
+            self._save()
+            self._notify()
+
+    @callback
+    def _on_mode_change(self, event: Event) -> None:
+        new_state = event.data.get("new_state")
+        mode = new_state.state if new_state else None
+        if mode not in SCHEDULE_MODES:
+            return
+        if self._ignore_device_until and dt_util.utcnow() < self._ignore_device_until:
+            return
+        profile = self.profiles.get(self.selected or "")
+        if profile and profile.get("mode") != mode:
+            profile["mode"] = mode
+            self._save()
+            self._notify()
+
     # ------------------------------------------------------------------ Profile
-    async def async_save_profile(self, name: str, icon: str | None = None, include_mode: bool = True) -> None:
+    async def async_create_profile(self, name: str, icon: str | None = None) -> None:
+        """Neues Profil aus dem aktuellen Zeitplan anlegen und auswählen."""
         name = (name or "").strip()
         if not name:
             raise ServiceValidationError("Profilname fehlt")
-        if name not in self.profiles and len(self.profiles) >= MAX_PROFILES:
+        if name in self.profiles:
+            raise ServiceValidationError(f"Profil '{name}' existiert bereits")
+        if len(self.profiles) >= MAX_PROFILES:
             raise ServiceValidationError(f"Maximal {MAX_PROFILES} Profile")
-        snap = self._snapshot()
-        old = self.profiles.get(name, {})
         self.profiles[name] = {
             "name": name,
-            "icon": icon or old.get("icon") or "mdi:calendar-clock",
-            "slots": snap["slots"],
-            "mode": snap["mode"] if include_mode else None,
+            "icon": icon or ("mdi:home-outline" if not self.profiles else "mdi:calendar-clock"),
+            "slots": _slots_to_list(self.coordinator.state.slots),
+            "mode": self._current_mode(),
+            "period": None,
         }
+        self.selected = name
         self._save()
         self._notify()
 
-    async def async_delete_profile(self, name: str) -> None:
-        self._require_profile(name)
-        del self.profiles[name]
+    async def async_select_profile(self, name: str) -> None:
+        """Profil auswählen und dessen Zeitplan ans Thermostat schreiben."""
+        profile = self._require_profile(name)
+        self.selected = name
         self._save()
+        await self._async_write_schedule(profile)
         self._notify()
 
     async def async_rename_profile(self, name: str, new_name: str) -> None:
@@ -240,79 +330,142 @@ class ProfileManager:
             return
         if new_name in self.profiles:
             raise ServiceValidationError(f"Profil '{new_name}' existiert bereits")
-        # Reihenfolge beibehalten
         self.profiles = {
             (new_name if key == name else key): ({**p, "name": new_name} if key == name else p)
             for key, p in self.profiles.items()
         }
-        if self.vacation and self.vacation.get("profile") == name:
-            self.vacation["profile"] = new_name
+        if self.selected == name:
+            self.selected = new_name
+        if self.running:
+            for key in ("profile", "return"):
+                if self.running.get(key) == name:
+                    self.running[key] = new_name
         self._save()
         self._notify()
 
-    async def async_apply_profile(self, name: str) -> None:
-        profile = self._require_profile(name)
-        await self._async_write_schedule(profile["slots"], profile.get("mode"))
+    async def async_delete_profile(self, name: str) -> None:
+        self._require_profile(name)
+        if len(self.profiles) == 1:
+            raise ServiceValidationError("Das letzte Profil kann nicht gelöscht werden")
+        was_running = bool(self.running and self.running.get("profile") == name)
+        was_selected = self.selected == name
+        del self.profiles[name]
+        if was_running:
+            self.running = None
+        elif self.running and self.running.get("return") == name:
+            self.running["return"] = self.default_profile
+        if was_selected or was_running:
+            await self.async_select_profile(self.default_profile)
+        self._save()
+        self._reschedule_periods()
         self._notify()
 
-    # ------------------------------------------------------------------ Urlaub
-    async def async_start_vacation(self, until: datetime, profile: str) -> None:
-        self._require_profile(profile)
-        until_utc = dt_util.as_utc(until if until.tzinfo else until.replace(tzinfo=dt_util.get_default_time_zone()))
-        if until_utc <= dt_util.utcnow():
-            raise ServiceValidationError("Das Enddatum liegt in der Vergangenheit")
+    async def async_set_period(self, name: str, start: Any, end: Any) -> None:
+        profile = self._require_profile(name)
+        if name == self.default_profile:
+            raise ServiceValidationError("Das Grundprofil hat keinen Zeitraum")
+        start_d, end_d = _as_date(start), _as_date(end)
+        if end_d < start_d:
+            raise ServiceValidationError("Das Enddatum liegt vor dem Startdatum")
+        if end_d < dt_util.now().date():
+            raise ServiceValidationError("Der Zeitraum liegt in der Vergangenheit")
+        for other in self.profiles.values():
+            per = other.get("period")
+            if other["name"] == name or not per:
+                continue
+            o_start, o_end = _as_date(per["start"]), _as_date(per["end"])
+            if start_d <= o_end and o_start <= end_d:
+                raise ServiceValidationError(f"Überschneidet sich mit '{other['name']}'")
+        profile["period"] = {"start": start_d.isoformat(), "end": end_d.isoformat()}
+        self._save()
+        await self._async_evaluate_periods()
+
+    async def async_clear_period(self, name: str) -> None:
+        profile = self._require_profile(name)
+        profile["period"] = None
+        if self.running and self.running.get("profile") == name:
+            await self._async_end_running()
+        self._save()
+        self._reschedule_periods()
+        self._notify()
+
+    # ------------------------------------------------------------------ Zeiträume
+    def _period_bounds(self, per: dict[str, str]) -> tuple[datetime, datetime]:
+        tz = dt_util.get_default_time_zone()
+        start = datetime.combine(_as_date(per["start"]), datetime.min.time(), tz)
+        end = datetime.combine(_as_date(per["end"]) + timedelta(days=1), datetime.min.time(), tz)
+        return dt_util.as_utc(start), dt_util.as_utc(end)
+
+    def _reschedule_periods(self) -> None:
+        """Timer auf den nächsten Start- oder Endzeitpunkt setzen."""
+        if self._period_timer:
+            self._period_timer()
+            self._period_timer = None
+        now = dt_util.utcnow()
+        points: list[datetime] = []
+        for p in self.profiles.values():
+            if p.get("period"):
+                start, end = self._period_bounds(p["period"])
+                points += [x for x in (start, end) if x > now]
+        if points:
+            self._period_timer = async_track_point_in_utc_time(self.hass, self._period_timer_cb, min(points))
+
+    async def _period_timer_cb(self, _now: Any = None) -> None:
+        self._period_timer = None
+        try:
+            await self._async_evaluate_periods()
+        except HomeAssistantError as err:  # Thermostat nicht erreichbar: später erneut
+            _LOGGER.warning("Profil-Zeitraum für %s fehlgeschlagen (%s), neuer Versuch in 5 min", self.climate_entity, err)
+            self._unsubs.append(async_call_later(self.hass, 300, self._period_timer_cb))
+
+    async def _async_evaluate_periods(self) -> None:
+        now = dt_util.utcnow()
+        due = None
+        for p in self.profiles.values():
+            if p.get("period"):
+                start, end = self._period_bounds(p["period"])
+                if start <= now < end and due is None:
+                    due = p["name"]
+        if self.running and self.running.get("profile") != due:
+            await self._async_end_running()
+        if due and not self.running:
+            await self._async_start_running(due)
+        # abgelaufene Zeiträume entfernen
+        for p in self.profiles.values():
+            if p.get("period"):
+                _, end = self._period_bounds(p["period"])
+                if end <= now:
+                    p["period"] = None
+        self._save()
+        self._reschedule_periods()
+        self._notify()
+
+    async def _async_start_running(self, name: str) -> None:
         climate = self._climate()
-        if self.vacation:
-            # laufender Urlaub: nur Profil/Ende ändern, ursprünglichen Zustand behalten
-            snapshot = self.vacation["snapshot"]
-            prev_hvac = self.vacation.get("prev_hvac")
-        else:
-            snapshot = self._snapshot()
-            prev_hvac = climate.state if climate and climate.state not in INVALID else None
-        self.vacation = {
-            "profile": profile,
-            "until": until_utc.isoformat(),
-            "snapshot": snapshot,
+        prev_hvac = climate.state if climate and climate.state not in INVALID else None
+        self.running = {
+            "profile": name,
+            "return": self.selected if self.selected and self.selected != name else self.default_profile,
             "prev_hvac": prev_hvac,
         }
-        self._save()
-        await self.async_apply_profile(profile)
-        # Der Urlaubs-Zeitplan wirkt nur im Automatikbetrieb
+        await self.async_select_profile(name)
+        # Der Profil-Zeitplan wirkt nur im Automatikbetrieb
         if prev_hvac == "heat" and not self.boost:
             await self._async_set_hvac("auto")
-        self._schedule_vacation_end(until_utc)
-        self._notify()
 
-    def _schedule_vacation_end(self, until: datetime) -> None:
-        if self._vacation_timer:
-            self._vacation_timer()
-        self._vacation_timer = async_track_point_in_utc_time(self.hass, self._vacation_end_cb, until)
-
-    async def _vacation_end_cb(self, _now: Any = None) -> None:
-        self._vacation_timer = None
-        try:
-            await self.async_end_vacation()
-        except HomeAssistantError as err:  # Thermostat nicht erreichbar: später erneut
-            _LOGGER.warning("Urlaubsende für %s fehlgeschlagen (%s), neuer Versuch in 5 min", self.climate_entity, err)
-            self._unsubs.append(async_call_later(self.hass, 300, self._vacation_end_cb))
-
-    async def async_end_vacation(self) -> None:
-        if not self.vacation:
+    async def _async_end_running(self) -> None:
+        running = self.running
+        self.running = None
+        if not running:
             return
-        vacation = self.vacation
-        if self._vacation_timer:
-            self._vacation_timer()
-            self._vacation_timer = None
-        snapshot = vacation.get("snapshot") or {}
-        if snapshot.get("slots"):
-            await self._async_write_schedule(snapshot["slots"], snapshot.get("mode"))
-        prev = vacation.get("prev_hvac")
+        back = running.get("return")
+        if back not in self.profiles:
+            back = self.default_profile
+        if back:
+            await self.async_select_profile(back)
         climate = self._climate()
-        if prev == "heat" and climate and climate.state == "auto" and not self.boost:
+        if running.get("prev_hvac") == "heat" and climate and climate.state == "auto" and not self.boost:
             await self._async_set_hvac("heat")
-        self.vacation = None
-        self._save()
-        self._notify()
 
     # ------------------------------------------------------------------ Boost
     async def async_start_boost(self, duration: int | None = None, temperature: float | None = None) -> None:
@@ -323,10 +476,7 @@ class ProfileManager:
         temp = float(temperature or self.boost_temperature)
         until = dt_util.utcnow() + timedelta(minutes=minutes)
         if not self.boost:
-            self.boost = {
-                "prev_mode": climate.state,
-                "prev_temp": climate.attributes.get("temperature"),
-            }
+            self.boost = {"prev_mode": climate.state, "prev_temp": climate.attributes.get("temperature")}
         self.boost.update({"until": until.isoformat(), "temperature": temp, "minutes": minutes})
         self._save()
         self._changing_mode = True
@@ -381,7 +531,6 @@ class ProfileManager:
                 await self._async_set_hvac(prev_mode)
         self._notify()
 
-    # ------------------------------------------------------------------ Ereignisse
     @callback
     def _on_climate_change(self, event: Event) -> None:
         if not self.boost or self._changing_mode:
@@ -390,7 +539,7 @@ class ProfileManager:
         state = new_state.state if new_state else None
         if state in INVALID:
             return
-        # Hat jemand den Modus selbst gewechselt (z. B. auf Auto), endet der Boost ohne Rückstellung.
+        # Wechselt jemand selbst auf Auto oder Aus, endet der Boost ohne Rückstellung.
         # "off" durch die Fensterabschaltung beendet den Boost nicht.
         if state == "auto" or (state == "off" and not self.coordinator.contact_guard.paused):
             self.hass.async_create_task(self.async_stop_boost(restore=False))
@@ -398,13 +547,6 @@ class ProfileManager:
     # ------------------------------------------------------------------ Status für Entität/Karte
     def as_attributes(self) -> dict[str, Any]:
         tz = dt_util.get_default_time_zone()
-        vac = None
-        if self.vacation:
-            until = dt_util.parse_datetime(self.vacation["until"])
-            vac = {
-                "profile": self.vacation["profile"],
-                "until": until.astimezone(tz).isoformat() if until else None,
-            }
         boost = None
         if self.boost:
             until = dt_util.parse_datetime(self.boost["until"])
@@ -412,12 +554,20 @@ class ProfileManager:
                 "until": until.astimezone(tz).isoformat() if until else None,
                 "temperature": self.boost.get("temperature"),
             }
+        default = self.default_profile
         return {
             "profiles": [
-                {"name": p["name"], "icon": p.get("icon"), "mode": p.get("mode")} for p in self.profiles.values()
+                {
+                    "name": p["name"],
+                    "icon": p.get("icon"),
+                    "mode": p.get("mode"),
+                    "default": p["name"] == default,
+                    "period": p.get("period"),
+                }
+                for p in self.profiles.values()
             ],
-            "active_profile": self.active_profile,
-            "vacation": vac,
+            "selected_profile": self.selected,
+            "running_period": (self.running or {}).get("profile"),
             "boost": boost,
             "boost_duration": self.boost_duration,
             "boost_temperature": self.boost_temperature,

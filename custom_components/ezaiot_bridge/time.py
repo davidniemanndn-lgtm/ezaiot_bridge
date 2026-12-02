@@ -63,6 +63,7 @@ class EzaiotSlotTime(TimeEntity):
         self.coordinator.state.slots[self.slot_idx].hour = value.hour
         self.coordinator.state.slots[self.slot_idx].minute = value.minute
         self.async_write_ha_state()
+        self.coordinator.schedule_changed("user")
 
 
 class EzaiotDimTime(TimeEntity):
