@@ -57,7 +57,7 @@ class EzaiotSlotTemp(NumberEntity):
     def native_value(self) -> float:
         return self.coordinator.state.slots[self.slot_idx].temp
 
-    async def async_set_value(self, value: float) -> None:
+    async def async_set_native_value(self, value: float) -> None:
         self.coordinator.state.slots[self.slot_idx].temp = float(value)
         self.async_write_ha_state()
 
@@ -92,6 +92,6 @@ class EzaiotDisplayBrightness(NumberEntity):
     def native_value(self) -> float:
         return float(self.coordinator.state.brightness)
 
-    async def async_set_value(self, value: float) -> None:
+    async def async_set_native_value(self, value: float) -> None:
         self.coordinator.state.brightness = int(value)
         self.async_write_ha_state()
