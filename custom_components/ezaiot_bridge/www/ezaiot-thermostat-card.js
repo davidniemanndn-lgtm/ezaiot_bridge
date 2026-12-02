@@ -41,23 +41,81 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!config || !config.entity) {
       throw new Error("Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.");
     }
+    // Erst die Rohwerte übernehmen, dann normalisieren: der grafische Editor
+    // kann geleerte Felder als undefined/null liefern.
+    const windows = config.window_sensors;
     this.config = {
+      ...config,
       name: config.name || "",
       entity: config.entity,
       floor_sensor: config.floor_sensor || "",
-      window_sensors: Array.isArray(config.window_sensors) ? config.window_sensors : [],
+      window_sensors: Array.isArray(windows) ? windows : windows ? [windows] : [],
       schedule_select: config.schedule_select || "",
       frost_switch: config.frost_switch || "",
       lock_switch: config.lock_switch || "",
-      ...config,
+      lock_entity: config.lock_entity || "",
     };
     this._built = false;
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
+    const climates = Object.keys(hass?.states || {}).filter((id) => id.startsWith("climate."));
     return {
-      entity: "climate.wohnzimmer_heizung",
-      window_sensors: [],
+      entity: climates[0] || "climate.wohnzimmer_heizung",
+    };
+  }
+
+  // Grafischer Editor im Dashboard (HA 2024.12+): Entitäten per Auswahlfeld statt YAML.
+  static getConfigForm() {
+    const labels = {
+      entity: "Thermostat",
+      name: "Name (optional)",
+      floor_sensor: "Bodentemperatur-Sensor",
+      window_sensors: "Fensterkontakte",
+      schedule_select: "Zeitplan-Modus (Auswahl)",
+      frost_switch: "Frostschutz-Schalter",
+      lock_entity: "Kindersicherung",
+      schedule_collapsed: "Zeitplan anfangs eingeklappt",
+    };
+    const helpers = {
+      entity: "Die climate-Entität deines EZAIoT-Thermostats.",
+      name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
+      window_sensors: "Werden als Chips unter dem Thermostat angezeigt.",
+      schedule_select: "Leer lassen für automatische Erkennung.",
+      floor_sensor: "Leer lassen für automatische Erkennung.",
+      frost_switch: "Leer lassen für automatische Erkennung.",
+      lock_entity: "Leer lassen für automatische Erkennung.",
+      schedule_collapsed:
+        "Lange auf den Auto-Button drücken klappt den Zeitplan jederzeit ein oder aus.",
+    };
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
+        { name: "name", selector: { text: {} } },
+        {
+          name: "window_sensors",
+          selector: { entity: { domain: "binary_sensor", multiple: true } },
+        },
+        {
+          type: "expandable",
+          name: "",
+          flatten: true,
+          title: "Weitere Entitäten (werden sonst automatisch erkannt)",
+          icon: "mdi:tune-variant",
+          schema: [
+            {
+              name: "floor_sensor",
+              selector: { entity: { domain: "sensor", device_class: "temperature" } },
+            },
+            { name: "schedule_select", selector: { entity: { domain: "select" } } },
+            { name: "frost_switch", selector: { entity: { domain: "switch" } } },
+            { name: "lock_entity", selector: { entity: { domain: ["lock", "switch"] } } },
+          ],
+        },
+        { name: "schedule_collapsed", selector: { boolean: {} } },
+      ],
+      computeLabel: (schema) => labels[schema.name],
+      computeHelper: (schema) => helpers[schema.name],
     };
   }
 
@@ -1175,4 +1233,5 @@ window.customCards.push({
   type: "ezaiot-thermostat-card",
   name: "EZAIoT Thermostat Card",
   description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
+  preview: true,
 });
