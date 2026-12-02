@@ -35,7 +35,10 @@ class EzaiotSaveScheduleButton(ButtonEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_speichern_zeitplan"
-        self._attr_name = "9. Zeitplan speichern"
+        self._attr_translation_key = "save_schedule"
+        # Verknüpfung zum Thermostat, damit die Karte die Bridge-Entitäten
+        # unabhängig von Sprache und Entitäts-ID findet.
+        self._attr_extra_state_attributes = {"climate_entity": coordinator.climate_entity}
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
@@ -57,7 +60,7 @@ class EzaiotSaveDisplayButton(ButtonEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_speichern_display"
-        self._attr_name = "5. Display speichern"
+        self._attr_translation_key = "save_display"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,

@@ -21,7 +21,14 @@ from .codec import (
     encode_dp30,
     encode_dp106,
 )
-from .const import CONF_DP30_ENTITY, CONF_DP106_ENTITY, CONF_NAME, DOMAIN, PLATFORMS
+from .const import (
+    CONF_CLIMATE_ENTITY,
+    CONF_DP30_ENTITY,
+    CONF_DP106_ENTITY,
+    CONF_NAME,
+    DOMAIN,
+    PLATFORMS,
+)
 from .contact_guard import ContactGuard
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +44,7 @@ class EzaiotBridgeCoordinator:
         self.hass = hass
         self.entry = entry
         self.name: str = entry.data[CONF_NAME]
+        self.climate_entity: str = entry.data[CONF_CLIMATE_ENTITY]
         self.dp30_entity: str = entry.data[CONF_DP30_ENTITY]
         self.dp106_entity: str | None = entry.data.get(CONF_DP106_ENTITY)
         self.state = ThermostatState()

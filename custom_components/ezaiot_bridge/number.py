@@ -39,9 +39,9 @@ class EzaiotSlotTemp(NumberEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str, slot_idx: int) -> None:
         self.coordinator = coordinator
         self.slot_idx = slot_idx
-        key, _, p_temp, label, _ = SLOTS_META[slot_idx]
+        key = SLOTS_META[slot_idx][0]
         self._attr_unique_id = f"{entry_id}_{key}_temperatur"
-        self._attr_name = f"{p_temp} {label} – Temperatur"
+        self._attr_translation_key = f"{key}_temperature"
         self._attr_icon = "mdi:thermometer"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -77,7 +77,7 @@ class EzaiotDisplayBrightness(NumberEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_helligkeit"
-        self._attr_name = "4. Display Helligkeit"
+        self._attr_translation_key = "brightness"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
