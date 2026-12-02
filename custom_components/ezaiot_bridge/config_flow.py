@@ -5,14 +5,19 @@ import base64
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, selector
 
 from .const import (
     CONF_CLIMATE_ENTITY,
+    CONF_CLOSE_DELAY,
+    CONF_CONTACT_SENSORS,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_NAME,
+    CONF_OPEN_DELAY,
+    DEFAULT_CLOSE_DELAY,
+    DEFAULT_OPEN_DELAY,
     DOMAIN,
 )
 
@@ -72,6 +77,11 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 3
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return EzaiotBridgeOptionsFlow()
+
     async def async_step_user(self, user_input=None):
         errors: dict[str, str] = {}
 
@@ -116,3 +126,42 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=schema,
             errors=errors,
         )
+
+
+class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
+    """Optionen: Fenster-/Türkontakte, die die Heizung abschalten."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        options = self.config_entry.options
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_CONTACT_SENSORS,
+                    default=options.get(CONF_CONTACT_SENSORS, []),
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="binary_sensor", multiple=True)
+                ),
+                vol.Optional(
+                    CONF_OPEN_DELAY,
+                    default=options.get(CONF_OPEN_DELAY, DEFAULT_OPEN_DELAY),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0, max=1800, step=5, unit_of_measurement="s",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_CLOSE_DELAY,
+                    default=options.get(CONF_CLOSE_DELAY, DEFAULT_CLOSE_DELAY),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0, max=1800, step=5, unit_of_measurement="s",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

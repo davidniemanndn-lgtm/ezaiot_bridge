@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select thermostat",
+        "description": "Select your EZAIoT thermostat. Weekly schedule (DP 30) and display settings (DP 106) are detected automatically.",
+        "data": {
+          "climate_entity": "Thermostat"
+        }
+      }
+    },
+    "error": {
+      "dp30_not_found": "No valid weekly schedule entity (DP 30) was found for this thermostat."
+    },
+    "abort": {
+      "already_configured": "This thermostat is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Window & door contacts",
+        "description": "Select the contacts that should turn the heating off. If any of them is open, the thermostat is switched off. When all are closed again, the previous mode (auto or manual) is restored. Do not select contacts that should only be shown on the card.",
+        "data": {
+          "contact_sensors": "Contacts that turn the heating off",
+          "open_delay": "Delay when opening",
+          "close_delay": "Delay when closing"
+        },
+        "data_description": {
+          "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
+          "open_delay": "How long a contact must be open before the heating is switched off.",
+          "close_delay": "How long all contacts must be closed before the heating is switched back on."
+        }
+      }
+    }
+  }
+}
