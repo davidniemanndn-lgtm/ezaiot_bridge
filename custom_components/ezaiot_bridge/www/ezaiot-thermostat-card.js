@@ -44,12 +44,14 @@ class EzaiotThermostatCard extends HTMLElement {
     // Erst die Rohwerte übernehmen, dann normalisieren: der grafische Editor
     // kann geleerte Felder als undefined/null liefern.
     const windows = config.window_sensors;
+    const doors = config.door_sensors;
     this.config = {
       ...config,
       name: config.name || "",
       entity: config.entity,
       floor_sensor: config.floor_sensor || "",
       window_sensors: Array.isArray(windows) ? windows : windows ? [windows] : [],
+      door_sensors: Array.isArray(doors) ? doors : doors ? [doors] : [],
       schedule_select: config.schedule_select || "",
       frost_switch: config.frost_switch || "",
       lock_switch: config.lock_switch || "",
@@ -72,6 +74,7 @@ class EzaiotThermostatCard extends HTMLElement {
       name: "Name (optional)",
       floor_sensor: "Bodentemperatur-Sensor",
       window_sensors: "Fensterkontakte",
+      door_sensors: "Türkontakte",
       schedule_select: "Zeitplan-Modus (Auswahl)",
       frost_switch: "Frostschutz-Schalter",
       lock_entity: "Kindersicherung",
@@ -80,7 +83,9 @@ class EzaiotThermostatCard extends HTMLElement {
     const helpers = {
       entity: "Die climate-Entität deines EZAIoT-Thermostats.",
       name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
-      window_sensors: "Werden als Chips unter dem Thermostat angezeigt.",
+      window_sensors:
+        "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
+      door_sensors: "Nur Anzeige, wie die Fensterkontakte, aber mit Tür-Symbol.",
       schedule_select: "Leer lassen für automatische Erkennung.",
       floor_sensor: "Leer lassen für automatische Erkennung.",
       frost_switch: "Leer lassen für automatische Erkennung.",
@@ -94,6 +99,10 @@ class EzaiotThermostatCard extends HTMLElement {
         { name: "name", selector: { text: {} } },
         {
           name: "window_sensors",
+          selector: { entity: { domain: "binary_sensor", multiple: true } },
+        },
+        {
+          name: "door_sensors",
           selector: { entity: { domain: "binary_sensor", multiple: true } },
         },
         {
@@ -1102,19 +1111,22 @@ class EzaiotThermostatCard extends HTMLElement {
           open: false,
         });
       }
-      for (const winId of this.config.window_sensors) {
-        const ws = hass.states[winId];
-        if (!ws) continue;
-        const isOpen = ws.state === "on" || ws.state === "open";
-        const label = (ws.attributes.friendly_name || winId)
-          .replace(/^Fenster\s*/i, "")
+      const contacts = [
+        ...this.config.window_sensors.map((id) => ({ id, kind: "window" })),
+        ...this.config.door_sensors.map((id) => ({ id, kind: "door" })),
+      ];
+      for (const { id, kind } of contacts) {
+        const cs = hass.states[id];
+        if (!cs) continue;
+        const isOpen = cs.state === "on" || cs.state === "open";
+        const label = (cs.attributes.friendly_name || id)
+          .replace(kind === "door" ? /^T(ü|ue)r\s*/i : /^Fenster\s*/i, "")
           .trim();
-        chips.push({
-          entity: winId,
-          icon: isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant",
-          label,
-          open: isOpen,
-        });
+        const icon =
+          kind === "door"
+            ? isOpen ? "mdi:door-open" : "mdi:door-closed"
+            : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
+        chips.push({ entity: id, icon, label, open: isOpen });
       }
       chipRow.innerHTML = chips
         .map(

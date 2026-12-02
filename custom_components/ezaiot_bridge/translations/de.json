@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Thermostat auswählen",
+        "description": "Wähle dein EZAIoT-Thermostat aus. Wochenplan (DP 30) und Display-Einstellungen (DP 106) werden automatisch erkannt.",
+        "data": {
+          "climate_entity": "Thermostat"
+        }
+      }
+    },
+    "error": {
+      "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden."
+    },
+    "abort": {
+      "already_configured": "Dieses Thermostat ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fenster- & Türkontakte",
+        "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
+        "data": {
+          "contact_sensors": "Kontakte, die die Heizung abschalten",
+          "open_delay": "Verzögerung beim Öffnen",
+          "close_delay": "Verzögerung beim Schließen"
+        },
+        "data_description": {
+          "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
+          "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
+          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird."
+        }
+      }
+    }
+  }
+}
