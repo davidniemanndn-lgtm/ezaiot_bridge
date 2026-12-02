@@ -198,6 +198,20 @@
       "name": "Stop boost",
       "description": "Ends the boost immediately and returns to the previous mode.",
       "fields": {}
+    },
+    "rename_profile": {
+      "name": "Rename profile",
+      "description": "Gives a saved profile a new name. A running vacation using this profile is updated.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Current profile name."
+        },
+        "new_name": {
+          "name": "New name",
+          "description": "New profile name."
+        }
+      }
     }
   }
 }

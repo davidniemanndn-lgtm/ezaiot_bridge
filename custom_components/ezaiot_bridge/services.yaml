@@ -30,6 +30,21 @@ delete_profile:
       selector:
         text:
 
+rename_profile:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+    new_name:
+      required: true
+      selector:
+        text:
+
 apply_profile:
   target:
     entity:

@@ -25,6 +25,10 @@ SERVICES: dict[str, tuple[dict, str]] = {
         "async_service_save_profile",
     ),
     "delete_profile": ({vol.Required("name"): cv.string}, "async_service_delete_profile"),
+    "rename_profile": (
+        {vol.Required("name"): cv.string, vol.Required("new_name"): cv.string},
+        "async_service_rename_profile",
+    ),
     "apply_profile": ({vol.Required("name"): cv.string}, "async_service_apply_profile"),
     "start_vacation": (
         {vol.Required("profile"): cv.string, vol.Required("until"): cv.datetime},
@@ -109,6 +113,9 @@ class EzaiotProfileSelect(SelectEntity):
 
     async def async_service_delete_profile(self, name: str) -> None:
         await self.manager.async_delete_profile(name)
+
+    async def async_service_rename_profile(self, name: str, new_name: str) -> None:
+        await self.manager.async_rename_profile(name, new_name)
 
     async def async_service_apply_profile(self, name: str) -> None:
         await self.manager.async_apply_profile(name)

@@ -161,13 +161,19 @@ Below the mode buttons the card shows a row with your **schedule profiles**, **V
 
 ### Profiles
 
+Tap the **profile button** (it shows the active profile, e.g. *Normal*) to open the profile menu:
+
 | Action | Result |
 |---|---|
-| **+** | Saves the current schedule (all slots and the schedule mode) as a new profile. |
-| **Tap a profile** | Writes the profile's schedule to the thermostat immediately. |
-| **Long press a profile** | *Save current schedule here* (overwrite) or *Delete*. |
+| **Tap a profile name** | Writes the profile's schedule to the thermostat immediately. |
+| ✏️ | Rename the profile (a running vacation using it is updated). |
+| 💾 | Save the **current** schedule into this profile (overwrite). |
+| 🗑️ | Delete the profile (tap twice to confirm). |
+| **+ New profile** | Save the current schedule (all slots and the schedule mode) as a new profile. |
 
-The profile that matches the current schedule is highlighted in green. Typical setup: adjust the schedule for normal weeks → **+** → *Normal*; lower the temperatures → **+** → *Vacation*.
+A profile is a stored copy of the schedule. Changing times or temperatures in the card afterwards only changes the thermostat's current schedule, not the profile. Use 💾 to store the changes in the profile. Tapping the profile again restores its saved version. The profile that matches the current schedule is highlighted in green.
+
+Typical setup: adjust the schedule for normal weeks → **+ New profile** → *Normal*; lower the temperatures → **+ New profile** → *Away*.
 
 ### Vacation
 
@@ -188,6 +194,7 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.save_profile` | `name`, optional `icon`, `include_mode` |
 | `ezaiot_bridge.apply_profile` | `name` (or use `select.select_option` on the profile entity) |
 | `ezaiot_bridge.delete_profile` | `name` |
+| `ezaiot_bridge.rename_profile` | `name`, `new_name` |
 | `ezaiot_bridge.start_vacation` | `profile`, `until` |
 | `ezaiot_bridge.end_vacation` | – |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
