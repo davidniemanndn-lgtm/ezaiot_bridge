@@ -836,6 +836,17 @@ class EzaiotThermostatCard extends HTMLElement {
     return climateObj.state === "heat";
   }
 
+  // Bei "täglich" (Rohwert "7") gibt es keine eigenen Wochenend-Zeiten:
+  // die beiden WE-Zeilen werden dann ausgeblendet.
+  _updateWeekendVisibility(scheduleMode) {
+    const isDaily = String(scheduleMode ?? "") === "7";
+    SLOT_META.forEach((meta, idx) => {
+      if (meta.key !== "we_tag" && meta.key !== "we_nacht") return;
+      const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
+      if (row) row.style.display = isDaily ? "none" : "";
+    });
+  }
+
   _bindEvents(resolved) {
     this._applyScheduleCollapsed(this._isScheduleCollapsed());
 
@@ -928,6 +939,7 @@ class EzaiotThermostatCard extends HTMLElement {
           option: sel.value,
         });
       }
+      this._updateWeekendVisibility(sel.value);
     });
 
     this.shadowRoot.querySelectorAll(".time-box").forEach((box) => {
@@ -1085,8 +1097,10 @@ class EzaiotThermostatCard extends HTMLElement {
             .join("");
         }
         sel.value = st.state;
+        this._updateWeekendVisibility(st.state);
       } else {
         selRow.style.display = "none";
+        this._updateWeekendVisibility(null);
       }
 
       resolved.slots.forEach((s, idx) => {
