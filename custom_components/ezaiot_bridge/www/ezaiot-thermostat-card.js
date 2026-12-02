@@ -75,7 +75,7 @@ class EzaiotThermostatCard extends HTMLElement {
       schedule_select: "Zeitplan-Modus (Auswahl)",
       frost_switch: "Frostschutz-Schalter",
       lock_entity: "Kindersicherung",
-      schedule_collapsed: "Zeitplan anfangs eingeklappt",
+      schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
     };
     const helpers = {
       entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -86,7 +86,7 @@ class EzaiotThermostatCard extends HTMLElement {
       frost_switch: "Leer lassen für automatische Erkennung.",
       lock_entity: "Leer lassen für automatische Erkennung.",
       schedule_collapsed:
-        "Lange auf den Auto-Button drücken klappt den Zeitplan jederzeit ein oder aus.",
+        "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
     };
     return {
       schema: [
@@ -809,8 +809,12 @@ class EzaiotThermostatCard extends HTMLElement {
     return `ezaiot-card-collapsed:${this.config.entity}`;
   }
 
+  // schedule_collapsed: true  -> beim Betreten des Dashboards immer eingeklappt,
+  //                             Zustand wird nicht dauerhaft gespeichert.
+  // sonst                      -> letzter Zustand wird pro Gerät gespeichert.
   _isScheduleCollapsed() {
     if (typeof this._scheduleCollapsed === "boolean") return this._scheduleCollapsed;
+    if (this.config?.schedule_collapsed === true) return true;
     try {
       const stored = window.localStorage.getItem(this._collapseStorageKey());
       if (stored !== null) return stored === "1";
@@ -818,6 +822,15 @@ class EzaiotThermostatCard extends HTMLElement {
       // localStorage nicht verfügbar
     }
     return this.config.schedule_collapsed === true;
+  }
+
+  // Wird aufgerufen, wenn die Karte (wieder) im Dashboard angezeigt wird,
+  // z. B. nach dem Zurückwechseln in die Ansicht.
+  connectedCallback() {
+    if (this.config?.schedule_collapsed === true) {
+      this._scheduleCollapsed = true;
+      this._applyScheduleCollapsed(true);
+    }
   }
 
   _applyScheduleCollapsed(collapsed) {
@@ -828,10 +841,12 @@ class EzaiotThermostatCard extends HTMLElement {
   _toggleScheduleCollapsed() {
     const collapsed = !this._isScheduleCollapsed();
     this._scheduleCollapsed = collapsed;
-    try {
-      window.localStorage.setItem(this._collapseStorageKey(), collapsed ? "1" : "0");
-    } catch (e) {
-      // localStorage nicht verfügbar
+    if (this.config?.schedule_collapsed !== true) {
+      try {
+        window.localStorage.setItem(this._collapseStorageKey(), collapsed ? "1" : "0");
+      } catch (e) {
+        // localStorage nicht verfügbar
+      }
     }
     this._applyScheduleCollapsed(collapsed);
     // Haptisches Feedback in der HA Companion App bzw. im Browser
