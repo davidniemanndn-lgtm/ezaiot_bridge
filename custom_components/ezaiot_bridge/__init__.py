@@ -1,4 +1,4 @@
-"""EZAIoT Thermostat Bridge Integration."""
+"""EZAIoT Thermostat (Tuya Local) – Integration."""
 from __future__ import annotations
 
 import logging
@@ -144,7 +144,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Richtet die EZAIoT Bridge für ein Thermostat ein."""
+    """Richtet die Integration für ein Thermostat ein."""
     hass.data.setdefault(DOMAIN, {})
     coordinator = EzaiotBridgeCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
