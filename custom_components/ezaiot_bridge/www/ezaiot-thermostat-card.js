@@ -343,6 +343,25 @@ class EzaiotThermostatCard extends HTMLElement {
           cursor: pointer;
           transition: background 0.2s;
         }
+        .mode-btn[data-mode="auto"] {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
+          touch-action: manipulation;
+        }
+        .schedule-panel {
+          display: grid;
+          grid-template-rows: 1fr;
+          transition: grid-template-rows 0.25s ease, opacity 0.25s ease;
+        }
+        .schedule-panel > .schedule-panel-inner {
+          overflow: hidden;
+          min-height: 0;
+        }
+        .schedule-panel.collapsed {
+          grid-template-rows: 0fr;
+          opacity: 0;
+        }
         .mode-btn:hover {
           background: rgba(255, 255, 255, 0.12);
         }
@@ -598,7 +617,7 @@ class EzaiotThermostatCard extends HTMLElement {
           <button class="mode-btn" data-mode="manual" title="Manuell">
             <ha-icon icon="mdi:hand-back-right"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik">
+          <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)">
             <ha-icon icon="mdi:thermostat-auto"></ha-icon>
           </button>
           <button class="mode-btn" data-mode="heat" title="Heizen">
@@ -609,6 +628,8 @@ class EzaiotThermostatCard extends HTMLElement {
           </button>
         </div>
 
+        <div class="schedule-panel" id="schedule-panel">
+        <div class="schedule-panel-inner">
         <div class="blue-divider"></div>
 
         <div class="section-header">
@@ -695,6 +716,8 @@ class EzaiotThermostatCard extends HTMLElement {
             <span>Speichern</span>
           </button>
         </div>
+        </div>
+        </div>
       </ha-card>
     `;
 
@@ -719,9 +742,101 @@ class EzaiotThermostatCard extends HTMLElement {
     this._built = true;
   }
 
+  _collapseStorageKey() {
+    return `ezaiot-card-collapsed:${this.config.entity}`;
+  }
+
+  _isScheduleCollapsed() {
+    if (typeof this._scheduleCollapsed === "boolean") return this._scheduleCollapsed;
+    try {
+      const stored = window.localStorage.getItem(this._collapseStorageKey());
+      if (stored !== null) return stored === "1";
+    } catch (e) {
+      // localStorage nicht verfügbar
+    }
+    return this.config.schedule_collapsed === true;
+  }
+
+  _applyScheduleCollapsed(collapsed) {
+    const panel = this.shadowRoot.querySelector("#schedule-panel");
+    if (panel) panel.classList.toggle("collapsed", collapsed);
+  }
+
+  _toggleScheduleCollapsed() {
+    const collapsed = !this._isScheduleCollapsed();
+    this._scheduleCollapsed = collapsed;
+    try {
+      window.localStorage.setItem(this._collapseStorageKey(), collapsed ? "1" : "0");
+    } catch (e) {
+      // localStorage nicht verfügbar
+    }
+    this._applyScheduleCollapsed(collapsed);
+    // Haptisches Feedback in der HA Companion App bzw. im Browser
+    this.dispatchEvent(
+      new CustomEvent("haptic", { detail: "medium", bubbles: true, composed: true })
+    );
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(30);
+      } catch (e) {
+        // ignorieren
+      }
+    }
+  }
+
+  _bindLongPress(btn, onLongPress, delay = 500) {
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    btn._longPressFired = false;
+
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    btn.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      btn._longPressFired = false;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      cancel();
+      timer = setTimeout(() => {
+        timer = null;
+        btn._longPressFired = true;
+        onLongPress();
+      }, delay);
+    });
+    btn.addEventListener("pointermove", (ev) => {
+      if (timer && (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10)) {
+        cancel();
+      }
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
+      btn.addEventListener(t, cancel)
+    );
+    btn.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  }
+
   _bindEvents(resolved) {
+    this._applyScheduleCollapsed(this._isScheduleCollapsed());
+
+    const autoBtn = this.shadowRoot.querySelector('.mode-btn[data-mode="auto"]');
+    if (autoBtn) {
+      this._bindLongPress(autoBtn, () => this._toggleScheduleCollapsed());
+    }
+
     this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (ev) => {
+        if (btn._longPressFired) {
+          // Klick nach langem Drücken nicht als Moduswechsel werten
+          btn._longPressFired = false;
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
         const mode = btn.dataset.mode;
 
         if (mode === "frost") {
