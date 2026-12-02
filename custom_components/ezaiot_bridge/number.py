@@ -60,6 +60,7 @@ class EzaiotSlotTemp(NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         self.coordinator.state.slots[self.slot_idx].temp = float(value)
         self.async_write_ha_state()
+        self.coordinator.schedule_changed("user")
 
 
 class EzaiotDisplayBrightness(NumberEntity):

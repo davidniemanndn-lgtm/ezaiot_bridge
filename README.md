@@ -46,7 +46,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness (1–100 %).
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
-- **Schedule profiles, vacation & boost:** save your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*) and switch with one tap, start a vacation with an end date (the previous schedule is restored automatically) or boost the heating for 30 minutes.
+- **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -154,32 +154,25 @@ Tapping a contact chip or the floor temperature opens its history.
 ## Schedule profiles, vacation & boost
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-profiles.png" alt="Profile row with active profile, vacation and boost" width="520">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-profiles.png" alt="Profile list with periods and boost" width="480">
 </p>
 
-Below the mode buttons the card shows a row with your **schedule profiles**, **Vacation** and **Boost**. Profiles are stored per thermostat in the bridge, so they work on every dashboard, survive restarts and can be used in automations.
+Below the mode buttons the card shows **Profile** (with the selected profile, e.g. *Normal*) and **Boost**. Profiles are stored per thermostat in the bridge, so they work on every dashboard, survive restarts and can be used in automations.
 
-### Profiles
+### How profiles work
 
-Tap the **profile button** (it shows the active profile, e.g. *Normal*) to open the profile menu:
+- **One profile is always selected.** The schedule section of the card *is* this profile: whatever you change there (times, temperatures, schedule mode) is **saved to the selected profile automatically**. The schedule header shows which profile you are editing.
+- **Tap the Profile button** to open the list of profiles. **Tap a profile** to select it: its schedule is written to the thermostat and from now on you edit this profile below.
+- **+ New profile** creates a profile from the current schedule and selects it. Then adjust its times and temperatures below.
+- The first profile (created automatically as **Normal**) is the **base profile**. It applies whenever no other profile has a period.
 
-| Action | Result |
-|---|---|
-| **Tap a profile name** | Writes the profile's schedule to the thermostat immediately. |
-| ✏️ | Rename the profile (a running vacation using it is updated). |
-| 💾 | Save the **current** schedule into this profile (overwrite). |
-| 🗑️ | Delete the profile (tap twice to confirm). |
-| **+ New profile** | Save the current schedule (all slots and the schedule mode) as a new profile. |
+### Periods (vacation, home office, …)
 
-A profile is a stored copy of the schedule. Changing times or temperatures in the card afterwards only changes the thermostat's current schedule, not the profile. Use 💾 to store the changes in the profile. Tapping the profile again restores its saved version. The profile that matches the current schedule is highlighted in green.
+**Long press** a profile (except the base profile) to give it a period, e.g. *Vacation: 12.12. – 19.12.* The bridge switches to this profile at the start of the first day and back to the previous profile (usually *Normal*) after the last day. Periods must not overlap. A running period is marked as *running* in the list. Expired periods are removed automatically.
 
-Typical setup: adjust the schedule for normal weeks → **+ New profile** → *Normal*; lower the temperatures → **+ New profile** → *Away*.
+If the thermostat was in manual mode when a period starts, it is switched to auto (so the profile schedule applies) and back to manual afterwards.
 
-### Vacation
-
-Tap **Vacation**, choose a profile and an end date/time and start it. The button then shows the end date (blue). At the end, the bridge restores the schedule and mode that were active **before** the vacation, even if Home Assistant was restarted in the meantime. Tap the button again to end the vacation early.
-
-If the thermostat was in manual mode, it is switched to auto during the vacation (so the vacation schedule applies) and back afterwards.
+The long-press menu is also where you **rename** and **delete** a profile. The last remaining profile cannot be deleted.
 
 ### Boost
 
@@ -191,23 +184,24 @@ All functions are available as services for automations. The target is the therm
 
 | Service | Fields |
 |---|---|
-| `ezaiot_bridge.save_profile` | `name`, optional `icon`, `include_mode` |
-| `ezaiot_bridge.apply_profile` | `name` (or use `select.select_option` on the profile entity) |
-| `ezaiot_bridge.delete_profile` | `name` |
+| `ezaiot_bridge.select_profile` | `name` (or use `select.select_option` on the profile entity) |
+| `ezaiot_bridge.create_profile` | `name`, optional `icon` (from the current schedule) |
 | `ezaiot_bridge.rename_profile` | `name`, `new_name` |
-| `ezaiot_bridge.start_vacation` | `profile`, `until` |
-| `ezaiot_bridge.end_vacation` | – |
+| `ezaiot_bridge.delete_profile` | `name` |
+| `ezaiot_bridge.set_profile_period` | `name`, `start`, `end` (dates, inclusive) |
+| `ezaiot_bridge.clear_profile_period` | `name` |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
 
 ```yaml
-# Example: start a vacation for the living room until Sunday evening
-action: ezaiot_bridge.start_vacation
+# Example: home office profile for next week
+action: ezaiot_bridge.set_profile_period
 target:
   entity_id: select.living_room_heating_schedule_schedule_profile
 data:
-  profile: Vacation
-  until: "2026-12-13 18:00:00"
+  name: Home office
+  start: "2026-12-07"
+  end: "2026-12-11"
 ```
 
 ---
@@ -228,7 +222,7 @@ contact_names:                               # alternative way to set display na
   binary_sensor.terrace_door: Terrace
 floor_position: dial                         # dial (default) or chip
 schedule_collapsed: true                     # always start collapsed
-show_profiles: true                          # profile / vacation / boost row (default true)
+show_profiles: true                          # Profile + Boost buttons (default true)
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -244,7 +238,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `contact_names` | `{}` | Map of entity ID → display name. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
-| `show_profiles` | `true` | Show the row with schedule profiles, vacation and boost. |
+| `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
@@ -258,7 +252,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **8 schedule slots:** time (`time`) and target temperature (`number`) each
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
-- **Schedule profile** (`select`): selects/applies profiles; its attributes list the profiles and the vacation/boost state
+- **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state
 - **Window/door shut-off** switch, if contacts are configured
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.

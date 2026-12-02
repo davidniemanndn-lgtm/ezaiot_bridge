@@ -123,27 +123,47 @@
     }
   },
   "services": {
-    "save_profile": {
-      "name": "Profil speichern",
-      "description": "Speichert den aktuellen Zeitplan (8 Zeitfenster und Zeitplan-Modus) unter einem Namen. Ein vorhandenes Profil mit gleichem Namen wird überschrieben.",
+    "create_profile": {
+      "name": "Profil anlegen",
+      "description": "Legt aus dem aktuellen Zeitplan ein neues Profil an und wählt es aus.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils, z. B. Normal oder Urlaub."
+          "description": "Name des neuen Profils."
         },
         "icon": {
           "name": "Icon",
-          "description": "Optionales Icon für die Karte."
+          "description": "Optionales Icon."
+        }
+      }
+    },
+    "select_profile": {
+      "name": "Profil auswählen",
+      "description": "Wählt ein Profil aus und schreibt dessen Zeitplan ans Thermostat. Spätere Zeitplan-Änderungen werden in diesem Profil gespeichert.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "rename_profile": {
+      "name": "Profil umbenennen",
+      "description": "Gibt einem Profil einen neuen Namen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Bisheriger Name."
         },
-        "include_mode": {
-          "name": "Zeitplan-Modus speichern",
-          "description": "Auch den Zeitplan-Modus (5+2, 6+1, täglich) im Profil speichern."
+        "new_name": {
+          "name": "Neuer Name",
+          "description": "Neuer Name."
         }
       }
     },
     "delete_profile": {
       "name": "Profil löschen",
-      "description": "Löscht ein gespeichertes Profil.",
+      "description": "Löscht ein Profil. Das letzte Profil kann nicht gelöscht werden.",
       "fields": {
         "name": {
           "name": "Name",
@@ -151,34 +171,33 @@
         }
       }
     },
-    "apply_profile": {
-      "name": "Profil anwenden",
-      "description": "Schreibt den Zeitplan eines Profils ans Thermostat.",
+    "set_profile_period": {
+      "name": "Zeitraum festlegen",
+      "description": "Das Profil gilt vom Start- bis einschließlich Enddatum, danach wieder das vorherige Profil.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils."
-        }
-      }
-    },
-    "start_vacation": {
-      "name": "Urlaub starten",
-      "description": "Wendet ein Profil bis zum Enddatum an und stellt danach den vorherigen Zeitplan wieder her.",
-      "fields": {
-        "profile": {
-          "name": "Profil",
-          "description": "Profil für die Urlaubszeit."
+          "description": "Name des Profils (nicht das Grundprofil)."
         },
-        "until": {
+        "start": {
+          "name": "Von",
+          "description": "Erster Tag."
+        },
+        "end": {
           "name": "Bis",
-          "description": "Ende des Urlaubs."
+          "description": "Letzter Tag (einschließlich)."
         }
       }
     },
-    "end_vacation": {
-      "name": "Urlaub beenden",
-      "description": "Beendet den Urlaub sofort und stellt den vorherigen Zeitplan wieder her.",
-      "fields": {}
+    "clear_profile_period": {
+      "name": "Zeitraum entfernen",
+      "description": "Entfernt den Zeitraum eines Profils. Läuft er gerade, wird das vorherige Profil wiederhergestellt.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
     },
     "start_boost": {
       "name": "Boost starten",
@@ -196,22 +215,8 @@
     },
     "stop_boost": {
       "name": "Boost beenden",
-      "description": "Beendet den Boost sofort und kehrt in den vorherigen Modus zurück.",
+      "description": "Beendet den Boost sofort.",
       "fields": {}
-    },
-    "rename_profile": {
-      "name": "Profil umbenennen",
-      "description": "Gibt einem gespeicherten Profil einen neuen Namen. Ein laufender Urlaub mit diesem Profil wird angepasst.",
-      "fields": {
-        "name": {
-          "name": "Name",
-          "description": "Bisheriger Name des Profils."
-        },
-        "new_name": {
-          "name": "Neuer Name",
-          "description": "Neuer Name des Profils."
-        }
-      }
     }
   }
 }

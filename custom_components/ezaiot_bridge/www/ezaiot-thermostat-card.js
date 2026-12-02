@@ -30,37 +30,27 @@ const I18N = {
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
     pf: {
-      profiles: "Profile",
-      profiles_title: "Zeitplan-Profile",
-      profiles_hint: "Name antippen: anwenden · ✏️ umbenennen · 💾 aktuellen Zeitplan speichern · 🗑️ löschen",
+      profile: "Profil",
+      list_title: "Zeitplan-Profile",
+      hint: "Antippen: auswählen · Lang drücken: Zeitraum, Umbenennen, Löschen. Änderungen am Zeitplan unten werden im ausgewählten Profil gespeichert.",
       new_profile: "Neues Profil",
-      rename: "Umbenennen",
-      rename_placeholder: "Neuer Name",
-      saved: "Gespeichert",
-      vacation: "Urlaub",
-      boost: "Boost",
-      add: "Neues Profil aus aktuellem Zeitplan",
-      new_title: "Neues Profil",
-      new_hint: "Speichert den aktuellen Zeitplan (alle Zeitfenster und den Zeitplan-Modus) unter diesem Namen.",
-      name_placeholder: "Name, z. B. Normal",
+      new_hint: "Das neue Profil startet mit dem aktuellen Zeitplan und wird gleich ausgewählt. Danach stellst du unten seine Zeiten und Temperaturen ein.",
+      name_placeholder: "Name, z. B. Urlaub",
       save: "Speichern",
       cancel: "Abbrechen",
-      close: "Schließen",
-      edit_title: "Profil „{name}“",
-      overwrite: "Aktuellen Zeitplan hier speichern",
+      rename: "Umbenennen",
       delete: "Löschen",
       delete_confirm: "Wirklich löschen?",
-      vac_title: "Urlaub",
-      vac_profile: "Profil",
-      vac_until: "Bis",
-      vac_start: "Urlaub starten",
-      vac_active: "Urlaub mit „{profile}“ bis {until}. Danach wird der vorherige Zeitplan wiederhergestellt.",
-      vac_end: "Urlaub beenden",
-      vac_short: "{date}",
-      vac_tooltip: "Urlaub bis {date}",
-      no_profiles: "Lege zuerst ein Profil an (+), z. B. einen kühleren Urlaubs-Zeitplan.",
+      period: "Gilt",
+      period_from: "von",
+      period_to: "bis",
+      period_save: "Zeitraum speichern",
+      period_clear: "Zeitraum entfernen",
+      period_running: "läuft",
+      base_hint: "Grundprofil – gilt immer, wenn kein anderes Profil einen Zeitraum hat.",
+      boost: "Boost",
       boost_hint: "Boost: {min} min mit {temp} °C",
-      hold_hint: "Antippen: anwenden · Lang drücken: speichern/löschen",
+      schedule_of: "Profil: {name}",
       error: "Fehler: {msg}",
     },
     err_entity: "Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.",
@@ -91,7 +81,7 @@ const I18N = {
         frost_switch: "Leer lassen für automatische Erkennung.",
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
-        show_profiles: "Zeitplan-Profile, Urlaub und Boost unter den Modus-Buttons.",
+        show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
@@ -120,37 +110,27 @@ const I18N = {
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
     pf: {
-      profiles: "Profiles",
-      profiles_title: "Schedule profiles",
-      profiles_hint: "Tap a name: apply · ✏️ rename · 💾 save current schedule · 🗑️ delete",
+      profile: "Profile",
+      list_title: "Schedule profiles",
+      hint: "Tap: select · Long press: period, rename, delete. Changes to the schedule below are saved to the selected profile.",
       new_profile: "New profile",
-      rename: "Rename",
-      rename_placeholder: "New name",
-      saved: "Saved",
-      vacation: "Vacation",
-      boost: "Boost",
-      add: "New profile from current schedule",
-      new_title: "New profile",
-      new_hint: "Saves the current schedule (all slots and the schedule mode) under this name.",
-      name_placeholder: "Name, e.g. Normal",
+      new_hint: "The new profile starts with the current schedule and is selected right away. Then set its times and temperatures below.",
+      name_placeholder: "Name, e.g. Vacation",
       save: "Save",
       cancel: "Cancel",
-      close: "Close",
-      edit_title: "Profile \u201c{name}\u201d",
-      overwrite: "Save current schedule here",
+      rename: "Rename",
       delete: "Delete",
       delete_confirm: "Really delete?",
-      vac_title: "Vacation",
-      vac_profile: "Profile",
-      vac_until: "Until",
-      vac_start: "Start vacation",
-      vac_active: "Vacation with \u201c{profile}\u201d until {until}. The previous schedule is restored afterwards.",
-      vac_end: "End vacation",
-      vac_short: "{date}",
-      vac_tooltip: "Vacation until {date}",
-      no_profiles: "Create a profile first (+), e.g. a cooler vacation schedule.",
+      period: "Valid",
+      period_from: "from",
+      period_to: "until",
+      period_save: "Save period",
+      period_clear: "Remove period",
+      period_running: "running",
+      base_hint: "Base profile – applies whenever no other profile has a period.",
+      boost: "Boost",
       boost_hint: "Boost: {min} min at {temp} °C",
-      hold_hint: "Tap: apply · Long press: save/delete",
+      schedule_of: "Profile: {name}",
       error: "Error: {msg}",
     },
     err_entity: "Please set 'entity' (e.g. climate.living_room_heating).",
@@ -181,7 +161,7 @@ const I18N = {
         frost_switch: "Leave empty for automatic detection.",
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
-        show_profiles: "Schedule profiles, vacation and boost below the mode buttons.",
+        show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
@@ -832,6 +812,102 @@ class EzaiotThermostatCard extends HTMLElement {
           color: #ef5350;
           font-size: 12px;
         }
+        /* Profil-Button + Liste */
+        .pf-btn.wide {
+          flex: 2 1 0;
+          justify-content: flex-start;
+        }
+        .pf-btn.wide span {
+          flex: 1 1 auto;
+          text-align: left;
+        }
+        .pf-btn .chev {
+          transition: transform 0.2s;
+        }
+        .pf-btn.open .chev {
+          transform: rotate(180deg);
+        }
+        .profile-panel .pp-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .profile-panel button.pp-item {
+          width: 100%;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          justify-content: flex-start;
+          text-align: left;
+          padding: 0 12px;
+          font-size: 14px;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: manipulation;
+        }
+        .profile-panel button.pp-item ha-icon {
+          --mdc-icon-size: 20px;
+          flex: none;
+        }
+        .profile-panel .pp-name {
+          flex: 1 1 auto;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .profile-panel .pp-period {
+          color: var(--secondary-text-color);
+        }
+        .profile-panel button.pp-item.active {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .profile-panel button.pp-item.active .pp-period {
+          color: rgba(255, 255, 255, 0.85);
+        }
+        .profile-panel .pp-tag {
+          flex: none;
+          font-size: 11px;
+          padding: 2px 8px;
+          border-radius: 10px;
+          background: #3b7ddd;
+          color: #fff;
+        }
+        .profile-panel button.pp-item.add {
+          border-style: dashed;
+          color: var(--secondary-text-color);
+        }
+        .profile-panel .pp-edit {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding: 10px;
+          margin: -2px 0 4px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.04);
+        }
+        .profile-panel .pp-edit .pp-row label {
+          min-width: 86px;
+        }
+        .profile-panel .pp-icon {
+          flex: 0 0 34px;
+          width: 34px;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .profile-panel .pp-actions button ha-icon,
+        .profile-panel .pp-icon ha-icon {
+          --mdc-icon-size: 18px;
+        }
+        .profile-panel .pp-error:empty {
+          display: none;
+        }
         .mode-btn {
           background: rgba(255, 255, 255, 0.06);
           border: none;
@@ -899,6 +975,15 @@ class EzaiotThermostatCard extends HTMLElement {
           font-size: 20px;
           font-weight: 600;
           margin-bottom: 14px;
+        }
+        .profile-badge {
+          margin-left: auto;
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--secondary-text-color);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .section-header ha-icon {
           --mdc-icon-size: 24px;
@@ -1143,6 +1228,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="section-header">
           <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
           <span>${titleBase} ${tr.title_suffix}</span>
+          <span class="profile-badge" id="schedule-profile"></span>
         </div>
 
         <div class="select-row" id="schedule-select-row">
@@ -1428,8 +1514,8 @@ class EzaiotThermostatCard extends HTMLElement {
     return {
       id,
       profiles: Array.isArray(a.profiles) ? a.profiles : [],
-      active: a.active_profile || null,
-      vacation: a.vacation || null,
+      selected: a.selected_profile || null,
+      running: a.running_period || null,
       boost: a.boost || null,
       boostDuration: a.boost_duration,
       boostTemp: a.boost_temperature,
@@ -1443,7 +1529,6 @@ class EzaiotThermostatCard extends HTMLElement {
     const opts = withTime
       ? { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
       : { day: "numeric", month: "numeric" };
-    // In der Zeitzone von Home Assistant anzeigen (dort wird das Ende auch gespeichert)
     const tz = this._hass?.config?.time_zone;
     try {
       return d.toLocaleString(lang, tz ? { ...opts, timeZone: tz } : opts);
@@ -1452,35 +1537,39 @@ class EzaiotThermostatCard extends HTMLElement {
     }
   }
 
+  // Zeitraum als "12.12. – 19.12." (Datumsangaben ohne Uhrzeit, daher als UTC formatieren)
+  _formatPeriod(per) {
+    if (!per?.start || !per?.end) return "";
+    const lang = detectLang(this._hass);
+    const f = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "numeric", timeZone: "UTC" });
+    return `${f(per.start)} – ${f(per.end)}`;
+  }
+
   _renderProfiles(hass, resolved) {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
     const ps = this.config.show_profiles === false ? null : this._profileState(hass, resolved);
     this._ps = ps;
+    const badge = this.shadowRoot.querySelector("#schedule-profile");
     if (!ps) {
       row.innerHTML = "";
+      if (badge) badge.textContent = "";
       this._closePanel();
       return;
     }
     const tr = t(hass).pf;
-    // Neu zeichnen nur, wenn sich etwas Sichtbares geändert hat
-    const sig = JSON.stringify([ps.profiles, ps.active, ps.vacation, !!ps.boost, detectLang(hass)]);
+    if (badge) badge.textContent = ps.selected ? fmt(tr.schedule_of, { name: ps.selected }) : "";
+    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, detectLang(hass)]);
     if (sig !== this._profileSig) {
       this._profileSig = sig;
-      const vacLabel = ps.vacation
-        ? fmt(tr.vac_short, { date: this._formatDate(ps.vacation.until, false) })
-        : tr.vacation;
-      const activeLabel = ps.active || tr.profiles;
+      const label = ps.selected || tr.profile;
       row.innerHTML =
-        `<button type="button" class="pf-btn ${ps.active ? "active" : ""}" data-kind="profiles" title="${escapeHtml(tr.profiles_title)}">
-          <ha-icon icon="mdi:calendar-star"></ha-icon><span>${escapeHtml(activeLabel)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>` +
-        `<button type="button" class="pf-btn ${ps.vacation ? "vac-active" : ""}" data-kind="vacation" title="${escapeHtml(ps.vacation ? fmt(tr.vac_tooltip, { date: this._formatDate(ps.vacation.until, true) }) : tr.vac_title)}">
-          <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon><span>${escapeHtml(vacLabel)}</span></button>` +
+        `<button type="button" class="pf-btn wide ${this._panel ? "open" : ""}" data-kind="profiles" title="${escapeHtml(tr.list_title)}">
+          <ha-icon icon="mdi:calendar-star"></ha-icon><span>${escapeHtml(label)}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>` +
         `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
           <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`;
       row.querySelectorAll(".pf-btn").forEach((btn) => this._bindProfileButton(btn));
-      if (this._panel?.type === "vacation-active" && !ps.vacation) this._closePanel();
-      else if (this._panel?.type === "profiles") this._openPanel({ ...this._panel, editing: null, adding: false });
+      if (this._panel) this._renderPanel();
     }
     this._updateBoostCountdown();
   }
@@ -1496,9 +1585,7 @@ class EzaiotThermostatCard extends HTMLElement {
       return;
     }
     const left = Math.max(0, Math.round((new Date(ps.boost.until) - Date.now()) / 1000));
-    const mm = Math.floor(left / 60);
-    const ss = String(left % 60).padStart(2, "0");
-    label.textContent = `${mm}:${ss}`;
+    label.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
     if (left > 0 && this.isConnected) {
       this._boostTimer = setTimeout(() => this._updateBoostCountdown(), 1000);
     }
@@ -1514,11 +1601,14 @@ class EzaiotThermostatCard extends HTMLElement {
       const ps = this._ps;
       if (!ps) return;
       if (kind === "profiles") {
-        this._togglePanel({ type: "profiles" });
+        if (this._panel) this._closePanel();
+        else {
+          this._panel = { editing: null, adding: false, msg: "" };
+          this._renderPanel();
+        }
+        btn.classList.toggle("open", !!this._panel);
       } else if (kind === "boost") {
         this._profileCall(ps.boost ? "stop_boost" : "start_boost", {});
-      } else if (kind === "vacation") {
-        this._togglePanel({ type: ps.vacation ? "vacation-active" : "vacation" });
       }
     });
   }
@@ -1537,14 +1627,6 @@ class EzaiotThermostatCard extends HTMLElement {
     }
   }
 
-  _togglePanel(panel) {
-    if (this._panel && this._panel.type === panel.type) {
-      this._closePanel();
-    } else {
-      this._openPanel(panel);
-    }
-  }
-
   _closePanel() {
     this._panel = null;
     const el = this.shadowRoot.querySelector("#profile-panel");
@@ -1552,158 +1634,145 @@ class EzaiotThermostatCard extends HTMLElement {
       el.hidden = true;
       el.innerHTML = "";
     }
+    this.shadowRoot.querySelector('.pf-btn[data-kind="profiles"]')?.classList.remove("open");
   }
 
-  _openPanel(panel) {
+  _isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  _renderPanel() {
     const el = this.shadowRoot.querySelector("#profile-panel");
     const ps = this._ps;
-    if (!el || !ps) return;
-    this._panel = panel;
+    const panel = this._panel;
+    if (!el || !ps || !panel) return;
     const tr = t(this._hass).pf;
-    const err = '<div class="pp-error"></div>';
-    if (panel.type === "profiles") {
-      const items = ps.profiles
-        .map((p) => {
-          const name = escapeHtml(p.name);
-          if (panel.editing === p.name) {
-            return `<div class="pp-item"><input type="text" maxlength="24" data-rename="${name}" value="${name}" placeholder="${escapeHtml(tr.rename_placeholder)}">
-              <button type="button" class="pp-icon" data-a="rename-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
-              <button type="button" class="pp-icon primary" data-a="rename-save" data-name="${name}" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>`;
-          }
-          return `<div class="pp-item ${p.name === ps.active ? "active" : ""}">
-            <button type="button" class="pp-apply" data-a="apply" data-name="${name}"><ha-icon icon="${escapeHtml(p.icon || "mdi:calendar-clock")}"></ha-icon><span>${name}</span></button>
-            <button type="button" class="pp-icon" data-a="rename" data-name="${name}" title="${escapeHtml(tr.rename)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
-            <button type="button" class="pp-icon" data-a="overwrite" data-name="${name}" title="${escapeHtml(tr.overwrite)}"><ha-icon icon="mdi:content-save-outline"></ha-icon></button>
-            <button type="button" class="pp-icon" data-a="delete" data-name="${name}" title="${escapeHtml(tr.delete)}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button></div>`;
-        })
-        .join("");
-      const adding = panel.adding
-        ? `<div class="pp-item"><input type="text" maxlength="24" data-new="1" placeholder="${escapeHtml(tr.name_placeholder)}">
-            <button type="button" class="pp-icon" data-a="add-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
-            <button type="button" class="pp-icon primary" data-a="save" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
-           <div class="pp-hint">${escapeHtml(tr.new_hint)}</div>`
-        : `<div class="pp-actions" style="justify-content:flex-start"><button type="button" data-a="add"><ha-icon icon="mdi:plus"></ha-icon> ${escapeHtml(tr.new_profile)}</button></div>`;
-      el.innerHTML = `
-        <div class="pp-title">${escapeHtml(tr.profiles_title)}</div>
-        ${ps.profiles.length ? `<div class="pp-list">${items}</div><div class="pp-hint">${escapeHtml(tr.profiles_hint)}</div>` : `<div class="pp-hint">${escapeHtml(tr.no_profiles)}</div>`}
-        ${adding}
-        <div class="pp-ok">${escapeHtml(panel.msg || "")}</div>${err}`;
-    } else if (panel.type === "new") {
-      el.innerHTML = `
-        <div class="pp-title">${escapeHtml(tr.new_title)}</div>
-        <div class="pp-hint">${escapeHtml(tr.new_hint)}</div>
-        <div class="pp-row"><input type="text" maxlength="24" placeholder="${escapeHtml(tr.name_placeholder)}"></div>
-        ${err}
-        <div class="pp-actions"><button type="button" data-a="cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="primary" data-a="save">${escapeHtml(tr.save)}</button></div>`;
-    } else if (panel.type === "edit") {
-      el.innerHTML = `
-        <div class="pp-title">${escapeHtml(fmt(tr.edit_title, { name: panel.name }))}</div>
-        ${err}
-        <div class="pp-actions"><button type="button" data-a="cancel">${escapeHtml(tr.close)}</button><button type="button" data-a="delete">${escapeHtml(tr.delete)}</button><button type="button" class="primary" data-a="overwrite">${escapeHtml(tr.overwrite)}</button></div>`;
-    } else if (panel.type === "vacation") {
-      if (!ps.profiles.length) {
-        el.innerHTML = `<div class="pp-title">${escapeHtml(tr.vac_title)}</div><div class="pp-hint">${escapeHtml(tr.no_profiles)}</div>
-          <div class="pp-actions"><button type="button" data-a="cancel">${escapeHtml(tr.close)}</button></div>`;
-      } else {
-        const pre =
-          ps.profiles.find((p) => /urlaub|vacation|holiday/i.test(p.name))?.name || ps.profiles[0].name;
-        const d = new Date(Date.now() + 7 * 864e5);
-        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        el.innerHTML = `
-          <div class="pp-title">${escapeHtml(tr.vac_title)}</div>
-          <div class="pp-row"><label>${escapeHtml(tr.vac_profile)}</label><select>${ps.profiles
-            .map((p) => `<option value="${escapeHtml(p.name)}" ${p.name === pre ? "selected" : ""}>${escapeHtml(p.name)}</option>`)
-            .join("")}</select></div>
-          <div class="pp-row"><label>${escapeHtml(tr.vac_until)}</label><input type="date" value="${date}"><input type="time" value="18:00" style="flex:0 1 110px"></div>
-          ${err}
-          <div class="pp-actions"><button type="button" data-a="cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="primary" data-a="vac-start">${escapeHtml(tr.vac_start)}</button></div>`;
-      }
-    } else if (panel.type === "vacation-active") {
-      el.innerHTML = `
-        <div class="pp-title">${escapeHtml(tr.vac_title)}</div>
-        <div class="pp-hint">${escapeHtml(fmt(tr.vac_active, { profile: ps.vacation?.profile || "", until: this._formatDate(ps.vacation?.until, true) }))}</div>
-        ${err}
-        <div class="pp-actions"><button type="button" data-a="cancel">${escapeHtml(tr.close)}</button><button type="button" class="danger" data-a="vac-end">${escapeHtml(tr.vac_end)}</button></div>`;
-    }
+    const items = ps.profiles
+      .map((p) => {
+        const name = escapeHtml(p.name);
+        const per = p.period ? this._formatPeriod(p.period) : "";
+        const running = ps.running === p.name;
+        const cls = [p.name === ps.selected ? "active" : "", running ? "running" : ""].join(" ");
+        let html = `<button type="button" class="pp-item ${cls}" data-a="select" data-name="${name}">
+          <ha-icon icon="${escapeHtml(p.icon || "mdi:calendar-clock")}"></ha-icon>
+          <span class="pp-name">${name}${per ? `<span class="pp-period">: ${escapeHtml(per)}</span>` : ""}</span>
+          ${running ? `<span class="pp-tag">${escapeHtml(tr.period_running)}</span>` : ""}</button>`;
+        if (panel.editing === p.name) {
+          const today = new Date();
+          const start = p.period?.start || this._isoDate(today);
+          const end = p.period?.end || this._isoDate(new Date(today.getTime() + 7 * 864e5));
+          html += `<div class="pp-edit" data-for="${name}">
+            ${
+              p.default
+                ? `<div class="pp-hint">${escapeHtml(tr.base_hint)}</div>`
+                : `<div class="pp-row"><label>${escapeHtml(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
+                   <div class="pp-row"><label>${escapeHtml(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
+                   <div class="pp-actions">${p.period ? `<button type="button" data-a="period-clear" data-name="${name}">${escapeHtml(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${escapeHtml(tr.period_save)}</button></div>`
+            }
+            <div class="pp-row"><label>${escapeHtml(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${name}"><button type="button" class="pp-icon primary" data-a="rename" data-name="${name}" title="${escapeHtml(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+            <div class="pp-actions"><button type="button" data-a="edit-close">${escapeHtml(tr.cancel)}</button>${ps.profiles.length > 1 ? `<button type="button" data-a="delete" data-name="${name}"><ha-icon icon="mdi:trash-can-outline"></ha-icon> ${escapeHtml(tr.delete)}</button>` : ""}</div>
+          </div>`;
+        }
+        return html;
+      })
+      .join("");
+    const adding = panel.adding
+      ? `<div class="pp-edit"><div class="pp-row"><input type="text" maxlength="24" data-f="new" placeholder="${escapeHtml(tr.name_placeholder)}">
+          <button type="button" class="pp-icon" data-a="add-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
+          <button type="button" class="pp-icon primary" data-a="add-save" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+          <div class="pp-hint">${escapeHtml(tr.new_hint)}</div></div>`
+      : `<button type="button" class="pp-item add" data-a="add"><ha-icon icon="mdi:plus"></ha-icon><span class="pp-name">${escapeHtml(tr.new_profile)}</span></button>`;
+    el.innerHTML = `<div class="pp-list">${items}${adding}</div>
+      <div class="pp-hint">${escapeHtml(tr.hint)}</div>
+      <div class="pp-error">${escapeHtml(panel.msg || "")}</div>`;
     el.hidden = false;
     const errorEl = el.querySelector(".pp-error");
-    const input = el.querySelector('input[type="text"]');
-    if (input) {
-      input.focus();
-      if (input.dataset.rename) input.select();
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") el.querySelector('[data-a="save"], [data-a="rename-save"]')?.click();
-        if (e.key === "Escape") el.querySelector('[data-a="rename-cancel"], [data-a="add-cancel"]')?.click();
+
+    // langes Drücken auf ein Profil: Bearbeiten öffnen
+    el.querySelectorAll('.pp-item[data-a="select"]').forEach((item) => {
+      this._bindLongPress(item, () => {
+        this._panel = { ...panel, editing: panel.editing === item.dataset.name ? null : item.dataset.name, adding: false, msg: "" };
+        this._renderPanel();
       });
-    }
-    const okEl = el.querySelector(".pp-ok");
-    el.querySelectorAll("button[data-a]").forEach((b) =>
-      b.addEventListener("click", async () => {
+    });
+    const focusInput = el.querySelector('input[data-f="new"]') || (panel.focusRename ? el.querySelector('input[data-f="rename"]') : null);
+    if (focusInput) focusInput.focus();
+    el.querySelectorAll("input[type=text]").forEach((inp) =>
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") inp.parentElement.querySelector("button.primary")?.click();
+        if (e.key === "Escape") el.querySelector('[data-a="add-cancel"], [data-a="edit-close"]')?.click();
+      })
+    );
+
+    el.querySelectorAll("[data-a]").forEach((b) =>
+      b.addEventListener("click", async (ev) => {
         const a = b.dataset.a;
-        const inMenu = panel.type === "profiles";
-        if (a === "cancel") return this._closePanel();
-        if (a === "apply") {
-          if (this._panel) this._panel.msg = "";
-          await this._profileCall("apply_profile", { name: b.dataset.name }, errorEl);
+        const name = b.dataset.name;
+        if (a === "select") {
+          if (b._longPressFired) {
+            b._longPressFired = false;
+            return;
+          }
+          if (name !== ps.selected) await this._profileCall("select_profile", { name }, errorEl);
           return;
         }
-        if (a === "add") return this._openPanel({ ...panel, adding: true, editing: null });
-        if (a === "add-cancel" || a === "rename-cancel") return this._openPanel({ ...panel, adding: false, editing: null });
-        if (a === "rename") return this._openPanel({ ...panel, editing: b.dataset.name, adding: false });
-        if (a === "rename-save") {
-          const field = el.querySelector("input[data-rename]");
-          const newName = (field?.value || "").trim();
-          if (!newName) return field?.focus();
-          if (await this._profileCall("rename_profile", { name: b.dataset.name, new_name: newName }, errorEl)) {
-            this._openPanel({ ...panel, editing: null });
+        if (a === "add") {
+          this._panel = { ...panel, adding: true, editing: null, msg: "" };
+          return this._renderPanel();
+        }
+        if (a === "add-cancel" || a === "edit-close") {
+          this._panel = { ...panel, adding: false, editing: null, msg: "" };
+          return this._renderPanel();
+        }
+        if (a === "add-save") {
+          const field = el.querySelector('input[data-f="new"]');
+          const value = (field?.value || "").trim();
+          if (!value) return field?.focus();
+          if (await this._profileCall("create_profile", { name: value }, errorEl)) {
+            this._panel = { ...this._panel, adding: false, msg: "" };
+            this._renderPanel();
           }
           return;
         }
-        if (inMenu && a === "overwrite") {
-          if (await this._profileCall("save_profile", { name: b.dataset.name }, errorEl)) {
-            const msg = `${tr.saved}: ${b.dataset.name}`;
-            if (this._panel?.type === "profiles") this._panel.msg = msg;
-            const ok = this.shadowRoot.querySelector("#profile-panel .pp-ok");
-            if (ok) ok.textContent = msg;
+        const box = b.closest(".pp-edit");
+        if (a === "period-save") {
+          const start = box?.querySelector('input[data-f="start"]')?.value;
+          const end = box?.querySelector('input[data-f="end"]')?.value;
+          if (!start || !end) return;
+          if (await this._profileCall("set_profile_period", { name, start, end }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
           }
           return;
         }
-        if (inMenu && a === "delete") {
+        if (a === "period-clear") {
+          if (await this._profileCall("clear_profile_period", { name }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        if (a === "rename") {
+          const field = box?.querySelector('input[data-f="rename"]');
+          const value = (field?.value || "").trim();
+          if (!value) return field?.focus();
+          if (value !== name && (await this._profileCall("rename_profile", { name, new_name: value }, errorEl))) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        if (a === "delete") {
           if (!b.dataset.confirm) {
             b.dataset.confirm = "1";
             b.classList.add("danger");
-            b.title = tr.delete_confirm;
-            if (errorEl) errorEl.textContent = `${tr.delete_confirm} (${b.dataset.name})`;
-            return;
-          }
-          await this._profileCall("delete_profile", { name: b.dataset.name }, errorEl);
-          return;
-        }
-        if (a === "save") {
-          const name = (input?.value || "").trim();
-          if (!name) return input?.focus();
-          if (await this._profileCall("save_profile", { name }, errorEl)) {
-            if (inMenu) this._openPanel({ ...panel, adding: false });
-            else this._closePanel();
-          }
-        } else if (a === "overwrite") {
-          if (await this._profileCall("save_profile", { name: panel.name }, errorEl)) this._closePanel();
-        } else if (a === "delete") {
-          if (!b.dataset.confirm) {
-            b.dataset.confirm = "1";
             b.textContent = tr.delete_confirm;
-            b.classList.add("danger");
             return;
           }
-          if (await this._profileCall("delete_profile", { name: panel.name }, errorEl)) this._closePanel();
-        } else if (a === "vac-start") {
-          const profile = el.querySelector("select")?.value;
-          const date = el.querySelector('input[type="date"]')?.value;
-          const time = el.querySelector('input[type="time"]')?.value || "18:00";
-          if (!profile || !date) return;
-          if (await this._profileCall("start_vacation", { profile, until: `${date}T${time}:00` }, errorEl)) this._closePanel();
-        } else if (a === "vac-end") {
-          if (await this._profileCall("end_vacation", {}, errorEl)) this._closePanel();
+          if (await this._profileCall("delete_profile", { name }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
         }
       })
     );

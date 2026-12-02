@@ -1,4 +1,4 @@
-save_profile:
+create_profile:
   target:
     entity:
       integration: ezaiot_bridge
@@ -6,20 +6,15 @@ save_profile:
   fields:
     name:
       required: true
-      example: Urlaub
+      example: Homeoffice
       selector:
         text:
     icon:
       required: false
       selector:
         icon:
-    include_mode:
-      required: false
-      default: true
-      selector:
-        boolean:
 
-delete_profile:
+select_profile:
   target:
     entity:
       integration: ezaiot_bridge
@@ -45,7 +40,7 @@ rename_profile:
       selector:
         text:
 
-apply_profile:
+delete_profile:
   target:
     entity:
       integration: ezaiot_bridge
@@ -56,27 +51,36 @@ apply_profile:
       selector:
         text:
 
-start_vacation:
+set_profile_period:
   target:
     entity:
       integration: ezaiot_bridge
       domain: select
   fields:
-    profile:
+    name:
       required: true
       example: Urlaub
       selector:
         text:
-    until:
+    start:
       required: true
       selector:
-        datetime:
+        date:
+    end:
+      required: true
+      selector:
+        date:
 
-end_vacation:
+clear_profile_period:
   target:
     entity:
       integration: ezaiot_bridge
       domain: select
+  fields:
+    name:
+      required: true
+      selector:
+        text:
 
 start_boost:
   target:
