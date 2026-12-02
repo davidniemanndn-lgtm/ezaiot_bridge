@@ -1,0 +1,105 @@
+name: Releases zurücksetzen (einmalig)
+
+# Löscht ALLE Releases und Tags und legt ein neues Start-Release an.
+# Nur manuell startbar und nur mit dem Bestätigungswort "LOESCHEN".
+# Nach erfolgreichem Lauf kann diese Datei wieder entfernt werden.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Zur Bestätigung LOESCHEN eintippen (löscht alle Releases und Tags!)'
+        required: true
+        default: ''
+      version:
+        description: 'Version des neuen Start-Releases (leer = heutiges Datum, z. B. 2026.12.02)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releases
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: ${{ github.event.inputs.confirm == 'LOESCHEN' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Version bestimmen
+        id: ver
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ]; then
+            VER=$(TZ="Europe/Berlin" date +"%Y.%m.%d")
+          fi
+          if ! [[ "$VER" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$ ]]; then
+            echo "Ungültige Version: $VER (erwartet YYYY.MM.DD)"; exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Neue Startversion: $VER"
+
+      - name: Alle Releases löschen
+        run: |
+          gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName' > releases.txt
+          echo "Releases: $(wc -l < releases.txt)"
+          while read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Lösche Release $tag"
+            gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag
+          done < releases.txt
+
+      - name: Übrige Tags löschen
+        run: |
+          git fetch --prune --prune-tags --force origin
+          for tag in $(git tag -l); do
+            echo "Lösche Tag $tag"
+            git push origin --delete "refs/tags/$tag" || true
+          done
+          git ls-remote --tags origin
+
+      - name: Version in manifest.json setzen
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          jq --arg v "$VER" '.version = $v' custom_components/ezaiot_bridge/manifest.json > manifest.tmp
+          mv manifest.tmp custom_components/ezaiot_bridge/manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add custom_components/ezaiot_bridge/manifest.json
+          if git diff --cached --quiet; then
+            echo "manifest.json hat bereits Version $VER"
+          else
+            git commit -m "Start version $VER [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Start-Release anlegen
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          cat > notes.md <<'EOF'
+          First public release of **EZAIoT Bridge**: a local Home Assistant integration and dashboard card for **EZAIoT R9Lite / V8W** underfloor heating thermostats, built on [Tuya Local](https://github.com/make-all/tuya-local).
+
+          ### Highlights
+          - **Weekly schedule (`DP 30`):** 6 weekday + 2 weekend slots with time and temperature, schedule modes 5+2 / 6+1 / daily.
+          - **Display dimming (`DP 106`):** start/end, auto dimming, brightness (1–100 %).
+          - **All-in-one dashboard card** with visual editor: thermostat dial with room and floor temperature, door/window chips with custom names, frost protection, child lock, auto (long press collapses the schedule), manual and off.
+          - **Window & door shut-off:** heating turns off while a selected contact is open and returns to the previous mode once all are closed (configurable delays, survives restarts).
+          - **German and English** for entities, dialogs, card and editor.
+
+          See the [README](https://github.com/davidniemanndn-lgtm/ezaiot_bridge#readme) for setup and configuration.
+
+          Many thanks to [make-all](https://github.com/make-all) and the Tuya Local contributors.
+          EOF
+          sed -i 's/^          //' notes.md
+          gh release create "$VER" --repo "$REPO" --target "$(git rev-parse HEAD)" --title "$VER" --notes-file notes.md --latest
+          gh release view "$VER" --repo "$REPO"
