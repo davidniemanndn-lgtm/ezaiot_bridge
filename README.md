@@ -1,7 +1,12 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/custom_components/ezaiot_bridge/brand/icon@2x.png" alt="EZAIoT Bridge logo" width="128">
+</p>
+
 # EZAIoT Bridge for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/davidniemanndn-lgtm/ezaiot_bridge)](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/releases)
+[![Works with Tuya Local](https://img.shields.io/badge/works%20with-Tuya%20Local-ff6a00)](https://github.com/make-all/tuya-local)
 
 A local Home Assistant integration and dashboard card for **EZAIoT R9Lite / V8W** underfloor heating thermostats (`dq6nlukkifyawj9n`), built on top of **[Tuya Local](https://github.com/make-all/tuya-local)**.
 
