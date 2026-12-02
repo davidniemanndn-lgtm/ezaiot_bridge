@@ -25,10 +25,10 @@ async def async_setup_entry(
     ]
     if coordinator.dp106_entity:
         entities.append(
-            EzaiotDimTime(coordinator, entry.entry_id, "start", "1. Displaydimmung Start")
+            EzaiotDimTime(coordinator, entry.entry_id, "start")
         )
         entities.append(
-            EzaiotDimTime(coordinator, entry.entry_id, "end", "2. Displaydimmung Ende")
+            EzaiotDimTime(coordinator, entry.entry_id, "end")
         )
     async_add_entities(entities)
 
@@ -41,9 +41,9 @@ class EzaiotSlotTime(TimeEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str, slot_idx: int) -> None:
         self.coordinator = coordinator
         self.slot_idx = slot_idx
-        key, p_time, _, label, icon = SLOTS_META[slot_idx]
+        key, _, _, _, icon = SLOTS_META[slot_idx]
         self._attr_unique_id = f"{entry_id}_{key}_zeit"
-        self._attr_name = f"{p_time} {label} – Zeit"
+        self._attr_translation_key = f"{key}_time"
         self._attr_icon = icon
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -72,11 +72,11 @@ class EzaiotDimTime(TimeEntity):
     _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:television-shimmer"
 
-    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str, kind: str, label: str) -> None:
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str, kind: str) -> None:
         self.coordinator = coordinator
         self.kind = kind
         self._attr_unique_id = f"{entry_id}_displaydimmung_{kind}"
-        self._attr_name = label
+        self._attr_translation_key = f"dim_{kind}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
