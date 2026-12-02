@@ -7,6 +7,13 @@ CONF_NAME = "name"
 CONF_DP30_ENTITY = "dp30_entity"
 CONF_DP106_ENTITY = "dp106_entity"
 
+# Fenster-/Türkontakte (Optionen)
+CONF_CONTACT_SENSORS = "contact_sensors"
+CONF_OPEN_DELAY = "open_delay"
+CONF_CLOSE_DELAY = "close_delay"
+DEFAULT_OPEN_DELAY = 30
+DEFAULT_CLOSE_DELAY = 10
+
 # (key, Prefix-Zeit, Prefix-Temp, Anzeigename, Icon)
 SLOTS_META = [
     ("morgens", "1.1", "1.2", "Morgens", "mdi:weather-sunset-up"),
