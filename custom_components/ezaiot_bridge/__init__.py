@@ -22,6 +22,7 @@ from .codec import (
     encode_dp106,
 )
 from .const import CONF_DP30_ENTITY, CONF_DP106_ENTITY, CONF_NAME, DOMAIN, PLATFORMS
+from .contact_guard import ContactGuard
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ class EzaiotBridgeCoordinator:
         self.dp30_entity: str = entry.data[CONF_DP30_ENTITY]
         self.dp106_entity: str | None = entry.data.get(CONF_DP106_ENTITY)
         self.state = ThermostatState()
+        self.contact_guard = ContactGuard(hass, entry)
         self._listeners: list[Callable[[], None]] = []
 
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -142,10 +144,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_ha_started)
         )
 
+    await coordinator.contact_guard.async_start()
+    entry.async_on_unload(coordinator.contact_guard.async_stop)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Lädt die Integration neu, wenn die Optionen (Kontakte, Verzögerungen) geändert wurden."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Entlädt die Integration."""
-    unload_ok = await hass.config_entries
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+    return unload_ok
