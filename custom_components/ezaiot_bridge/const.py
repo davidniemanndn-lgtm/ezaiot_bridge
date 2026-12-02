@@ -1,4 +1,4 @@
-"""Konstanten für EZAIoT Thermostat Bridge."""
+"""Konstanten für EZAIoT Thermostat (Tuya Local)."""
 
 DOMAIN = "ezaiot_bridge"
 
@@ -14,6 +14,12 @@ CONF_CLOSE_DELAY = "close_delay"
 DEFAULT_OPEN_DELAY = 30
 DEFAULT_CLOSE_DELAY = 10
 
+# Boost (Optionen)
+CONF_BOOST_DURATION = "boost_duration"
+CONF_BOOST_TEMPERATURE = "boost_temperature"
+DEFAULT_BOOST_DURATION = 30
+DEFAULT_BOOST_TEMPERATURE = 24.0
+
 # (key, Prefix-Zeit, Prefix-Temp, Anzeigename, Icon)
 SLOTS_META = [
     ("morgens", "1.1", "1.2", "Morgens", "mdi:weather-sunset-up"),
@@ -26,4 +32,4 @@ SLOTS_META = [
     ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
 ]
 
-PLATFORMS = ["time", "number", "switch", "button"]
+PLATFORMS = ["time", "number", "switch", "button", "select"]

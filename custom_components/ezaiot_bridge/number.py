@@ -46,7 +46,7 @@ class EzaiotSlotTemp(NumberEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
-            manufacturer="EZAIoT Bridge",
+            manufacturer="EZAIoT Thermostat (Tuya Local)",
             model="R9Lite / V8W Zeitplan",
         )
 
@@ -60,6 +60,7 @@ class EzaiotSlotTemp(NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         self.coordinator.state.slots[self.slot_idx].temp = float(value)
         self.async_write_ha_state()
+        self.coordinator.schedule_changed("user")
 
 
 class EzaiotDisplayBrightness(NumberEntity):
@@ -81,7 +82,7 @@ class EzaiotDisplayBrightness(NumberEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
-            manufacturer="EZAIoT Bridge",
+            manufacturer="EZAIoT Thermostat (Tuya Local)",
             model="R9Lite / V8W Zeitplan",
         )
 

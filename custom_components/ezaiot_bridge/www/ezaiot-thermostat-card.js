@@ -29,6 +29,30 @@ const I18N = {
     btn_auto: "Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)",
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
+    pf: {
+      profile: "Profil",
+      list_title: "Zeitplan-Profile",
+      hint: "Antippen: auswählen · Lang drücken: Zeitraum, Umbenennen, Löschen. Änderungen am Zeitplan unten werden im ausgewählten Profil gespeichert.",
+      new_profile: "Neues Profil",
+      new_hint: "Das neue Profil startet mit dem aktuellen Zeitplan und wird gleich ausgewählt. Danach stellst du unten seine Zeiten und Temperaturen ein.",
+      name_placeholder: "Name, z. B. Urlaub",
+      save: "Speichern",
+      cancel: "Abbrechen",
+      rename: "Umbenennen",
+      delete: "Löschen",
+      delete_confirm: "Wirklich löschen?",
+      period: "Gilt",
+      period_from: "von",
+      period_to: "bis",
+      period_save: "Zeitraum speichern",
+      period_clear: "Zeitraum entfernen",
+      period_running: "läuft",
+      base_hint: "Grundprofil – gilt immer, wenn kein anderes Profil einen Zeitraum hat.",
+      boost: "Boost",
+      boost_hint: "Boost: {min} min mit {temp} °C",
+      schedule_of: "Profil: {name}",
+      error: "Fehler: {msg}",
+    },
     err_entity: "Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.",
     warn_no_lock: "EZAIoT Card: keine Kindersicherung gefunden (Option 'lock_entity' setzen).",
     card_description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
@@ -44,18 +68,20 @@ const I18N = {
         lock_entity: "Kindersicherung",
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
+        show_profiles: "Profil-Reihe anzeigen",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
         name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
         window_sensors:
-          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
+          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren ein.",
         door_sensors: "Nur Anzeige als Chips mit Tür-Symbol, vor den Fenstern.",
         schedule_select: "Leer lassen für automatische Erkennung.",
         floor_sensor: "Leer lassen für automatische Erkennung.",
         frost_switch: "Leer lassen für automatische Erkennung.",
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
+        show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
@@ -83,6 +109,30 @@ const I18N = {
     btn_auto: "Schedule mode (long press: collapse/expand schedule)",
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
+    pf: {
+      profile: "Profile",
+      list_title: "Schedule profiles",
+      hint: "Tap: select · Long press: period, rename, delete. Changes to the schedule below are saved to the selected profile.",
+      new_profile: "New profile",
+      new_hint: "The new profile starts with the current schedule and is selected right away. Then set its times and temperatures below.",
+      name_placeholder: "Name, e.g. Vacation",
+      save: "Save",
+      cancel: "Cancel",
+      rename: "Rename",
+      delete: "Delete",
+      delete_confirm: "Really delete?",
+      period: "Valid",
+      period_from: "from",
+      period_to: "until",
+      period_save: "Save period",
+      period_clear: "Remove period",
+      period_running: "running",
+      base_hint: "Base profile – applies whenever no other profile has a period.",
+      boost: "Boost",
+      boost_hint: "Boost: {min} min at {temp} °C",
+      schedule_of: "Profile: {name}",
+      error: "Error: {msg}",
+    },
     err_entity: "Please set 'entity' (e.g. climate.living_room_heating).",
     warn_no_lock: "EZAIoT Card: no child lock found (set the 'lock_entity' option).",
     card_description: "Full control for EZAIoT R9Lite/V8W (thermostat, weekly schedule & display dimming)",
@@ -98,18 +148,20 @@ const I18N = {
         lock_entity: "Child lock",
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
+        show_profiles: "Show profile row",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
         name: "Leave empty to use the thermostat's name.",
         window_sensors:
-          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Bridge → Configure.",
+          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure.",
         door_sensors: "Display only, shown as chips with a door icon before the windows.",
         schedule_select: "Leave empty for automatic detection.",
         floor_sensor: "Leave empty for automatic detection.",
         frost_switch: "Leave empty for automatic detection.",
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
+        show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
@@ -136,6 +188,8 @@ const detectLang = (hass) => {
 };
 
 const t = (hass) => I18N[detectLang(hass)];
+
+const fmt = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
 
 // Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
 // falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
@@ -263,6 +317,7 @@ class EzaiotThermostatCard extends HTMLElement {
             },
           },
         },
+        { name: "show_profiles", selector: { boolean: {} } },
         { name: "schedule_collapsed", selector: { boolean: {} } },
       ],
       computeLabel: (schema) => tr().labels[schema.name],
@@ -478,10 +533,21 @@ class EzaiotThermostatCard extends HTMLElement {
       "send_display",
     ]);
 
+    const profileSelect =
+      byBridgeKey("profile") ||
+      allIds.find(
+        (id) =>
+          id.startsWith("select.") &&
+          hass.states[id]?.attributes?.climate_entity === climateId &&
+          Array.isArray(hass.states[id]?.attributes?.profiles)
+      ) ||
+      null;
+
     return {
       climateId,
       climateObj,
       baseName,
+      profileSelect,
       floorSensor,
       scheduleSelect,
       frostSwitchId,
@@ -567,6 +633,281 @@ class EzaiotThermostatCard extends HTMLElement {
           gap: 6px;
           margin-bottom: 12px;
         }
+        .profile-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin: -6px 0 12px;
+        }
+        .profile-row:empty {
+          display: none;
+        }
+        .pf-btn {
+          flex: 1 1 0;
+          min-width: 64px;
+          height: 36px;
+          border: none;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--primary-text-color);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 0 8px;
+          font-size: 12px;
+          font-family: inherit;
+          cursor: pointer;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: manipulation;
+          overflow: hidden;
+        }
+        .pf-btn span {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .pf-btn ha-icon {
+          --mdc-icon-size: 16px;
+          flex: none;
+        }
+        .pf-btn.add {
+          flex: 0 0 36px;
+          min-width: 36px;
+          padding: 0;
+        }
+        .pf-btn.active {
+          background: #43a047;
+          color: #fff;
+        }
+        .pf-btn.vac-active {
+          background: #3b7ddd;
+          color: #fff;
+        }
+        .pf-btn.boost-active {
+          background: #ef6c00;
+          color: #fff;
+        }
+        .profile-panel {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 10px;
+          padding: 10px 12px;
+          margin: -4px 0 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          font-size: 13px;
+        }
+        .profile-panel[hidden] {
+          display: none;
+        }
+        .profile-panel .pp-title {
+          font-weight: 600;
+        }
+        .profile-panel .pp-hint {
+          color: var(--secondary-text-color);
+          font-size: 12px;
+        }
+        .profile-panel .pp-row {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          flex-wrap: wrap;
+        }
+        .profile-panel .pp-row label {
+          min-width: 52px;
+          color: var(--secondary-text-color);
+        }
+        .profile-panel input,
+        .profile-panel select {
+          flex: 1 1 120px;
+          min-width: 0;
+          height: 34px;
+          padding: 0 8px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--primary-text-color);
+          font: inherit;
+          color-scheme: dark light;
+        }
+        .profile-panel .pp-actions {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+        }
+        .profile-panel button {
+          height: 34px;
+          padding: 0 12px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(255, 255, 255, 0.08);
+          color: var(--primary-text-color);
+          font: inherit;
+          cursor: pointer;
+        }
+        .profile-panel button.primary {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .profile-panel button.danger {
+          background: #c62828;
+          border-color: #c62828;
+          color: #fff;
+        }
+        .profile-panel .pp-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .profile-panel .pp-item {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+        }
+        .profile-panel .pp-item .pp-apply {
+          flex: 1 1 auto;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          justify-content: flex-start;
+          text-align: left;
+        }
+        .profile-panel .pp-item .pp-apply span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .profile-panel .pp-item.active .pp-apply {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .profile-panel .pp-item .pp-icon {
+          flex: 0 0 34px;
+          width: 34px;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .profile-panel ha-icon {
+          --mdc-icon-size: 18px;
+        }
+        .profile-panel .pp-ok {
+          color: #66bb6a;
+          font-size: 12px;
+        }
+        .profile-panel .pp-ok:empty,
+        .profile-panel .pp-error:empty {
+          display: none;
+        }
+        .profile-panel .pp-error {
+          color: #ef5350;
+          font-size: 12px;
+        }
+        /* Profil-Button + Liste */
+        .pf-btn.wide {
+          flex: 2 1 0;
+          justify-content: flex-start;
+        }
+        .pf-btn.wide span {
+          flex: 1 1 auto;
+          text-align: left;
+        }
+        .pf-btn .chev {
+          transition: transform 0.2s;
+        }
+        .pf-btn.open .chev {
+          transform: rotate(180deg);
+        }
+        .profile-panel .pp-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .profile-panel button.pp-item {
+          width: 100%;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          justify-content: flex-start;
+          text-align: left;
+          padding: 0 12px;
+          font-size: 14px;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: manipulation;
+        }
+        .profile-panel button.pp-item ha-icon {
+          --mdc-icon-size: 20px;
+          flex: none;
+        }
+        .profile-panel .pp-name {
+          flex: 1 1 auto;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .profile-panel .pp-period {
+          color: var(--secondary-text-color);
+        }
+        .profile-panel button.pp-item.active {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .profile-panel button.pp-item.active .pp-period {
+          color: rgba(255, 255, 255, 0.85);
+        }
+        .profile-panel .pp-tag {
+          flex: none;
+          font-size: 11px;
+          padding: 2px 8px;
+          border-radius: 10px;
+          background: #3b7ddd;
+          color: #fff;
+        }
+        .profile-panel button.pp-item.add {
+          border-style: dashed;
+          color: var(--secondary-text-color);
+        }
+        .profile-panel .pp-edit {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding: 10px;
+          margin: -2px 0 4px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.04);
+        }
+        .profile-panel .pp-edit .pp-row label {
+          min-width: 86px;
+        }
+        .profile-panel .pp-icon {
+          flex: 0 0 34px;
+          width: 34px;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .profile-panel .pp-actions button ha-icon,
+        .profile-panel .pp-icon ha-icon {
+          --mdc-icon-size: 18px;
+        }
+        .profile-panel .pp-error:empty {
+          display: none;
+        }
         .mode-btn {
           background: rgba(255, 255, 255, 0.06);
           border: none;
@@ -634,6 +975,15 @@ class EzaiotThermostatCard extends HTMLElement {
           font-size: 20px;
           font-weight: 600;
           margin-bottom: 14px;
+        }
+        .profile-badge {
+          margin-left: auto;
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--secondary-text-color);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .section-header ha-icon {
           --mdc-icon-size: 24px;
@@ -868,6 +1218,9 @@ class EzaiotThermostatCard extends HTMLElement {
           </button>
         </div>
 
+        <div class="profile-row" id="profile-row"></div>
+        <div class="profile-panel" id="profile-panel" hidden></div>
+
         <div class="schedule-panel" id="schedule-panel">
         <div class="schedule-panel-inner">
         <div class="blue-divider"></div>
@@ -875,6 +1228,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="section-header">
           <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
           <span>${titleBase} ${tr.title_suffix}</span>
+          <span class="profile-badge" id="schedule-profile"></span>
         </div>
 
         <div class="select-row" id="schedule-select-row">
@@ -1151,6 +1505,279 @@ class EzaiotThermostatCard extends HTMLElement {
     return true;
   }
 
+  // ---------------------------------------------------------------- Profile, Urlaub, Boost
+  _profileState(hass, resolved) {
+    const id = resolved.profileSelect;
+    const st = id ? hass.states[id] : null;
+    if (!st) return null;
+    const a = st.attributes || {};
+    return {
+      id,
+      profiles: Array.isArray(a.profiles) ? a.profiles : [],
+      selected: a.selected_profile || null,
+      running: a.running_period || null,
+      boost: a.boost || null,
+      boostDuration: a.boost_duration,
+      boostTemp: a.boost_temperature,
+    };
+  }
+
+  _formatDate(iso, withTime) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    const lang = detectLang(this._hass);
+    const opts = withTime
+      ? { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
+      : { day: "numeric", month: "numeric" };
+    const tz = this._hass?.config?.time_zone;
+    try {
+      return d.toLocaleString(lang, tz ? { ...opts, timeZone: tz } : opts);
+    } catch (e) {
+      return d.toLocaleString(lang, opts);
+    }
+  }
+
+  // Zeitraum als "12.12. – 19.12." (Datumsangaben ohne Uhrzeit, daher als UTC formatieren)
+  _formatPeriod(per) {
+    if (!per?.start || !per?.end) return "";
+    const lang = detectLang(this._hass);
+    const f = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "numeric", timeZone: "UTC" });
+    return `${f(per.start)} – ${f(per.end)}`;
+  }
+
+  _renderProfiles(hass, resolved) {
+    const row = this.shadowRoot.querySelector("#profile-row");
+    if (!row) return;
+    const ps = this.config.show_profiles === false ? null : this._profileState(hass, resolved);
+    this._ps = ps;
+    const badge = this.shadowRoot.querySelector("#schedule-profile");
+    if (!ps) {
+      row.innerHTML = "";
+      if (badge) badge.textContent = "";
+      this._closePanel();
+      return;
+    }
+    const tr = t(hass).pf;
+    if (badge) badge.textContent = ps.selected ? fmt(tr.schedule_of, { name: ps.selected }) : "";
+    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, detectLang(hass)]);
+    if (sig !== this._profileSig) {
+      this._profileSig = sig;
+      const label = ps.selected || tr.profile;
+      row.innerHTML =
+        `<button type="button" class="pf-btn wide ${this._panel ? "open" : ""}" data-kind="profiles" title="${escapeHtml(tr.list_title)}">
+          <ha-icon icon="mdi:calendar-star"></ha-icon><span>${escapeHtml(label)}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>` +
+        `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
+          <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`;
+      row.querySelectorAll(".pf-btn").forEach((btn) => this._bindProfileButton(btn));
+      if (this._panel) this._renderPanel();
+    }
+    this._updateBoostCountdown();
+  }
+
+  _updateBoostCountdown() {
+    const label = this.shadowRoot.querySelector('.pf-btn[data-kind="boost"] .boost-label');
+    const ps = this._ps;
+    clearTimeout(this._boostTimer);
+    if (!label || !ps) return;
+    const tr = t(this._hass).pf;
+    if (!ps.boost?.until) {
+      label.textContent = tr.boost;
+      return;
+    }
+    const left = Math.max(0, Math.round((new Date(ps.boost.until) - Date.now()) / 1000));
+    label.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    if (left > 0 && this.isConnected) {
+      this._boostTimer = setTimeout(() => this._updateBoostCountdown(), 1000);
+    }
+  }
+
+  disconnectedCallback() {
+    clearTimeout(this._boostTimer);
+  }
+
+  _bindProfileButton(btn) {
+    const kind = btn.dataset.kind;
+    btn.addEventListener("click", () => {
+      const ps = this._ps;
+      if (!ps) return;
+      if (kind === "profiles") {
+        if (this._panel) this._closePanel();
+        else {
+          this._panel = { editing: null, adding: false, msg: "" };
+          this._renderPanel();
+        }
+        btn.classList.toggle("open", !!this._panel);
+      } else if (kind === "boost") {
+        this._profileCall(ps.boost ? "stop_boost" : "start_boost", {});
+      }
+    });
+  }
+
+  async _profileCall(service, data, errorEl) {
+    const ps = this._ps;
+    if (!ps) return false;
+    try {
+      await this._hass.callService("ezaiot_bridge", service, { entity_id: ps.id, ...data });
+      return true;
+    } catch (err) {
+      const msg = fmt(t(this._hass).pf.error, { msg: err?.message || err });
+      if (errorEl) errorEl.textContent = msg;
+      else console.warn("EZAIoT Card:", msg);
+      return false;
+    }
+  }
+
+  _closePanel() {
+    this._panel = null;
+    const el = this.shadowRoot.querySelector("#profile-panel");
+    if (el) {
+      el.hidden = true;
+      el.innerHTML = "";
+    }
+    this.shadowRoot.querySelector('.pf-btn[data-kind="profiles"]')?.classList.remove("open");
+  }
+
+  _isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  _renderPanel() {
+    const el = this.shadowRoot.querySelector("#profile-panel");
+    const ps = this._ps;
+    const panel = this._panel;
+    if (!el || !ps || !panel) return;
+    const tr = t(this._hass).pf;
+    const items = ps.profiles
+      .map((p) => {
+        const name = escapeHtml(p.name);
+        const per = p.period ? this._formatPeriod(p.period) : "";
+        const running = ps.running === p.name;
+        const cls = [p.name === ps.selected ? "active" : "", running ? "running" : ""].join(" ");
+        let html = `<button type="button" class="pp-item ${cls}" data-a="select" data-name="${name}">
+          <ha-icon icon="${escapeHtml(p.icon || "mdi:calendar-clock")}"></ha-icon>
+          <span class="pp-name">${name}${per ? `<span class="pp-period">: ${escapeHtml(per)}</span>` : ""}</span>
+          ${running ? `<span class="pp-tag">${escapeHtml(tr.period_running)}</span>` : ""}</button>`;
+        if (panel.editing === p.name) {
+          const today = new Date();
+          const start = p.period?.start || this._isoDate(today);
+          const end = p.period?.end || this._isoDate(new Date(today.getTime() + 7 * 864e5));
+          html += `<div class="pp-edit" data-for="${name}">
+            ${
+              p.default
+                ? `<div class="pp-hint">${escapeHtml(tr.base_hint)}</div>`
+                : `<div class="pp-row"><label>${escapeHtml(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
+                   <div class="pp-row"><label>${escapeHtml(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
+                   <div class="pp-actions">${p.period ? `<button type="button" data-a="period-clear" data-name="${name}">${escapeHtml(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${escapeHtml(tr.period_save)}</button></div>`
+            }
+            <div class="pp-row"><label>${escapeHtml(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${name}"><button type="button" class="pp-icon primary" data-a="rename" data-name="${name}" title="${escapeHtml(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+            <div class="pp-actions"><button type="button" data-a="edit-close">${escapeHtml(tr.cancel)}</button>${ps.profiles.length > 1 ? `<button type="button" data-a="delete" data-name="${name}"><ha-icon icon="mdi:trash-can-outline"></ha-icon> ${escapeHtml(tr.delete)}</button>` : ""}</div>
+          </div>`;
+        }
+        return html;
+      })
+      .join("");
+    const adding = panel.adding
+      ? `<div class="pp-edit"><div class="pp-row"><input type="text" maxlength="24" data-f="new" placeholder="${escapeHtml(tr.name_placeholder)}">
+          <button type="button" class="pp-icon" data-a="add-cancel" title="${escapeHtml(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
+          <button type="button" class="pp-icon primary" data-a="add-save" title="${escapeHtml(tr.save)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+          <div class="pp-hint">${escapeHtml(tr.new_hint)}</div></div>`
+      : `<button type="button" class="pp-item add" data-a="add"><ha-icon icon="mdi:plus"></ha-icon><span class="pp-name">${escapeHtml(tr.new_profile)}</span></button>`;
+    el.innerHTML = `<div class="pp-list">${items}${adding}</div>
+      <div class="pp-hint">${escapeHtml(tr.hint)}</div>
+      <div class="pp-error">${escapeHtml(panel.msg || "")}</div>`;
+    el.hidden = false;
+    const errorEl = el.querySelector(".pp-error");
+
+    // langes Drücken auf ein Profil: Bearbeiten öffnen
+    el.querySelectorAll('.pp-item[data-a="select"]').forEach((item) => {
+      this._bindLongPress(item, () => {
+        this._panel = { ...panel, editing: panel.editing === item.dataset.name ? null : item.dataset.name, adding: false, msg: "" };
+        this._renderPanel();
+      });
+    });
+    const focusInput = el.querySelector('input[data-f="new"]') || (panel.focusRename ? el.querySelector('input[data-f="rename"]') : null);
+    if (focusInput) focusInput.focus();
+    el.querySelectorAll("input[type=text]").forEach((inp) =>
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") inp.parentElement.querySelector("button.primary")?.click();
+        if (e.key === "Escape") el.querySelector('[data-a="add-cancel"], [data-a="edit-close"]')?.click();
+      })
+    );
+
+    el.querySelectorAll("[data-a]").forEach((b) =>
+      b.addEventListener("click", async (ev) => {
+        const a = b.dataset.a;
+        const name = b.dataset.name;
+        if (a === "select") {
+          if (b._longPressFired) {
+            b._longPressFired = false;
+            return;
+          }
+          if (name !== ps.selected) await this._profileCall("select_profile", { name }, errorEl);
+          return;
+        }
+        if (a === "add") {
+          this._panel = { ...panel, adding: true, editing: null, msg: "" };
+          return this._renderPanel();
+        }
+        if (a === "add-cancel" || a === "edit-close") {
+          this._panel = { ...panel, adding: false, editing: null, msg: "" };
+          return this._renderPanel();
+        }
+        if (a === "add-save") {
+          const field = el.querySelector('input[data-f="new"]');
+          const value = (field?.value || "").trim();
+          if (!value) return field?.focus();
+          if (await this._profileCall("create_profile", { name: value }, errorEl)) {
+            this._panel = { ...this._panel, adding: false, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        const box = b.closest(".pp-edit");
+        if (a === "period-save") {
+          const start = box?.querySelector('input[data-f="start"]')?.value;
+          const end = box?.querySelector('input[data-f="end"]')?.value;
+          if (!start || !end) return;
+          if (await this._profileCall("set_profile_period", { name, start, end }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        if (a === "period-clear") {
+          if (await this._profileCall("clear_profile_period", { name }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        if (a === "rename") {
+          const field = box?.querySelector('input[data-f="rename"]');
+          const value = (field?.value || "").trim();
+          if (!value) return field?.focus();
+          if (value !== name && (await this._profileCall("rename_profile", { name, new_name: value }, errorEl))) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+          return;
+        }
+        if (a === "delete") {
+          if (!b.dataset.confirm) {
+            b.dataset.confirm = "1";
+            b.classList.add("danger");
+            b.textContent = tr.delete_confirm;
+            return;
+          }
+          if (await this._profileCall("delete_profile", { name }, errorEl)) {
+            this._panel = { ...this._panel, editing: null, msg: "" };
+            this._renderPanel();
+          }
+        }
+      })
+    );
+  }
+
   _bindEvents(resolved) {
     this._applyScheduleCollapsed(this._isScheduleCollapsed());
 
@@ -1415,6 +2042,8 @@ class EzaiotThermostatCard extends HTMLElement {
         if (m === "off" && hvacMode === "off") btn.classList.add("active-red");
       });
 
+      this._renderProfiles(hass, resolved);
+
       const selRow = this.shadowRoot.querySelector("#schedule-select-row");
       const sel = this.shadowRoot.querySelector("#schedule-select");
       if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
@@ -1534,6 +2163,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     return {
       ...cfg,
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
+      show_profiles: cfg.show_profiles !== false,
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
