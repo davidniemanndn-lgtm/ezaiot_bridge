@@ -377,6 +377,10 @@ class EzaiotThermostatCard extends HTMLElement {
           background: #ef6c00;
           color: #fff;
         }
+        .mode-btn.active-red {
+          background: #c62828;
+          color: #fff;
+        }
 
         .blue-divider {
           height: 1px;
@@ -614,17 +618,17 @@ class EzaiotThermostatCard extends HTMLElement {
           <button class="mode-btn" data-mode="frost" title="Frostschutz">
             <ha-icon icon="mdi:snowflake"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="manual" title="Manuell">
+          <button class="mode-btn" data-mode="manual" title="Handbetrieb (manuelle Temperatur)">
             <ha-icon icon="mdi:hand-back-right"></ha-icon>
           </button>
           <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)">
             <ha-icon icon="mdi:thermostat-auto"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="heat" title="Heizen">
+          <button class="mode-btn" data-mode="heat" title="Heizt gerade">
             <ha-icon icon="mdi:fire"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="lock" title="Tastensperre">
-            <ha-icon icon="mdi:lock"></ha-icon>
+          <button class="mode-btn" data-mode="off" title="Ausschalten">
+            <ha-icon icon="mdi:power"></ha-icon>
           </button>
         </div>
 
@@ -820,6 +824,17 @@ class EzaiotThermostatCard extends HTMLElement {
     btn.addEventListener("contextmenu", (ev) => ev.preventDefault());
   }
 
+  // Beim R9Lite ist hvac_mode "heat" der manuelle Modus (DP 2 = "manual").
+  // Geräte mit eigenem Preset "manual" werden ebenfalls unterstützt.
+  _isManualActive(climateObj) {
+    if (!climateObj) return false;
+    const presetModes = climateObj.attributes?.preset_modes || [];
+    if (presetModes.includes("manual")) {
+      return climateObj.attributes?.preset_mode === "manual";
+    }
+    return climateObj.state === "heat";
+  }
+
   _bindEvents(resolved) {
     this._applyScheduleCollapsed(this._isScheduleCollapsed());
 
@@ -848,20 +863,19 @@ class EzaiotThermostatCard extends HTMLElement {
           return;
         }
 
-        if (mode === "lock") {
-          if (resolved.lockSwitchId) {
-            this._hass.callService("switch", "toggle", {
-              entity_id: resolved.lockSwitchId,
-            });
-          }
-          return;
-        }
-
         const climateObj = this._hass.states[resolved.climateId];
         const hvacModes = climateObj?.attributes?.hvac_modes || [];
         const presetModes = climateObj?.attributes?.preset_modes || [];
 
         if (mode === "manual") {
+          // Ist Handbetrieb bereits aktiv, zurück in den Zeitplan-Automatikmodus
+          if (this._isManualActive(climateObj) && hvacModes.includes("auto")) {
+            this._hass.callService("climate", "set_hvac_mode", {
+              entity_id: resolved.climateId,
+              hvac_mode: "auto",
+            });
+            return;
+          }
           if (presetModes.includes("manual")) {
             this._hass.callService("climate", "set_preset_mode", {
               entity_id: resolved.climateId,
@@ -1021,22 +1035,25 @@ class EzaiotThermostatCard extends HTMLElement {
 
       const climateObj = resolved.climateObj;
       const hvacMode = climateObj?.state;
-      const presetMode = climateObj?.attributes?.preset_mode;
+      const manualOn = this._isManualActive(climateObj);
+      const heatingNow = climateObj?.attributes?.hvac_action === "heating";
       const frostOn = resolved.frostSwitchId
         ? hass.states[resolved.frostSwitchId]?.state === "on"
         : false;
-      const lockOn = resolved.lockSwitchId
-        ? hass.states[resolved.lockSwitchId]?.state === "on"
-        : false;
 
       this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
-        btn.classList.remove("active-blue", "active-green", "active-orange");
+        btn.classList.remove("active-blue", "active-green", "active-orange", "active-red");
         const m = btn.dataset.mode;
         if (m === "frost" && frostOn) btn.classList.add("active-blue");
-        if (m === "manual" && presetMode === "manual") btn.classList.add("active-green");
+        if (m === "manual") {
+          if (manualOn) btn.classList.add("active-green");
+          const icon = btn.querySelector("ha-icon");
+          const wanted = manualOn ? "mdi:hand-back-right-off" : "mdi:hand-back-right";
+          if (icon && icon.getAttribute("icon") !== wanted) icon.setAttribute("icon", wanted);
+        }
         if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
-        if (m === "heat" && hvacMode === "heat") btn.classList.add("active-orange");
-        if (m === "lock" && lockOn) btn.classList.add("active-orange");
+        if (m === "heat" && heatingNow) btn.classList.add("active-orange");
+        if (m === "off" && hvacMode === "off") btn.classList.add("active-red");
       });
 
       const selRow = this.shadowRoot.querySelector("#schedule-select-row");
