@@ -2,42 +2,221 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/davidniemanndn-lgtm/ezaiot_bridge)](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/releases)
-[![License](https://img.shields.io/github/license/davidniemanndn-lgtm/ezaiot_bridge)](LICENSE)
 
-A local Home Assistant custom integration that decodes and encodes the raw Base64 weekly heating schedules (`DP 30`) and display backlight settings (`DP 106`) for **EZAIoT R9Lite / V8W** underfloor heating thermostats (`dq6nlukkifyawj9n`) in combination with **Tuya Local** – completely cloud-free and without cluttering your Home Assistant helpers.
+A local Home Assistant integration and dashboard card for **EZAIoT R9Lite / V8W** underfloor heating thermostats (`dq6nlukkifyawj9n`), built on top of **[Tuya Local](https://github.com/make-all/tuya-local)**.
+
+The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106`) as raw Base64 strings. The bridge decodes them into normal Home Assistant entities, writes your changes back, and ships a complete dashboard card. Everything runs locally and cloud-free, without dozens of `input_datetime` / `input_number` helpers.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-overview.png" alt="Thermostat card (schedule collapsed)" width="340">
+  &nbsp;&nbsp;
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-schedule.png" alt="Thermostat card with weekly schedule" width="340">
+</p>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Setup](#setup)
+  - [1. Add the integration](#1-add-the-integration)
+  - [2. Window & door shut-off (optional)](#2-window--door-shut-off-optional)
+  - [3. Add the dashboard card](#3-add-the-dashboard-card)
+- [Using the card](#using-the-card)
+- [Card options (YAML)](#card-options-yaml)
+- [Entities created by the bridge](#entities-created-by-the-bridge)
+- [Languages](#languages)
+- [Troubleshooting](#troubleshooting)
+- [Thanks](#thanks)
 
 ---
 
 ## Features
 
-- **Bidirectional Base64 Sync (`DP 30` & `DP 106`):** Automatically decodes incoming schedule and backlight updates from the thermostat / SmartLife app and encodes changes back into raw Base64 strings for `tuya_local`.
-- **8 Weekly Heating Slots:** Exposes dedicated `time` and `number` entities (`5 °C – 30 °C`) for all 6 weekday slots (*Morning*, *Out*, *Home*, *Leave*, *Evening*, *Night*) and 2 weekend slots (*Weekend: Day*, *Weekend: Night*).
-- **Display & Backlight Control (`DP 106`):** Native entities for active display brightness (`0–100 %`), dimmed brightness (`0–100 %`), and display timeout/dimming settings.
-- **Zero Helper Clutter:** Creates clean, grouped device entities directly under your thermostat device instead of dozens of manual `input_datetime` and `input_number` helpers.
-- **Automatic Entity Mapping:** Links automatically to your existing `tuya_local` thermostat entities during UI setup (`Config Flow`), with customizable slot labels via integration options.
-- **Separate Send Triggers:** Dedicated buttons under **Controls** to push weekly schedule changes (`DP 30`) or display settings (`DP 106`) independently to the thermostat.
-- **Window & Door Shut-off:** Select window/door contacts under *Settings → Devices & Services → EZAIoT Bridge → Configure*. When any of them is open (after a configurable delay), the thermostat is switched off; once **all** are closed again, the previous mode (`auto` / manual) is restored. Manual changes in between are respected, and the state survives Home Assistant restarts. A `Fenster-/Türabschaltung` switch lets you pause the feature and shows which contacts are open. Contacts that are only added to the card are display-only.
-- **Multilingual (German / English):** Entity names, setup/options dialogs, the dashboard card and its visual editor follow the Home Assistant language (German for `de`, English for everything else). The card finds the bridge entities via the entity registry, independent of language and entity IDs. Existing installations keep their entity IDs.
+- **Weekly schedule (`DP 30`):** 6 weekday slots (*Morning, Late morning, Midday, Afternoon, Evening, Night*) and 2 weekend slots, each with time and target temperature (5–30 °C). Changes made in the SmartLife app or on the thermostat are synced back automatically.
+- **Schedule mode:** *Weekdays + weekend* (5+2), *Mon–Sat + Sun* (6+1) or *Daily*. In *Daily* mode, the card hides the weekend slots.
+- **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness (1–100 %).
+- **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
+- **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
+- **Multilingual:** German and English for entities, dialogs, card and editor.
+- **No helper clutter:** all entities are grouped under one device per thermostat.
 
 ---
 
-## Prerequisites
+## Requirements
 
-1. **Home Assistant** (`2024.12` or newer recommended).
-2. **[Tuya Local](https://github.com/make-all/tuya-local)** installed and configured with an EZAIoT R9Lite / V8W device definition that exposes:
+1. **Home Assistant 2024.12** or newer.
+2. **[Tuya Local](https://github.com/make-all/tuya-local)** with an EZAIoT R9Lite / V8W device definition that exposes:
    - `schedule_base64` (`DP 30`, `text` entity)
    - `backlight_base64` (`DP 106`, `text` entity)
+   - plus the usual climate, schedule mode (`select`), anti-frost (`switch`), child lock (`lock`) and floor temperature (`sensor`) entities.
 
-> **Tip:** A ready-to-use `tuya_local` device definition (`ezaiot_r9lite_thermostat.yaml`) with full `DP 30` and `DP 106` support is available in the [`ezaiot-r9lite-thermostat`](https://github.com/davidniemanndn-lgtm/tuya-local/tree/ezaiot-r9lite-thermostat) branch.
+> **Tip:** A ready-to-use device definition (`ezaiot_r9lite_thermostat.yaml`) with full `DP 30` and `DP 106` support is available in the [`ezaiot-r9lite-thermostat`](https://github.com/davidniemanndn-lgtm/tuya-local/tree/ezaiot-r9lite-thermostat) branch.
 
 ---
 
 ## Installation
 
-### Option 1: HACS (Recommended)
+### Option 1: HACS (recommended)
 
 1. Open **HACS** in Home Assistant.
 2. Click the three dots (`⋮`) in the top right corner and select **Custom repositories**.
-3. Add the repository URL:
-   ```text
-   [https://github.com/davidniemanndn-lgtm/ezaiot_bridge](https://github.com/davidniemanndn-lgtm/ezaiot_bridge)
+3. Add `https://github.com/davidniemanndn-lgtm/ezaiot_bridge` with the type **Integration**.
+4. Search for **EZAIoT Bridge**, install it and **restart Home Assistant**.
+
+### Option 2: Manual
+
+1. Copy the folder `custom_components/ezaiot_bridge` into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
+
+The dashboard card is included in the integration and is loaded automatically. You don't need to add a separate Lovelace resource.
+
+---
+
+## Setup
+
+### 1. Add the integration
+
+**Settings → Devices & services → Add integration → EZAIoT Thermostat Bridge**
+
+Select the `climate` entity of your thermostat. The schedule (`DP 30`) and display (`DP 106`) entities of the same device are detected automatically. Repeat this for every thermostat.
+
+### 2. Window & door shut-off (optional)
+
+**Settings → Devices & services → EZAIoT Thermostat Bridge → Configure** (per thermostat)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/integration-options.png" alt="Window and door contact options" width="560">
+</p>
+
+| Option | Description |
+|---|---|
+| **Contacts that turn the heating off** | Window or door contacts (`binary_sensor`). If **any** of them is open, the thermostat is switched off. |
+| **Delay when opening** | How long a contact must stay open before the heating turns off (default 30 s), so short airing is ignored. |
+| **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
+
+How it behaves:
+
+- If you switch the heating back on yourself while a window is open, the bridge leaves it on.
+- The state survives Home Assistant restarts.
+- Once contacts are configured, the thermostat gets a **Window/door shut-off** switch. Use it to pause the feature, for example in summer. Its attributes show which contacts are currently open.
+- Contacts that are only added to the **card** are display-only and never switch the heating.
+
+### 3. Add the dashboard card
+
+Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can be configured in the visual editor:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-editor.png" alt="Visual card editor" width="380">
+</p>
+
+- **Thermostat:** the only required field.
+- **Door / window contacts:** shown as chips below the dial, doors first. Open contacts are highlighted.
+- **Display names:** give every contact its own short name, e.g. *Large* instead of *Bedroom large window*. Leave a field empty to use the automatic name.
+- **More entities:** floor temperature, schedule mode, anti-frost and child lock are detected automatically. Set them here only if detection picks the wrong entity.
+- **Show floor temperature:** *In the dial* (below the room temperature) or *As chip*.
+- **Always collapse schedule when opening:** the schedule section starts collapsed every time you open the dashboard.
+
+---
+
+## Using the card
+
+| Button | Function |
+|---|---|
+| ❄️ **Frost protection** | Toggles the thermostat's anti-frost mode (blue when on). |
+| ✋ **Child lock** | Locks / unlocks the buttons on the thermostat. Orange with a crossed-out hand while locked. |
+| 🅰️ **Auto** | Switches to the weekly schedule. **Long press** collapses / expands the schedule section. |
+| 🔥 **Manual** | Fixed target temperature (manual mode). Highlighted while active. |
+| ⏻ **Off** | Turns the thermostat off. Red while off. |
+
+**Schedule section:**
+
+- Choose the schedule mode.
+- Adjust times and temperatures.
+- Set display dimming.
+- Press **Save** to send everything to the thermostat. Changes are only sent when you press Save, so you can edit several slots first.
+
+Tapping a contact chip or the floor temperature opens its history.
+
+---
+
+## Card options (YAML)
+
+```yaml
+type: custom:ezaiot-thermostat-card
+entity: climate.living_room_heating          # required
+name: Living room                            # optional, defaults to the thermostat name
+door_sensors:
+  - binary_sensor.terrace_door
+window_sensors:
+  - binary_sensor.living_room_window
+  - entity: binary_sensor.kitchen_window     # object form with a custom name
+    name: Kitchen
+contact_names:                               # alternative way to set display names
+  binary_sensor.terrace_door: Terrace
+floor_position: dial                         # dial (default) or chip
+schedule_collapsed: true                     # always start collapsed
+# Only needed if automatic detection picks the wrong entity:
+floor_sensor: sensor.living_room_heating_floor_temperature
+schedule_select: select.living_room_heating_schedule
+frost_switch: switch.living_room_heating_anti_frost
+lock_entity: lock.living_room_heating_child_lock
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | – | `climate` entity of the thermostat (**required**). |
+| `name` | thermostat name | Title of the dial and the schedule section. |
+| `door_sensors` / `window_sensors` | `[]` | Contacts shown as chips. Entries can be entity IDs or `{entity, name}`. |
+| `contact_names` | `{}` | Map of entity ID → display name. |
+| `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
+| `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
+| `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
+
+---
+
+## Entities created by the bridge
+
+<img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/bridge-device.png" alt="Bridge device with its entities" width="300" align="right">
+
+Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*) with:
+
+- **8 schedule slots:** time (`time`) and target temperature (`number`) each
+- **Save schedule** button: sends `DP 30` to the thermostat
+- **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
+- **Window/door shut-off** switch, if contacts are configured
+
+You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.
+
+<br clear="right">
+
+---
+
+## Languages
+
+Entity names, the setup and options dialogs, the card and its editor are available in **German** and **English**:
+
+- Entity names follow the Home Assistant system language.
+- The card and editor follow the language of your user profile.
+- Any language other than German falls back to English.
+
+The card finds the bridge entities through the entity registry, so it works with any entity IDs. Existing installations keep their entity IDs when the language changes.
+
+---
+
+## Troubleshooting
+
+- **The card doesn't show up or still looks old after an update:** reload the page with a cleared cache. In the companion app: *Settings → Companion app → Troubleshooting → Reset frontend cache*.
+- **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat Bridge* and that the Tuya Local `schedule_base64` entity has a value.
+- **Floor temperature is shown as a chip although "In the dial" is selected:** the card couldn't find the dial's info area, for example after a Home Assistant frontend change. It falls back to the chip automatically. Please open an issue.
+- **A contact doesn't turn the heating off:** contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
+
+---
+
+## Thanks
+
+A big thank you to **[make-all](https://github.com/make-all)** and all contributors of **[Tuya Local](https://github.com/make-all/tuya-local)**. Their integration makes cloud-free control of Tuya devices possible in the first place, and this bridge builds entirely on it. If you find this project useful, please consider starring and supporting [Tuya Local](https://github.com/make-all/tuya-local) as well.
+
+Thanks also to the Home Assistant community for the countless ideas and examples around thermostat dashboards.
