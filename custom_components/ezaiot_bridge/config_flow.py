@@ -98,7 +98,8 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     if climate_state
                     else climate_id.split(".")[-1]
                 )
-                title = f"{friendly} Zeitplan"
+                suffix = "Zeitplan" if (self.hass.config.language or "").startswith("de") else "Schedule"
+                title = f"{friendly} {suffix}"
 
                 await self.async_set_unique_id(climate_id)
                 self._abort_if_unique_id_configured()

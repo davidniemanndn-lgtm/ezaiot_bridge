@@ -33,5 +33,84 @@
         }
       }
     }
+  },
+  "entity": {
+    "time": {
+      "morgens_time": {
+        "name": "1.1 Morning – Time"
+      },
+      "vormittags_time": {
+        "name": "2.1 Late morning – Time"
+      },
+      "mittags_time": {
+        "name": "3.1 Midday – Time"
+      },
+      "nachmittags_time": {
+        "name": "4.1 Afternoon – Time"
+      },
+      "abends_time": {
+        "name": "5.1 Evening – Time"
+      },
+      "nachts_time": {
+        "name": "6.1 Night – Time"
+      },
+      "we_tag_time": {
+        "name": "7.1 Weekend: Day – Time"
+      },
+      "we_nacht_time": {
+        "name": "8.1 Weekend: Night – Time"
+      },
+      "dim_start": {
+        "name": "1. Display dimming start"
+      },
+      "dim_end": {
+        "name": "2. Display dimming end"
+      }
+    },
+    "number": {
+      "morgens_temperature": {
+        "name": "1.2 Morning – Temperature"
+      },
+      "vormittags_temperature": {
+        "name": "2.2 Late morning – Temperature"
+      },
+      "mittags_temperature": {
+        "name": "3.2 Midday – Temperature"
+      },
+      "nachmittags_temperature": {
+        "name": "4.2 Afternoon – Temperature"
+      },
+      "abends_temperature": {
+        "name": "5.2 Evening – Temperature"
+      },
+      "nachts_temperature": {
+        "name": "6.2 Night – Temperature"
+      },
+      "we_tag_temperature": {
+        "name": "7.2 Weekend: Day – Temperature"
+      },
+      "we_nacht_temperature": {
+        "name": "8.2 Weekend: Night – Temperature"
+      },
+      "brightness": {
+        "name": "4. Display brightness"
+      }
+    },
+    "button": {
+      "save_schedule": {
+        "name": "9. Save schedule"
+      },
+      "save_display": {
+        "name": "5. Save display"
+      }
+    },
+    "switch": {
+      "auto_dim": {
+        "name": "3. Auto dimming"
+      },
+      "contact_guard": {
+        "name": "Window/door shut-off"
+      }
+    }
   }
 }

@@ -36,7 +36,7 @@ class EzaiotAutoDimSwitch(SwitchEntity):
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_auto_dimmung"
-        self._attr_name = "3. Auto-Dimmung"
+        self._attr_translation_key = "auto_dim"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
@@ -68,7 +68,7 @@ class EzaiotContactGuardSwitch(SwitchEntity):
         self.coordinator = coordinator
         self.guard = coordinator.contact_guard
         self._attr_unique_id = f"{entry_id}_fensterabschaltung"
-        self._attr_name = "Fenster-/Türabschaltung"
+        self._attr_translation_key = "contact_guard"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,

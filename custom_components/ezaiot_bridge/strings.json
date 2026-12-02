@@ -33,5 +33,84 @@
         }
       }
     }
+  },
+  "entity": {
+    "time": {
+      "morgens_time": {
+        "name": "1.1 Morgens – Zeit"
+      },
+      "vormittags_time": {
+        "name": "2.1 Vormittags – Zeit"
+      },
+      "mittags_time": {
+        "name": "3.1 Mittags – Zeit"
+      },
+      "nachmittags_time": {
+        "name": "4.1 Nachmittags – Zeit"
+      },
+      "abends_time": {
+        "name": "5.1 Abends – Zeit"
+      },
+      "nachts_time": {
+        "name": "6.1 Nachts – Zeit"
+      },
+      "we_tag_time": {
+        "name": "7.1 WE: Tag – Zeit"
+      },
+      "we_nacht_time": {
+        "name": "8.1 WE: Nacht – Zeit"
+      },
+      "dim_start": {
+        "name": "1. Displaydimmung Start"
+      },
+      "dim_end": {
+        "name": "2. Displaydimmung Ende"
+      }
+    },
+    "number": {
+      "morgens_temperature": {
+        "name": "1.2 Morgens – Temperatur"
+      },
+      "vormittags_temperature": {
+        "name": "2.2 Vormittags – Temperatur"
+      },
+      "mittags_temperature": {
+        "name": "3.2 Mittags – Temperatur"
+      },
+      "nachmittags_temperature": {
+        "name": "4.2 Nachmittags – Temperatur"
+      },
+      "abends_temperature": {
+        "name": "5.2 Abends – Temperatur"
+      },
+      "nachts_temperature": {
+        "name": "6.2 Nachts – Temperatur"
+      },
+      "we_tag_temperature": {
+        "name": "7.2 WE: Tag – Temperatur"
+      },
+      "we_nacht_temperature": {
+        "name": "8.2 WE: Nacht – Temperatur"
+      },
+      "brightness": {
+        "name": "4. Display Helligkeit"
+      }
+    },
+    "button": {
+      "save_schedule": {
+        "name": "9. Zeitplan speichern"
+      },
+      "save_display": {
+        "name": "5. Display speichern"
+      }
+    },
+    "switch": {
+      "auto_dim": {
+        "name": "3. Auto-Dimmung"
+      },
+      "contact_guard": {
+        "name": "Fenster-/Türabschaltung"
+      }
+    }
   }
 }

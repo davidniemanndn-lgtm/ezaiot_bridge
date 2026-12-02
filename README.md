@@ -17,6 +17,7 @@ A local Home Assistant custom integration that decodes and encodes the raw Base6
 - **Automatic Entity Mapping:** Links automatically to your existing `tuya_local` thermostat entities during UI setup (`Config Flow`), with customizable slot labels via integration options.
 - **Separate Send Triggers:** Dedicated buttons under **Controls** to push weekly schedule changes (`DP 30`) or display settings (`DP 106`) independently to the thermostat.
 - **Window & Door Shut-off:** Select window/door contacts under *Settings → Devices & Services → EZAIoT Bridge → Configure*. When any of them is open (after a configurable delay), the thermostat is switched off; once **all** are closed again, the previous mode (`auto` / manual) is restored. Manual changes in between are respected, and the state survives Home Assistant restarts. A `Fenster-/Türabschaltung` switch lets you pause the feature and shows which contacts are open. Contacts that are only added to the card are display-only.
+- **Multilingual (German / English):** Entity names, setup/options dialogs, the dashboard card and its visual editor follow the Home Assistant language (German for `de`, English for everything else). The card finds the bridge entities via the entity registry, independent of language and entity IDs. Existing installations keep their entity IDs.
 
 ---
 
