@@ -19,17 +19,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Window & door contacts",
+        "title": "Window & door contacts, boost",
         "description": "Select the contacts that should turn the heating off. If any of them is open, the thermostat is switched off. When all are closed again, the previous mode (auto or manual) is restored. Do not select contacts that should only be shown on the card.",
         "data": {
           "contact_sensors": "Contacts that turn the heating off",
           "open_delay": "Delay when opening",
-          "close_delay": "Delay when closing"
+          "close_delay": "Delay when closing",
+          "boost_duration": "Boost duration",
+          "boost_temperature": "Boost temperature"
         },
         "data_description": {
           "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
           "open_delay": "How long a contact must be open before the heating is switched off.",
-          "close_delay": "How long all contacts must be closed before the heating is switched back on."
+          "close_delay": "How long all contacts must be closed before the heating is switched back on.",
+          "boost_duration": "How long the boost heats with a higher temperature before returning to the previous mode.",
+          "boost_temperature": "Target temperature during the boost."
         }
       }
     }
@@ -111,6 +115,108 @@
       "contact_guard": {
         "name": "Window/door shut-off"
       }
+    },
+    "select": {
+      "profile": {
+        "name": "Schedule profile"
+      }
+    }
+  },
+  "services": {
+    "create_profile": {
+      "name": "Create profile",
+      "description": "Creates a new profile from the current schedule and selects it.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the new profile."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Optional icon."
+        }
+      }
+    },
+    "select_profile": {
+      "name": "Select profile",
+      "description": "Selects a profile and writes its schedule to the thermostat. Later schedule changes are saved to this profile.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name."
+        }
+      }
+    },
+    "rename_profile": {
+      "name": "Rename profile",
+      "description": "Gives a profile a new name.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Current name."
+        },
+        "new_name": {
+          "name": "New name",
+          "description": "New name."
+        }
+      }
+    },
+    "delete_profile": {
+      "name": "Delete profile",
+      "description": "Deletes a profile. The last profile cannot be deleted.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name."
+        }
+      }
+    },
+    "set_profile_period": {
+      "name": "Set period",
+      "description": "The profile applies from the start to the end date (inclusive), then the previous profile returns.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name (not the base profile)."
+        },
+        "start": {
+          "name": "From",
+          "description": "First day."
+        },
+        "end": {
+          "name": "Until",
+          "description": "Last day (inclusive)."
+        }
+      }
+    },
+    "clear_profile_period": {
+      "name": "Clear period",
+      "description": "Removes a profile's period. If it is running, the previous profile is restored.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Profile name."
+        }
+      }
+    },
+    "start_boost": {
+      "name": "Start boost",
+      "description": "Heats with a higher temperature for a while, then returns to the previous mode.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "Duration in minutes (default from options)."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature (default from options)."
+        }
+      }
+    },
+    "stop_boost": {
+      "name": "Stop boost",
+      "description": "Ends the boost immediately.",
+      "fields": {}
     }
   }
 }

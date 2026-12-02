@@ -1,6 +1,6 @@
 {
   "domain": "ezaiot_bridge",
-  "name": "EZAIoT Thermostat Bridge",
+  "name": "EZAIoT Thermostat (Tuya Local)",
   "codeowners": [
     "@davidniemanndn-lgtm"
   ],

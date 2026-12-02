@@ -1,4 +1,4 @@
-"""EZAIoT Thermostat Bridge Integration."""
+"""EZAIoT Thermostat (Tuya Local) – Integration."""
 from __future__ import annotations
 
 import logging
@@ -30,6 +30,7 @@ from .const import (
     PLATFORMS,
 )
 from .contact_guard import ContactGuard
+from .profiles import ProfileManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,7 +50,19 @@ class EzaiotBridgeCoordinator:
         self.dp106_entity: str | None = entry.data.get(CONF_DP106_ENTITY)
         self.state = ThermostatState()
         self.contact_guard = ContactGuard(hass, entry)
+        self.profiles = ProfileManager(hass, entry, self)
         self._listeners: list[Callable[[], None]] = []
+        self._schedule_listeners: list[Callable[[str], None]] = []
+
+    def add_schedule_listener(self, cb: Callable[[str], None]) -> Callable[[], None]:
+        """Wird bei jeder Änderung der 8 Zeitfenster aufgerufen ('user' oder 'device')."""
+        self._schedule_listeners.append(cb)
+        return lambda: self._schedule_listeners.remove(cb)
+
+    @callback
+    def schedule_changed(self, source: str) -> None:
+        for cb in list(self._schedule_listeners):
+            cb(source)
 
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(update_callback)
@@ -67,6 +80,7 @@ class EzaiotBridgeCoordinator:
             decoded_30 = decode_dp30(dp30_state.state)
             if decoded_30:
                 self.state.slots, self.state.dp30_prefix = decoded_30
+                self.schedule_changed("device")
 
         if self.dp106_entity:
             dp106_state = self.hass.states.get(self.dp106_entity)
@@ -120,11 +134,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             ]
         )
         add_extra_js_url(hass, f"{URL_BASE}/{JS_FILENAME}?v={version}")
+
+    # Dienste für Profile/Urlaub/Boost einmalig registrieren
+    from .select import async_register_services  # noqa: PLC0415
+
+    if async_register_services(hass):
+        hass.data[f"{DOMAIN}_services_registered"] = True
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Richtet die EZAIoT Bridge für ein Thermostat ein."""
+    """Richtet die Integration für ein Thermostat ein."""
     hass.data.setdefault(DOMAIN, {})
     coordinator = EzaiotBridgeCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
@@ -154,6 +174,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await coordinator.contact_guard.async_start()
     entry.async_on_unload(coordinator.contact_guard.async_stop)
+    await coordinator.profiles.async_start()
+    entry.async_on_unload(coordinator.profiles.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -161,7 +183,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Lädt die Integration neu, wenn die Optionen (Kontakte, Verzögerungen) geändert wurden."""
+    """Lädt die Integration neu, wenn die Optionen (Kontakte, Verzögerungen, Boost) geändert wurden."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 

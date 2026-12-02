@@ -19,17 +19,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Fenster- & Türkontakte",
+        "title": "Fenster- & Türkontakte, Boost",
         "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
         "data": {
           "contact_sensors": "Kontakte, die die Heizung abschalten",
           "open_delay": "Verzögerung beim Öffnen",
-          "close_delay": "Verzögerung beim Schließen"
+          "close_delay": "Verzögerung beim Schließen",
+          "boost_duration": "Boost-Dauer",
+          "boost_temperature": "Boost-Temperatur"
         },
         "data_description": {
           "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
           "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
-          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird."
+          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird.",
+          "boost_duration": "So lange heizt der Boost mit erhöhter Temperatur, danach kehrt das Thermostat in den vorherigen Modus zurück.",
+          "boost_temperature": "Solltemperatur während des Boosts."
         }
       }
     }
@@ -111,6 +115,108 @@
       "contact_guard": {
         "name": "Fenster-/Türabschaltung"
       }
+    },
+    "select": {
+      "profile": {
+        "name": "Zeitplan-Profil"
+      }
+    }
+  },
+  "services": {
+    "create_profile": {
+      "name": "Profil anlegen",
+      "description": "Legt aus dem aktuellen Zeitplan ein neues Profil an und wählt es aus.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des neuen Profils."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "Optionales Icon."
+        }
+      }
+    },
+    "select_profile": {
+      "name": "Profil auswählen",
+      "description": "Wählt ein Profil aus und schreibt dessen Zeitplan ans Thermostat. Spätere Zeitplan-Änderungen werden in diesem Profil gespeichert.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "rename_profile": {
+      "name": "Profil umbenennen",
+      "description": "Gibt einem Profil einen neuen Namen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Bisheriger Name."
+        },
+        "new_name": {
+          "name": "Neuer Name",
+          "description": "Neuer Name."
+        }
+      }
+    },
+    "delete_profile": {
+      "name": "Profil löschen",
+      "description": "Löscht ein Profil. Das letzte Profil kann nicht gelöscht werden.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "set_profile_period": {
+      "name": "Zeitraum festlegen",
+      "description": "Das Profil gilt vom Start- bis einschließlich Enddatum, danach wieder das vorherige Profil.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils (nicht das Grundprofil)."
+        },
+        "start": {
+          "name": "Von",
+          "description": "Erster Tag."
+        },
+        "end": {
+          "name": "Bis",
+          "description": "Letzter Tag (einschließlich)."
+        }
+      }
+    },
+    "clear_profile_period": {
+      "name": "Zeitraum entfernen",
+      "description": "Entfernt den Zeitraum eines Profils. Läuft er gerade, wird das vorherige Profil wiederhergestellt.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des Profils."
+        }
+      }
+    },
+    "start_boost": {
+      "name": "Boost starten",
+      "description": "Heizt für eine Dauer mit erhöhter Temperatur und kehrt danach in den vorherigen Modus zurück.",
+      "fields": {
+        "duration": {
+          "name": "Dauer",
+          "description": "Dauer in Minuten (Standard aus den Optionen)."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Solltemperatur (Standard aus den Optionen)."
+        }
+      }
+    },
+    "stop_boost": {
+      "name": "Boost beenden",
+      "description": "Beendet den Boost sofort.",
+      "fields": {}
     }
   }
 }
