@@ -43,6 +43,7 @@ const I18N = {
         frost_switch: "Frostschutz-Schalter",
         lock_entity: "Kindersicherung",
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
+        floor_position: "Bodentemperatur anzeigen",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -54,10 +55,13 @@ const I18N = {
         floor_sensor: "Leer lassen für automatische Erkennung.",
         frost_switch: "Leer lassen für automatische Erkennung.",
         lock_entity: "Leer lassen für automatische Erkennung.",
+        floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
+      floor_dial: "Im Thermostat (unter der Raumtemperatur)",
+      floor_chip: "Als Schildchen",
     },
   },
   en: {
@@ -91,6 +95,7 @@ const I18N = {
         frost_switch: "Frost protection switch",
         lock_entity: "Child lock",
         schedule_collapsed: "Always collapse schedule when opening",
+        floor_position: "Show floor temperature",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -102,10 +107,13 @@ const I18N = {
         floor_sensor: "Leave empty for automatic detection.",
         frost_switch: "Leave empty for automatic detection.",
         lock_entity: "Leave empty for automatic detection.",
+        floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
       more_entities: "More entities (detected automatically otherwise)",
+      floor_dial: "In the dial (below the room temperature)",
+      floor_chip: "As chip",
     },
   },
 };
@@ -160,6 +168,7 @@ class EzaiotThermostatCard extends HTMLElement {
       name: config.name || "",
       entity: config.entity,
       floor_sensor: config.floor_sensor || "",
+      floor_position: config.floor_position === "chip" ? "chip" : "dial",
       window_sensors: Array.isArray(windows) ? windows : windows ? [windows] : [],
       door_sensors: Array.isArray(doors) ? doors : doors ? [doors] : [],
       schedule_select: config.schedule_select || "",
@@ -207,6 +216,18 @@ class EzaiotThermostatCard extends HTMLElement {
             { name: "frost_switch", selector: { entity: { domain: "switch" } } },
             { name: "lock_entity", selector: { entity: { domain: ["lock", "switch"] } } },
           ],
+        },
+        {
+          name: "floor_position",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "dial", label: t(null).editor.floor_dial },
+                { value: "chip", label: t(null).editor.floor_chip },
+              ],
+            },
+          },
         },
         { name: "schedule_collapsed", selector: { boolean: {} } },
       ],
@@ -925,6 +946,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
     this._bindEvents(resolved);
     this._built = true;
+    this._builtAt = Date.now();
   }
 
   _collapseStorageKey() {
@@ -1040,6 +1062,59 @@ class EzaiotThermostatCard extends HTMLElement {
       const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
       if (row) row.style.display = isDaily ? "none" : "";
     });
+  }
+
+  // Bodentemperatur als zweite Zeile unter der Raumtemperatur im Thermostat-Kreis.
+  // Der Kreis ist die eingebettete Standard-Thermostatkarte von HA; wir hängen eine
+  // eigene Zeile in deren Info-Bereich (gleicher Stil wie die Raumtemperatur).
+  // Gibt false zurück, wenn der Info-Bereich (noch) nicht gefunden wurde.
+  _renderFloorInDial(hass, floorId) {
+    const ctrl = this._thermostatCard?.shadowRoot?.querySelector(
+      "ha-state-control-climate-temperature"
+    );
+    const info = ctrl?.shadowRoot?.querySelector(".info");
+    if (!info) return false;
+
+    let row = info.querySelector(".ezaiot-floor");
+    if (!floorId || !hass.states[floorId]) {
+      if (row) row.remove();
+      return true;
+    }
+    if (!row) {
+      row = document.createElement("p");
+      row.className = "label secondary ezaiot-floor";
+      row.style.cursor = "pointer";
+      const icon = document.createElement("ha-icon");
+      icon.setAttribute("icon", "mdi:heating-coil");
+      icon.style.cssText = "position: relative; bottom: 2px;";
+      const text = document.createElement("span");
+      row.append(icon, text);
+      row.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const e = new Event("hass-more-info", { bubbles: true, composed: true });
+        e.detail = { entityId: row.dataset.entity };
+        this.dispatchEvent(e);
+      });
+      info.appendChild(row);
+    }
+    const fs = hass.states[floorId];
+    row.dataset.entity = floorId;
+    let label;
+    try {
+      label = typeof hass.formatEntityState === "function" ? hass.formatEntityState(fs) : null;
+    } catch (e) {
+      label = null;
+    }
+    if (!label) {
+      const num = parseFloat(fs.state);
+      const unit = fs.attributes.unit_of_measurement || "°C";
+      label = isNaN(num)
+        ? fs.state
+        : `${num.toLocaleString(detectLang(hass), { maximumFractionDigits: 1 })} ${unit}`;
+    }
+    row.querySelector("span").textContent = ` ${label}`;
+    row.title = fs.attributes.friendly_name || floorId;
+    return true;
   }
 
   _bindEvents(resolved) {
@@ -1215,7 +1290,22 @@ class EzaiotThermostatCard extends HTMLElement {
 
       const chipRow = this.shadowRoot.querySelector("#chip-row");
       const chips = [];
-      if (resolved.floorSensor && hass.states[resolved.floorSensor]) {
+      let floorInDial = false;
+      if (this.config.floor_position === "dial") {
+        floorInDial = this._renderFloorInDial(hass, resolved.floorSensor);
+        if (!floorInDial) {
+          // Thermostat-Kreis rendert asynchron: kurz erneut versuchen. Klappt es
+          // nach 5 s nicht (z. B. geänderter HA-Aufbau), Schildchen als Rückfall.
+          if (Date.now() - (this._builtAt || 0) < 5000) {
+            floorInDial = true;
+            clearTimeout(this._floorRetry);
+            this._floorRetry = setTimeout(() => {
+              if (this._hass) this.hass = this._hass;
+            }, 250);
+          }
+        }
+      }
+      if (!floorInDial && resolved.floorSensor && hass.states[resolved.floorSensor]) {
         const fs = hass.states[resolved.floorSensor];
         const unit = fs.attributes.unit_of_measurement || "°C";
         chips.push({
