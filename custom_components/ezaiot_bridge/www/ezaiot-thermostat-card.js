@@ -163,14 +163,15 @@ class EzaiotThermostatCard extends HTMLElement {
         "frost",
       ]);
 
+    // Kindersicherung: tuya_local legt sie beim R9Lite als lock-Entität an
+    // (translation_key child_lock), ältere Definitionen ggf. als switch.
+    const lockPatterns = ["kindersicherung", "tastensperre", "child_lock"];
     const lockSwitchId =
-      this.config.lock_switch ||
-      findEntity("switch", prefixes, [
-        "kindersicherung",
-        "tastensperre",
-        "child_lock",
-        "lock",
-      ]);
+      (this.config.lock_entity || "").toLowerCase() ||
+      (this.config.lock_switch || "").toLowerCase() ||
+      sameDeviceIds.find((id) => id.startsWith("lock.")) ||
+      findEntity("lock", prefixes, lockPatterns) ||
+      findEntity("switch", prefixes, [...lockPatterns, "lock"]);
 
     const slots = SLOT_META.map((meta, idx) => {
       const n = idx + 1;
@@ -618,13 +619,13 @@ class EzaiotThermostatCard extends HTMLElement {
           <button class="mode-btn" data-mode="frost" title="Frostschutz">
             <ha-icon icon="mdi:snowflake"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="manual" title="Handbetrieb (manuelle Temperatur)">
+          <button class="mode-btn" data-mode="lock" title="Kindersicherung">
             <ha-icon icon="mdi:hand-back-right"></ha-icon>
           </button>
           <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)">
             <ha-icon icon="mdi:thermostat-auto"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="heat" title="Heizt gerade">
+          <button class="mode-btn" data-mode="heat" title="Handbetrieb (manuelle Temperatur)">
             <ha-icon icon="mdi:fire"></ha-icon>
           </button>
           <button class="mode-btn" data-mode="off" title="Ausschalten">
@@ -863,6 +864,21 @@ class EzaiotThermostatCard extends HTMLElement {
           return;
         }
 
+        if (mode === "lock") {
+          const lockId = resolved.lockSwitchId;
+          if (!lockId) {
+            console.warn("EZAIoT Card: keine Kindersicherung gefunden (Option 'lock_entity' setzen).");
+            return;
+          }
+          if (lockId.startsWith("lock.")) {
+            const locked = this._hass.states[lockId]?.state === "locked";
+            this._hass.callService("lock", locked ? "unlock" : "lock", { entity_id: lockId });
+          } else {
+            this._hass.callService("switch", "toggle", { entity_id: lockId });
+          }
+          return;
+        }
+
         const climateObj = this._hass.states[resolved.climateId];
         const hvacModes = climateObj?.attributes?.hvac_modes || [];
         const presetModes = climateObj?.attributes?.preset_modes || [];
@@ -1036,7 +1052,8 @@ class EzaiotThermostatCard extends HTMLElement {
       const climateObj = resolved.climateObj;
       const hvacMode = climateObj?.state;
       const manualOn = this._isManualActive(climateObj);
-      const heatingNow = climateObj?.attributes?.hvac_action === "heating";
+      const lockState = resolved.lockSwitchId ? hass.states[resolved.lockSwitchId]?.state : null;
+      const lockOn = lockState === "locked" || lockState === "on";
       const frostOn = resolved.frostSwitchId
         ? hass.states[resolved.frostSwitchId]?.state === "on"
         : false;
@@ -1045,14 +1062,14 @@ class EzaiotThermostatCard extends HTMLElement {
         btn.classList.remove("active-blue", "active-green", "active-orange", "active-red");
         const m = btn.dataset.mode;
         if (m === "frost" && frostOn) btn.classList.add("active-blue");
-        if (m === "manual") {
-          if (manualOn) btn.classList.add("active-green");
+        if (m === "lock") {
+          if (lockOn) btn.classList.add("active-orange");
           const icon = btn.querySelector("ha-icon");
-          const wanted = manualOn ? "mdi:hand-back-right-off" : "mdi:hand-back-right";
+          const wanted = lockOn ? "mdi:hand-back-right-off" : "mdi:hand-back-right";
           if (icon && icon.getAttribute("icon") !== wanted) icon.setAttribute("icon", wanted);
         }
         if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
-        if (m === "heat" && heatingNow) btn.classList.add("active-orange");
+        if (m === "heat" && manualOn) btn.classList.add("active-orange");
         if (m === "off" && hvacMode === "off") btn.classList.add("active-red");
       });
 
