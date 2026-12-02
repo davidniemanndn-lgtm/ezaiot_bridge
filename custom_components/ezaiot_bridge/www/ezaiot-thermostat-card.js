@@ -167,8 +167,8 @@ class EzaiotThermostatCard extends HTMLElement {
     // (translation_key child_lock), ältere Definitionen ggf. als switch.
     const lockPatterns = ["kindersicherung", "tastensperre", "child_lock"];
     const lockSwitchId =
-      this.config.lock_entity ||
-      this.config.lock_switch ||
+      (this.config.lock_entity || "").toLowerCase() ||
+      (this.config.lock_switch || "").toLowerCase() ||
       sameDeviceIds.find((id) => id.startsWith("lock.")) ||
       findEntity("lock", prefixes, lockPatterns) ||
       findEntity("switch", prefixes, [...lockPatterns, "lock"]);
