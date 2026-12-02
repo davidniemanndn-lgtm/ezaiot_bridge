@@ -50,7 +50,7 @@ const I18N = {
         name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
         window_sensors:
           "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
-        door_sensors: "Nur Anzeige, wie die Fensterkontakte, aber mit Tür-Symbol.",
+        door_sensors: "Nur Anzeige als Chips mit Tür-Symbol, vor den Fenstern.",
         schedule_select: "Leer lassen für automatische Erkennung.",
         floor_sensor: "Leer lassen für automatische Erkennung.",
         frost_switch: "Leer lassen für automatische Erkennung.",
@@ -61,6 +61,8 @@ const I18N = {
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
+      contact_names: "Anzeigenamen der Tür- und Fensterkontakte",
+      contact_names_helper: "Leer lassen für den automatischen Namen.",
       floor_chip: "Als Schildchen",
     },
   },
@@ -102,7 +104,7 @@ const I18N = {
         name: "Leave empty to use the thermostat's name.",
         window_sensors:
           "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Bridge → Configure.",
-        door_sensors: "Display only, like the window contacts but with a door icon.",
+        door_sensors: "Display only, shown as chips with a door icon before the windows.",
         schedule_select: "Leave empty for automatic detection.",
         floor_sensor: "Leave empty for automatic detection.",
         frost_switch: "Leave empty for automatic detection.",
@@ -113,6 +115,8 @@ const I18N = {
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
+      contact_names: "Display names of door and window contacts",
+      contact_names_helper: "Leave empty for the automatic name.",
       floor_chip: "As chip",
     },
   },
@@ -147,6 +151,25 @@ const scheduleModeLabel = (hass, stateObj, opt) => {
   return t(hass).modes[String(opt)] || opt;
 };
 
+// Kontaktlisten dürfen Strings oder Objekte { entity, name } enthalten.
+const normalizeContacts = (list) => {
+  const arr = Array.isArray(list) ? list : list ? [list] : [];
+  const ids = [];
+  const names = {};
+  for (const item of arr) {
+    if (typeof item === "string" && item) {
+      ids.push(item);
+    } else if (item && typeof item === "object" && item.entity) {
+      ids.push(item.entity);
+      if (item.name) names[item.entity] = String(item.name);
+    }
+  }
+  return { ids, names };
+};
+
+const escapeHtml = (str) =>
+  String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 class EzaiotThermostatCard extends HTMLElement {
   constructor() {
     super();
@@ -161,16 +184,22 @@ class EzaiotThermostatCard extends HTMLElement {
     }
     // Erst die Rohwerte übernehmen, dann normalisieren: der grafische Editor
     // kann geleerte Felder als undefined/null liefern.
-    const windows = config.window_sensors;
-    const doors = config.door_sensors;
+    const windows = normalizeContacts(config.window_sensors);
+    const doors = normalizeContacts(config.door_sensors);
+    const contactNames = {
+      ...(config.contact_names && typeof config.contact_names === "object" ? config.contact_names : {}),
+      ...windows.names,
+      ...doors.names,
+    };
     this.config = {
       ...config,
       name: config.name || "",
       entity: config.entity,
       floor_sensor: config.floor_sensor || "",
       floor_position: config.floor_position === "chip" ? "chip" : "dial",
-      window_sensors: Array.isArray(windows) ? windows : windows ? [windows] : [],
-      door_sensors: Array.isArray(doors) ? doors : doors ? [doors] : [],
+      window_sensors: windows.ids,
+      door_sensors: doors.ids,
+      contact_names: contactNames,
       schedule_select: config.schedule_select || "",
       frost_switch: config.frost_switch || "",
       lock_switch: config.lock_switch || "",
@@ -186,7 +215,12 @@ class EzaiotThermostatCard extends HTMLElement {
     };
   }
 
-  // Grafischer Editor im Dashboard (HA 2024.12+): Entitäten per Auswahlfeld statt YAML.
+  // Eigener Editor, damit pro Kontakt ein Namensfeld erscheinen kann.
+  static getConfigElement() {
+    return document.createElement("ezaiot-thermostat-card-editor");
+  }
+
+  // Basis-Schema des grafischen Editors (wird vom Editor-Element verwendet).
   static getConfigForm() {
     const tr = () => t(null).editor;
     return {
@@ -194,11 +228,11 @@ class EzaiotThermostatCard extends HTMLElement {
         { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
         { name: "name", selector: { text: {} } },
         {
-          name: "window_sensors",
+          name: "door_sensors",
           selector: { entity: { domain: "binary_sensor", multiple: true } },
         },
         {
-          name: "door_sensors",
+          name: "window_sensors",
           selector: { entity: { domain: "binary_sensor", multiple: true } },
         },
         {
@@ -1315,17 +1349,22 @@ class EzaiotThermostatCard extends HTMLElement {
           open: false,
         });
       }
+      // Türen vor Fenstern
       const contacts = [
-        ...this.config.window_sensors.map((id) => ({ id, kind: "window" })),
         ...this.config.door_sensors.map((id) => ({ id, kind: "door" })),
+        ...this.config.window_sensors.map((id) => ({ id, kind: "window" })),
       ];
       for (const { id, kind } of contacts) {
         const cs = hass.states[id];
         if (!cs) continue;
         const isOpen = cs.state === "on" || cs.state === "open";
-        const label = (cs.attributes.friendly_name || id)
-          .replace(kind === "door" ? /^(T(ü|ue)r|Door)\s*/i : /^(Fenster|Window)\s*/i, "")
-          .trim();
+        const custom = (this.config.contact_names || {})[id];
+        const label =
+          custom && String(custom).trim()
+            ? String(custom).trim()
+            : (cs.attributes.friendly_name || id)
+                .replace(kind === "door" ? /^(T(ü|ue)r|Door)\s*/i : /^(Fenster|Window)\s*/i, "")
+                .trim();
         const icon =
           kind === "door"
             ? isOpen ? "mdi:door-open" : "mdi:door-closed"
@@ -1335,9 +1374,9 @@ class EzaiotThermostatCard extends HTMLElement {
       chipRow.innerHTML = chips
         .map(
           (c) => `
-        <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${c.entity}">
+        <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.label)}">
           <ha-icon icon="${c.icon}"></ha-icon>
-          <span>${c.label}</span>
+          <span>${escapeHtml(c.label)}</span>
         </div>
       `
         )
@@ -1461,7 +1500,118 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 }
 
-customElements.define("ezaiot-thermostat-card", EzaiotThermostatCard);
+if (!customElements.get("ezaiot-thermostat-card")) {
+  customElements.define("ezaiot-thermostat-card", EzaiotThermostatCard);
+}
+
+// ---------------------------------------------------------------- Karten-Editor
+// Basis-Formular wie bisher plus ein Namensfeld je eingetragenem Tür-/Fensterkontakt.
+class EzaiotThermostatCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    currentLang = hass?.locale?.language || hass?.language || currentLang;
+    this._render();
+  }
+
+  _contactIds(cfg) {
+    const doors = normalizeContacts(cfg.door_sensors).ids;
+    const windows = normalizeContacts(cfg.window_sensors).ids;
+    return Array.from(new Set([...doors, ...windows]));
+  }
+
+  // Formulardaten: Kontaktlisten als reine IDs, Namen gesammelt in contact_names
+  _formData() {
+    const cfg = this._config || {};
+    const doors = normalizeContacts(cfg.door_sensors);
+    const windows = normalizeContacts(cfg.window_sensors);
+    return {
+      ...cfg,
+      door_sensors: doors.ids,
+      window_sensors: windows.ids,
+      contact_names: {
+        ...(cfg.contact_names && typeof cfg.contact_names === "object" ? cfg.contact_names : {}),
+        ...windows.names,
+        ...doors.names,
+      },
+    };
+  }
+
+  _schema(data) {
+    const base = EzaiotThermostatCard.getConfigForm();
+    const schema = [...base.schema];
+    const ids = this._contactIds(data);
+    if (ids.length) {
+      // direkt hinter den Kontaktlisten einfügen
+      const idx = schema.findIndex((s) => s.name === "window_sensors");
+      schema.splice(idx + 1, 0, {
+        type: "expandable",
+        name: "contact_names",
+        title: t(this._hass).editor.contact_names,
+        icon: "mdi:rename-outline",
+        schema: ids.map((id) => ({ name: id, selector: { text: {} } })),
+      });
+    }
+    return { schema, base };
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.addEventListener("value-changed", (ev) => this._valueChanged(ev));
+      this.appendChild(this._form);
+    }
+    const data = this._formData();
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}`;
+    if (key !== this._schemaKey) {
+      this._schemaKey = key;
+      this._schemaCache = this._schema(data);
+    }
+    const { schema, base } = this._schemaCache;
+    const isContact = (name) => this._contactIds(data).includes(name);
+    this._form.hass = this._hass;
+    this._form.data = data;
+    if (this._form.schema !== schema) this._form.schema = schema;
+    this._form.computeLabel = (s) => {
+      if (isContact(s.name)) {
+        return this._hass.states[s.name]?.attributes?.friendly_name || s.name;
+      }
+      return base.computeLabel(s);
+    };
+    this._form.computeHelper = (s) =>
+      isContact(s.name) ? t(this._hass).editor.contact_names_helper : base.computeHelper(s);
+  }
+
+  _valueChanged(ev) {
+    ev.stopPropagation();
+    const value = { ...ev.detail.value };
+    const ids = this._contactIds(value);
+    // Nur Namen für noch eingetragene Kontakte behalten, leere entfernen
+    const names = {};
+    for (const [id, name] of Object.entries(value.contact_names || {})) {
+      if (ids.includes(id) && name && String(name).trim()) names[id] = String(name).trim();
+    }
+    if (Object.keys(names).length) value.contact_names = names;
+    else delete value.contact_names;
+    for (const key of ["door_sensors", "window_sensors"]) {
+      if (Array.isArray(value[key]) && !value[key].length) delete value[key];
+    }
+    this._config = value;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true })
+    );
+    this._render();
+  }
+}
+
+if (!customElements.get("ezaiot-thermostat-card-editor")) {
+  customElements.define("ezaiot-thermostat-card-editor", EzaiotThermostatCardEditor);
+}
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "ezaiot-thermostat-card",
