@@ -9,14 +9,124 @@ const SLOT_META = [
   { key: "we_nacht", timePrefix: "8_1", tempPrefix: "8_2", defaultLabel: "WE: Nacht", icon: "mdi:bed-outline" },
 ];
 
-// Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
-// falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
-const SCHEDULE_MODE_LABELS = {
-  "5_2": "Woche+Wochenende",
-  "6_1": "Mo.-Sa.+So.",
-  "7": "täglich",
+// ---------------------------------------------------------------- Übersetzungen
+// Sprache kommt aus Home Assistant (Benutzerprofil); alles außer Deutsch -> Englisch.
+const I18N = {
+  de: {
+    slots: {
+      morgens: "Morgens", vormittags: "Vormittags", mittags: "Mittags", nachmittags: "Nachmittags",
+      abends: "Abends", nachts: "Nachts", we_tag: "WE: Tag", we_nacht: "WE: Nacht",
+    },
+    modes: { "5_2": "Woche+Wochenende", "6_1": "Mo.-Sa.+So.", "7": "täglich" },
+    title_suffix: "Zeitplan",
+    schedule_used: "verwendeter Zeitplan:",
+    display_dimming: "Display-<br/>dimmung",
+    auto_dim: "Auto-Dimmung",
+    brightness: "Helligkeit",
+    save: "Speichern",
+    btn_frost: "Frostschutz",
+    btn_lock: "Kindersicherung",
+    btn_auto: "Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)",
+    btn_heat: "Handbetrieb (manuelle Temperatur)",
+    btn_off: "Ausschalten",
+    err_entity: "Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.",
+    warn_no_lock: "EZAIoT Card: keine Kindersicherung gefunden (Option 'lock_entity' setzen).",
+    card_description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
+    editor: {
+      labels: {
+        entity: "Thermostat",
+        name: "Name (optional)",
+        floor_sensor: "Bodentemperatur-Sensor",
+        window_sensors: "Fensterkontakte",
+        door_sensors: "Türkontakte",
+        schedule_select: "Zeitplan-Modus (Auswahl)",
+        frost_switch: "Frostschutz-Schalter",
+        lock_entity: "Kindersicherung",
+        schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
+      },
+      helpers: {
+        entity: "Die climate-Entität deines EZAIoT-Thermostats.",
+        name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
+        window_sensors:
+          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
+        door_sensors: "Nur Anzeige, wie die Fensterkontakte, aber mit Tür-Symbol.",
+        schedule_select: "Leer lassen für automatische Erkennung.",
+        floor_sensor: "Leer lassen für automatische Erkennung.",
+        frost_switch: "Leer lassen für automatische Erkennung.",
+        lock_entity: "Leer lassen für automatische Erkennung.",
+        schedule_collapsed:
+          "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
+      },
+      more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
+    },
+  },
+  en: {
+    slots: {
+      morgens: "Morning", vormittags: "Late morning", mittags: "Midday", nachmittags: "Afternoon",
+      abends: "Evening", nachts: "Night", we_tag: "Weekend: Day", we_nacht: "Weekend: Night",
+    },
+    modes: { "5_2": "Weekdays + weekend", "6_1": "Mon–Sat + Sun", "7": "Daily" },
+    title_suffix: "Schedule",
+    schedule_used: "Schedule mode:",
+    display_dimming: "Display<br/>dimming",
+    auto_dim: "Auto dimming",
+    brightness: "Brightness",
+    save: "Save",
+    btn_frost: "Frost protection",
+    btn_lock: "Child lock",
+    btn_auto: "Schedule mode (long press: collapse/expand schedule)",
+    btn_heat: "Manual mode (fixed temperature)",
+    btn_off: "Turn off",
+    err_entity: "Please set 'entity' (e.g. climate.living_room_heating).",
+    warn_no_lock: "EZAIoT Card: no child lock found (set the 'lock_entity' option).",
+    card_description: "Full control for EZAIoT R9Lite/V8W (thermostat, weekly schedule & display dimming)",
+    editor: {
+      labels: {
+        entity: "Thermostat",
+        name: "Name (optional)",
+        floor_sensor: "Floor temperature sensor",
+        window_sensors: "Window contacts",
+        door_sensors: "Door contacts",
+        schedule_select: "Schedule mode (select)",
+        frost_switch: "Frost protection switch",
+        lock_entity: "Child lock",
+        schedule_collapsed: "Always collapse schedule when opening",
+      },
+      helpers: {
+        entity: "The climate entity of your EZAIoT thermostat.",
+        name: "Leave empty to use the thermostat's name.",
+        window_sensors:
+          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Bridge → Configure.",
+        door_sensors: "Display only, like the window contacts but with a door icon.",
+        schedule_select: "Leave empty for automatic detection.",
+        floor_sensor: "Leave empty for automatic detection.",
+        frost_switch: "Leave empty for automatic detection.",
+        lock_entity: "Leave empty for automatic detection.",
+        schedule_collapsed:
+          "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
+      },
+      more_entities: "More entities (detected automatically otherwise)",
+    },
+  },
 };
 
+let currentLang = null;
+
+const detectLang = (hass) => {
+  const raw =
+    hass?.locale?.language ||
+    hass?.language ||
+    currentLang ||
+    (typeof document !== "undefined" && document.documentElement?.lang) ||
+    (typeof navigator !== "undefined" && navigator.language) ||
+    "en";
+  return String(raw).toLowerCase().startsWith("de") ? "de" : "en";
+};
+
+const t = (hass) => I18N[detectLang(hass)];
+
+// Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
+// falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
 const scheduleModeLabel = (hass, stateObj, opt) => {
   if (hass && stateObj && typeof hass.formatEntityState === "function") {
     try {
@@ -26,7 +136,7 @@ const scheduleModeLabel = (hass, stateObj, opt) => {
       // ignorieren, Fallback unten
     }
   }
-  return SCHEDULE_MODE_LABELS[String(opt)] || opt;
+  return t(hass).modes[String(opt)] || opt;
 };
 
 class EzaiotThermostatCard extends HTMLElement {
@@ -39,7 +149,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || !config.entity) {
-      throw new Error("Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.");
+      throw new Error(t(null).err_entity);
     }
     // Erst die Rohwerte übernehmen, dann normalisieren: der grafische Editor
     // kann geleerte Felder als undefined/null liefern.
@@ -69,30 +179,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
   // Grafischer Editor im Dashboard (HA 2024.12+): Entitäten per Auswahlfeld statt YAML.
   static getConfigForm() {
-    const labels = {
-      entity: "Thermostat",
-      name: "Name (optional)",
-      floor_sensor: "Bodentemperatur-Sensor",
-      window_sensors: "Fensterkontakte",
-      door_sensors: "Türkontakte",
-      schedule_select: "Zeitplan-Modus (Auswahl)",
-      frost_switch: "Frostschutz-Schalter",
-      lock_entity: "Kindersicherung",
-      schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
-    };
-    const helpers = {
-      entity: "Die climate-Entität deines EZAIoT-Thermostats.",
-      name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
-      window_sensors:
-        "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
-      door_sensors: "Nur Anzeige, wie die Fensterkontakte, aber mit Tür-Symbol.",
-      schedule_select: "Leer lassen für automatische Erkennung.",
-      floor_sensor: "Leer lassen für automatische Erkennung.",
-      frost_switch: "Leer lassen für automatische Erkennung.",
-      lock_entity: "Leer lassen für automatische Erkennung.",
-      schedule_collapsed:
-        "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
-    };
+    const tr = () => t(null).editor;
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
@@ -109,7 +196,7 @@ class EzaiotThermostatCard extends HTMLElement {
           type: "expandable",
           name: "",
           flatten: true,
-          title: "Weitere Entitäten (werden sonst automatisch erkannt)",
+          title: t(null).editor.more_entities,
           icon: "mdi:tune-variant",
           schema: [
             {
@@ -123,8 +210,8 @@ class EzaiotThermostatCard extends HTMLElement {
         },
         { name: "schedule_collapsed", selector: { boolean: {} } },
       ],
-      computeLabel: (schema) => labels[schema.name],
-      computeHelper: (schema) => helpers[schema.name],
+      computeLabel: (schema) => tr().labels[schema.name],
+      computeHelper: (schema) => tr().helpers[schema.name],
     };
   }
 
@@ -190,8 +277,30 @@ class EzaiotThermostatCard extends HTMLElement {
 
     const prefixes = Array.from(new Set([baseName, cleanBase].filter(Boolean)));
 
+    // Sprachunabhängige Erkennung über die Entitäts-Registry (platform + translation_key).
+    // Die Bridge verknüpft ihr Gerät über das Attribut "climate_entity" am
+    // Speichern-Button mit dem Thermostat; die Namen/IDs können je nach Sprache abweichen.
+    const bridgeLinkId = allIds.find(
+      (id) =>
+        id.startsWith("button.") &&
+        entityReg[id]?.platform === "ezaiot_bridge" &&
+        hass.states[id]?.attributes?.climate_entity === climateId
+    );
+    const bridgeDeviceId = bridgeLinkId ? entityReg[bridgeLinkId]?.device_id : null;
+    const bridgeIds = bridgeDeviceId
+      ? allIds.filter((id) => entityReg[id]?.device_id === bridgeDeviceId)
+      : [];
+    const byBridgeKey = (key) =>
+      bridgeIds.find((id) => entityReg[id]?.translation_key === key) || null;
+    // tuya_local-Entitäten am selben Gerät wie das Thermostat
+    const byDeviceKey = (domain, keys) =>
+      sameDeviceIds.find(
+        (id) => id.startsWith(`${domain}.`) && keys.includes(entityReg[id]?.translation_key)
+      ) || null;
+
     const floorSensor =
       this.config.floor_sensor ||
+      byDeviceKey("sensor", ["floor_temperature"]) ||
       findEntity("sensor", prefixes, [
         "bodentemperatur",
         "floor_temperature",
@@ -205,6 +314,7 @@ class EzaiotThermostatCard extends HTMLElement {
     
     const scheduleSelect =
       this.config.schedule_select ||
+      byDeviceKey("select", ["schedule"]) ||
       selectCandidates.find((id) => {
         const opts = hass.states[id]?.attributes?.options || [];
         return (
@@ -224,6 +334,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
     const frostSwitchId =
       this.config.frost_switch ||
+      byDeviceKey("switch", ["anti_frost", "frost_protection"]) ||
       findEntity("switch", prefixes, [
         "frostschutz",
         "frost_protection",
@@ -236,13 +347,14 @@ class EzaiotThermostatCard extends HTMLElement {
     const lockSwitchId =
       (this.config.lock_entity || "").toLowerCase() ||
       (this.config.lock_switch || "").toLowerCase() ||
+      byDeviceKey("lock", ["child_lock"]) ||
       sameDeviceIds.find((id) => id.startsWith("lock.")) ||
       findEntity("lock", prefixes, lockPatterns) ||
       findEntity("switch", prefixes, [...lockPatterns, "lock"]);
 
     const slots = SLOT_META.map((meta, idx) => {
       const n = idx + 1;
-      const timeId = findEntity("time", prefixes, [
+      const timeId = byBridgeKey(`${meta.key}_time`) || findEntity("time", prefixes, [
         `zeitplan_${meta.timePrefix}_${meta.key}_zeit`,
         `zeitplan_${meta.timePrefix}_${meta.key}_time`,
         `${meta.key}_zeit`,
@@ -251,7 +363,7 @@ class EzaiotThermostatCard extends HTMLElement {
         `slot_${n}_time`,
       ]);
 
-      const tempId = findEntity("number", prefixes, [
+      const tempId = byBridgeKey(`${meta.key}_temperature`) || findEntity("number", prefixes, [
         `zeitplan_${meta.tempPrefix}_${meta.key}_temperatur`,
         `zeitplan_${meta.tempPrefix}_${meta.key}_temp`,
         `zeitplan_${meta.tempPrefix}_${meta.key}_temperature`,
@@ -264,45 +376,45 @@ class EzaiotThermostatCard extends HTMLElement {
 
       return {
         ...meta,
-        label: meta.defaultLabel,
+        label: t(hass).slots[meta.key] || meta.defaultLabel,
         timeId,
         tempId,
       };
     });
 
-    const dimStartId = findEntity("time", prefixes, [
+    const dimStartId = byBridgeKey("dim_start") || findEntity("time", prefixes, [
       "displaydimmung_start",
       "dimmung_start",
       "dim_start",
       "display_dimmung_start",
     ]);
 
-    const dimEndId = findEntity("time", prefixes, [
+    const dimEndId = byBridgeKey("dim_end") || findEntity("time", prefixes, [
       "displaydimmung_ende",
       "dimmung_ende",
       "dim_end",
       "display_dimmung_ende",
     ]);
 
-    const autoDimId = findEntity("switch", prefixes, [
+    const autoDimId = byBridgeKey("auto_dim") || findEntity("switch", prefixes, [
       "auto_dimmung",
       "auto_dim",
       "automatische_dimmung",
     ]);
 
-    const brightnessId = findEntity("number", prefixes, [
+    const brightnessId = byBridgeKey("brightness") || findEntity("number", prefixes, [
       "display_helligkeit",
       "helligkeit",
       "brightness",
     ]);
 
-    const sendScheduleBtn = findEntity("button", prefixes, [
+    const sendScheduleBtn = byBridgeKey("save_schedule") || findEntity("button", prefixes, [
       "zeitplan_speichern",
       "zeitplan_senden",
       "send_schedule",
     ]);
 
-    const sendDisplayBtn = findEntity("button", prefixes, [
+    const sendDisplayBtn = byBridgeKey("save_display") || findEntity("button", prefixes, [
       "display_speichern",
       "dimmung_speichern",
       "9_speichern",
@@ -334,7 +446,8 @@ class EzaiotThermostatCard extends HTMLElement {
       this.config.name ||
       resolved.climateObj?.attributes?.friendly_name ||
       resolved.baseName
-    ).replace(/\s*Heizung$/i, "");
+    ).replace(/\s*(Heizung|Heating|Thermostat)$/i, "");
+    const tr = t(hass);
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -683,19 +796,19 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="chip-row" id="chip-row"></div>
 
         <div class="mode-row">
-          <button class="mode-btn" data-mode="frost" title="Frostschutz">
+          <button class="mode-btn" data-mode="frost" title="${tr.btn_frost}">
             <ha-icon icon="mdi:snowflake"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="lock" title="Kindersicherung">
+          <button class="mode-btn" data-mode="lock" title="${tr.btn_lock}">
             <ha-icon icon="mdi:hand-back-right"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="auto" title="Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)">
+          <button class="mode-btn" data-mode="auto" title="${tr.btn_auto}">
             <ha-icon icon="mdi:thermostat-auto"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="heat" title="Handbetrieb (manuelle Temperatur)">
+          <button class="mode-btn" data-mode="heat" title="${tr.btn_heat}">
             <ha-icon icon="mdi:fire"></ha-icon>
           </button>
-          <button class="mode-btn" data-mode="off" title="Ausschalten">
+          <button class="mode-btn" data-mode="off" title="${tr.btn_off}">
             <ha-icon icon="mdi:power"></ha-icon>
           </button>
         </div>
@@ -706,11 +819,11 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="section-header">
           <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
-          <span>${titleBase} Zeitplan</span>
+          <span>${titleBase} ${tr.title_suffix}</span>
         </div>
 
         <div class="select-row" id="schedule-select-row">
-          <span>verwendeter Zeitplan:</span>
+          <span>${tr.schedule_used}</span>
           <select id="schedule-select"></select>
         </div>
 
@@ -744,7 +857,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="dim-grid">
           <div class="dim-left">
             <ha-icon icon="mdi:brightness-6"></ha-icon>
-            <span>Display-<br/>dimmung</span>
+            <span>${tr.display_dimming}</span>
           </div>
           <div class="dim-right">
             <div class="dim-times">
@@ -763,13 +876,13 @@ class EzaiotThermostatCard extends HTMLElement {
 
             <div class="dim-controls">
               <div class="switch-wrap">
-                <div class="dim-sub-label">Auto-Dimmung</div>
+                <div class="dim-sub-label">${tr.auto_dim}</div>
                 <div class="toggle-btn" id="auto-dim-toggle" data-entity="${resolved.autoDimId || ""}">
                   <div class="toggle-knob"></div>
                 </div>
               </div>
               <div>
-                <div class="dim-sub-label">Helligkeit</div>
+                <div class="dim-sub-label">${tr.brightness}</div>
                 <div class="stepper" id="brightness-stepper" data-temp-entity="${resolved.brightnessId || ""}">
                   <button type="button" class="dec">−</button>
                   <span class="val">-- %</span>
@@ -785,7 +898,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="footer-row">
           <button type="button" class="save-btn" id="save-all-btn">
             <ha-icon icon="mdi:content-save-outline"></ha-icon>
-            <span>Speichern</span>
+            <span>${tr.save}</span>
           </button>
         </div>
         </div>
@@ -960,7 +1073,7 @@ class EzaiotThermostatCard extends HTMLElement {
         if (mode === "lock") {
           const lockId = resolved.lockSwitchId;
           if (!lockId) {
-            console.warn("EZAIoT Card: keine Kindersicherung gefunden (Option 'lock_entity' setzen).");
+            console.warn(t(this._hass).warn_no_lock);
             return;
           }
           if (lockId.startsWith("lock.")) {
@@ -1087,6 +1200,7 @@ class EzaiotThermostatCard extends HTMLElement {
   set hass(hass) {
     if (!hass || !hass.states) return;
     this._hass = hass;
+    currentLang = hass.locale?.language || hass.language || currentLang;
 
     try {
       const resolved = this._resolveEntities(hass);
@@ -1120,7 +1234,7 @@ class EzaiotThermostatCard extends HTMLElement {
         if (!cs) continue;
         const isOpen = cs.state === "on" || cs.state === "open";
         const label = (cs.attributes.friendly_name || id)
-          .replace(kind === "door" ? /^T(ü|ue)r\s*/i : /^Fenster\s*/i, "")
+          .replace(kind === "door" ? /^(T(ü|ue)r|Door)\s*/i : /^(Fenster|Window)\s*/i, "")
           .trim();
         const icon =
           kind === "door"
@@ -1208,7 +1322,10 @@ class EzaiotThermostatCard extends HTMLElement {
         const nState = s.tempId ? hass.states[s.tempId]?.state : null;
         const valEl = row.querySelector(".val");
         if (nState && !isNaN(parseFloat(nState))) {
-          valEl.textContent = `${parseFloat(nState).toFixed(1).replace(".", ",")} °C`;
+          valEl.textContent = `${parseFloat(nState).toLocaleString(detectLang(hass), {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })} °C`;
         }
       });
 
@@ -1259,6 +1376,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "ezaiot-thermostat-card",
   name: "EZAIoT Thermostat Card",
-  description: "Komplette Steuerung für EZAIoT R9Lite/V8W (Thermostat, Wochenzeitplan & Displaydimmung)",
+  description: t(null).card_description,
   preview: true,
 });
