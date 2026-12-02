@@ -74,7 +74,7 @@ const I18N = {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
         name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
         window_sensors:
-          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Bridge → Konfigurieren ein.",
+          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren ein.",
         door_sensors: "Nur Anzeige als Chips mit Tür-Symbol, vor den Fenstern.",
         schedule_select: "Leer lassen für automatische Erkennung.",
         floor_sensor: "Leer lassen für automatische Erkennung.",
@@ -154,7 +154,7 @@ const I18N = {
         entity: "The climate entity of your EZAIoT thermostat.",
         name: "Leave empty to use the thermostat's name.",
         window_sensors:
-          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Bridge → Configure.",
+          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure.",
         door_sensors: "Display only, shown as chips with a door icon before the windows.",
         schedule_select: "Leave empty for automatic detection.",
         floor_sensor: "Leave empty for automatic detection.",

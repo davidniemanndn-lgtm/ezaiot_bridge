@@ -48,7 +48,7 @@ class EzaiotSlotTime(TimeEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
-            manufacturer="EZAIoT Bridge",
+            manufacturer="EZAIoT Thermostat (Tuya Local)",
             model="R9Lite / V8W Zeitplan",
         )
 
@@ -81,7 +81,7 @@ class EzaiotDimTime(TimeEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
-            manufacturer="EZAIoT Bridge",
+            manufacturer="EZAIoT Thermostat (Tuya Local)",
             model="R9Lite / V8W Zeitplan",
         )
 

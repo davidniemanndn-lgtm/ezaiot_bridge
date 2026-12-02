@@ -1,4 +1,4 @@
-"""Konstanten für EZAIoT Thermostat Bridge."""
+"""Konstanten für EZAIoT Thermostat (Tuya Local)."""
 
 DOMAIN = "ezaiot_bridge"
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/custom_components/ezaiot_bridge/brand/icon@2x.png" alt="EZAIoT Bridge logo" width="128">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/custom_components/ezaiot_bridge/brand/icon@2x.png" alt="EZAIoT Thermostat (Tuya Local) logo" width="128">
 </p>
 
-# EZAIoT Bridge for Home Assistant
+# EZAIoT Thermostat (Tuya Local)
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/davidniemanndn-lgtm/ezaiot_bridge)](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/releases)
@@ -71,7 +71,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 1. Open **HACS** in Home Assistant.
 2. Click the three dots (`⋮`) in the top right corner and select **Custom repositories**.
 3. Add `https://github.com/davidniemanndn-lgtm/ezaiot_bridge` with the type **Integration**.
-4. Search for **EZAIoT Bridge**, install it and **restart Home Assistant**.
+4. Search for **EZAIoT Thermostat (Tuya Local)**, install it and **restart Home Assistant**.
 
 ### Option 2: Manual
 
@@ -86,13 +86,13 @@ The dashboard card is included in the integration and is loaded automatically. Y
 
 ### 1. Add the integration
 
-**Settings → Devices & services → Add integration → EZAIoT Thermostat Bridge**
+**Settings → Devices & services → Add integration → EZAIoT Thermostat (Tuya Local)**
 
 Select the `climate` entity of your thermostat. The schedule (`DP 30`) and display (`DP 106`) entities of the same device are detected automatically. Repeat this for every thermostat.
 
 ### 2. Window & door shut-off (optional)
 
-**Settings → Devices & services → EZAIoT Thermostat Bridge → Configure** (per thermostat)
+**Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure** (per thermostat)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/integration-options.png" alt="Window and door contact options" width="560">
@@ -276,7 +276,7 @@ The card finds the bridge entities through the entity registry, so it works with
 ## Troubleshooting
 
 - **The card doesn't show up or still looks old after an update:** reload the page with a cleared cache. In the companion app: *Settings → Companion app → Troubleshooting → Reset frontend cache*.
-- **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat Bridge* and that the Tuya Local `schedule_base64` entity has a value.
+- **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat (Tuya Local)* and that the Tuya Local `schedule_base64` entity has a value.
 - **Floor temperature is shown as a chip although "In the dial" is selected:** the card couldn't find the dial's info area, for example after a Home Assistant frontend change. It falls back to the chip automatically. Please open an issue.
 - **A contact doesn't turn the heating off:** contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
 
