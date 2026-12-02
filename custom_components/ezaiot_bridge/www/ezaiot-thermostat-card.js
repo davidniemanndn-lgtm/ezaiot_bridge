@@ -1531,6 +1531,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     const windows = normalizeContacts(cfg.window_sensors);
     return {
       ...cfg,
+      floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
