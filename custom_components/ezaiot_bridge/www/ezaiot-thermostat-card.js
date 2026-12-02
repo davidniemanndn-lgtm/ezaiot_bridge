@@ -1271,9 +1271,11 @@ class EzaiotThermostatCard extends HTMLElement {
         const st = this._hass.states[entityId];
         const cur = parseFloat(st.state);
         if (isNaN(cur)) return;
-        const step = st.attributes.step || 0.5;
-        const min = st.attributes.min ?? 5;
-        const max = st.attributes.max ?? 30;
+        // Helligkeit: 1–100 % in 1er-Schritten, Temperaturen: 5–30 °C in 0,5er-Schritten
+        const isBrightness = stepper.id === "brightness-stepper";
+        const step = st.attributes.step || (isBrightness ? 1 : 0.5);
+        const min = st.attributes.min ?? (isBrightness ? 1 : 5);
+        const max = st.attributes.max ?? (isBrightness ? 100 : 30);
         const next = Math.min(max, Math.max(min, +(cur + delta * step).toFixed(1)));
         this._hass.callService("number", "set_value", {
           entity_id: entityId,

@@ -37,7 +37,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 
 - **Weekly schedule (`DP 30`):** 6 weekday slots (*Morning, Late morning, Midday, Afternoon, Evening, Night*) and 2 weekend slots, each with time and target temperature (5–30 °C). Changes made in the SmartLife app or on the thermostat are synced back automatically.
 - **Schedule mode:** *Weekdays + weekend* (5+2), *Mon–Sat + Sun* (6+1) or *Daily*. In *Daily* mode, the card hides the weekend slots.
-- **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness.
+- **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness (1–100 %).
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
@@ -185,7 +185,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 
 - **8 schedule slots:** time (`time`) and target temperature (`number`) each
 - **Save schedule** button: sends `DP 30` to the thermostat
-- **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`) and a **Save display** button that sends `DP 106`
+- **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
 - **Window/door shut-off** switch, if contacts are configured
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.
