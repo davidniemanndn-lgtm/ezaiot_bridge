@@ -109,3 +109,57 @@ stop_boost:
     entity:
       integration: ezaiot_bridge
       domain: select
+
+set_schedule_mode:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    mode:
+      required: true
+      selector:
+        select:
+          options:
+            - "5_2"
+            - "6_1"
+            - "7"
+            - custom
+
+set_custom_mode:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    weekend_days:
+      required: true
+      example: "[4, 5, 6]"
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Mo
+              value: "0"
+            - label: Di
+              value: "1"
+            - label: Mi
+              value: "2"
+            - label: Do
+              value: "3"
+            - label: Fr
+              value: "4"
+            - label: Sa
+              value: "5"
+            - label: So
+              value: "6"
+    start:
+      required: false
+      default: "00:00:00"
+      selector:
+        time:
+    end:
+      required: false
+      default: "00:00:00"
+      selector:
+        time:
