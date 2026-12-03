@@ -53,6 +53,10 @@ class EzaiotBridgeCoordinator:
         self.profiles = ProfileManager(hass, entry, self)
         self._listeners: list[Callable[[], None]] = []
         self._schedule_listeners: list[Callable[[str], None]] = []
+        # Benutzerdefinierter Modus: wandelt den echten Zeitplan in den Tagesplan fürs
+        # Gerät um. Solange gesetzt, gehört der echte Zeitplan der Bridge und
+        # Zeitfenster-Rückmeldungen vom Gerät werden nicht übernommen.
+        self.dp30_transform: Callable[[list], list] | None = None
 
     def add_schedule_listener(self, cb: Callable[[str], None]) -> Callable[[], None]:
         """Wird bei jeder Änderung der 8 Zeitfenster aufgerufen ('user' oder 'device')."""
@@ -79,8 +83,11 @@ class EzaiotBridgeCoordinator:
         if dp30_state:
             decoded_30 = decode_dp30(dp30_state.state)
             if decoded_30:
-                self.state.slots, self.state.dp30_prefix = decoded_30
-                self.schedule_changed("device")
+                if self.dp30_transform is None:
+                    self.state.slots, self.state.dp30_prefix = decoded_30
+                    self.schedule_changed("device")
+                else:
+                    self.state.dp30_prefix = decoded_30[1]
 
         if self.dp106_entity:
             dp106_state = self.hass.states.get(self.dp106_entity)
@@ -97,7 +104,8 @@ class EzaiotBridgeCoordinator:
 
     async def async_push_dp30(self) -> None:
         """Kodiert nur den Wochenplan (DP 30) und sendet ihn an tuya_local."""
-        b64_dp30 = encode_dp30(self.state.slots, self.state.dp30_prefix)
+        slots = self.dp30_transform(self.state.slots) if self.dp30_transform else self.state.slots
+        b64_dp30 = encode_dp30(slots, self.state.dp30_prefix)
         await self.hass.services.async_call(
             "text",
             "set_value",

@@ -217,6 +217,34 @@
       "name": "Stop boost",
       "description": "Ends the boost immediately.",
       "fields": {}
+    },
+    "set_schedule_mode": {
+      "name": "Set schedule mode",
+      "description": "Sets the schedule mode of the selected profile: 5_2 (Mon–Fri + Sat–Sun), 6_1 (Mon–Sat + Sun), 7 (daily) or custom (custom weekend days).",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "5_2, 6_1, 7 or custom."
+        }
+      }
+    },
+    "set_custom_mode": {
+      "name": "Configure custom mode",
+      "description": "Defines on which days the weekend slots apply and when to switch.",
+      "fields": {
+        "weekend_days": {
+          "name": "Weekend days",
+          "description": "0 = Monday … 6 = Sunday, e.g. 4, 5, 6 for Fri–Sun."
+        },
+        "start": {
+          "name": "Starts the day before at",
+          "description": "Time on the day before the first weekend day (00:00 = at midnight on the first day)."
+        },
+        "end": {
+          "name": "Ends on the last day at",
+          "description": "Time on the last weekend day (00:00 = at midnight after the last day)."
+        }
+      }
     }
   }
 }

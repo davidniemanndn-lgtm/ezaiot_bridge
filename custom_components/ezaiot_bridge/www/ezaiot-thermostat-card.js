@@ -17,7 +17,16 @@ const I18N = {
       morgens: "Morgens", vormittags: "Vormittags", mittags: "Mittags", nachmittags: "Nachmittags",
       abends: "Abends", nachts: "Nachts", we_tag: "WE: Tag", we_nacht: "WE: Nacht",
     },
-    modes: { "5_2": "Woche+Wochenende", "6_1": "Mo.-Sa.+So.", "7": "täglich" },
+    modes: { "5_2": "Woche+Wochenende", "6_1": "Mo.-Sa.+So.", "7": "täglich", custom: "Benutzerdefiniert" },
+    cm: {
+      weekend: "Wochenende an",
+      days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+      start: "Beginnt am Vortag um",
+      end: "Endet am letzten Tag um",
+      now_week: "Jetzt: Wochentag-Plan · Wechsel {when}",
+      now_weekend: "Jetzt: Wochenend-Plan · Wechsel {when}",
+      hint: "An den markierten Tagen gelten die Zeiten „WE: Tag“ und „WE: Nacht“. 00:00 = genau um Mitternacht.",
+    },
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
     display_dimming: "Display-<br/>dimmung",
@@ -97,7 +106,16 @@ const I18N = {
       morgens: "Morning", vormittags: "Late morning", mittags: "Midday", nachmittags: "Afternoon",
       abends: "Evening", nachts: "Night", we_tag: "Weekend: Day", we_nacht: "Weekend: Night",
     },
-    modes: { "5_2": "Weekdays + weekend", "6_1": "Mon–Sat + Sun", "7": "Daily" },
+    modes: { "5_2": "Weekdays + weekend", "6_1": "Mon–Sat + Sun", "7": "Daily", custom: "Custom" },
+    cm: {
+      weekend: "Weekend on",
+      days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+      start: "Starts the day before at",
+      end: "Ends on the last day at",
+      now_week: "Now: weekday plan · switch {when}",
+      now_weekend: "Now: weekend plan · switch {when}",
+      hint: "On the marked days the \u201cWeekend: Day\u201d and \u201cWeekend: Night\u201d slots apply. 00:00 = exactly at midnight.",
+    },
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
     display_dimming: "Display<br/>dimming",
@@ -998,6 +1016,65 @@ class EzaiotThermostatCard extends HTMLElement {
           font-size: 16px;
           font-weight: 500;
         }
+        .custom-box {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin: -6px 0 16px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.05);
+          font-size: 13px;
+        }
+        .custom-box[hidden] {
+          display: none;
+        }
+        .custom-box .cm-days {
+          display: flex;
+          gap: 4px;
+        }
+        .custom-box .cm-day {
+          flex: 1 1 0;
+          height: 32px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--primary-text-color);
+          font: inherit;
+          cursor: pointer;
+          padding: 0;
+        }
+        .custom-box .cm-day.on {
+          background: #ef6c00;
+          border-color: #ef6c00;
+          color: #fff;
+        }
+        .custom-box .cm-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .custom-box .cm-label {
+          color: var(--secondary-text-color);
+        }
+        .custom-box input[type="time"] {
+          height: 32px;
+          padding: 0 8px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--primary-text-color);
+          font: inherit;
+          color-scheme: dark light;
+        }
+        .custom-box .cm-status {
+          font-weight: 500;
+        }
+        .custom-box .cm-hint {
+          color: var(--secondary-text-color);
+          font-size: 12px;
+        }
         .select-row select {
           flex: 1;
           max-width: 210px;
@@ -1235,6 +1312,7 @@ class EzaiotThermostatCard extends HTMLElement {
           <span>${tr.schedule_used}</span>
           <select id="schedule-select"></select>
         </div>
+        <div class="custom-box" id="custom-box" hidden></div>
 
         <div id="slots-container">
           ${resolved.slots
@@ -1506,6 +1584,50 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   // ---------------------------------------------------------------- Profile, Urlaub, Boost
+  _renderCustomBox(hass, bridge) {
+    const box = this.shadowRoot.querySelector("#custom-box");
+    if (!box) return;
+    const c = bridge?.custom;
+    if (!c || !c.active) {
+      box.hidden = true;
+      this._customSig = null;
+      return;
+    }
+    const tr = t(hass).cm;
+    const sig = JSON.stringify([c, detectLang(hass)]);
+    box.hidden = false;
+    if (sig === this._customSig || box.contains(this.shadowRoot.activeElement)) return;
+    this._customSig = sig;
+    const days = new Set(c.weekend_days || []);
+    const when = c.next_switch ? this._formatDate(c.next_switch, true) : "–";
+    box.innerHTML = `
+      <div class="cm-status">${escapeHtml(fmt(c.current === "weekend" ? tr.now_weekend : tr.now_week, { when }))}</div>
+      <div class="cm-label">${escapeHtml(tr.weekend)}</div>
+      <div class="cm-days">${tr.days
+        .map((d, i) => `<button type="button" class="cm-day ${days.has(i) ? "on" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
+        .join("")}</div>
+      <div class="cm-row"><span class="cm-label">${escapeHtml(tr.start)}</span><input type="time" data-f="start" value="${escapeHtml(c.start || "00:00")}"></div>
+      <div class="cm-row"><span class="cm-label">${escapeHtml(tr.end)}</span><input type="time" data-f="end" value="${escapeHtml(c.end || "00:00")}"></div>
+      <div class="cm-hint">${escapeHtml(tr.hint)}</div>`;
+    const send = (weekend_days) => {
+      const start = box.querySelector('input[data-f="start"]').value || "00:00";
+      const end = box.querySelector('input[data-f="end"]').value || "00:00";
+      this._hass.callService("ezaiot_bridge", "set_custom_mode", { entity_id: bridge.id, weekend_days, start, end });
+    };
+    box.querySelectorAll(".cm-day").forEach((b) =>
+      b.addEventListener("click", () => {
+        b.classList.toggle("on");
+        send([...box.querySelectorAll(".cm-day.on")].map((x) => Number(x.dataset.day)));
+      })
+    );
+    box.querySelectorAll('input[type="time"]').forEach((inp) =>
+      inp.addEventListener("change", () => {
+        send([...box.querySelectorAll(".cm-day.on")].map((x) => Number(x.dataset.day)));
+        inp.blur();
+      })
+    );
+  }
+
   _profileState(hass, resolved) {
     const id = resolved.profileSelect;
     const st = id ? hass.states[id] : null;
@@ -1516,6 +1638,8 @@ class EzaiotThermostatCard extends HTMLElement {
       profiles: Array.isArray(a.profiles) ? a.profiles : [],
       selected: a.selected_profile || null,
       running: a.running_period || null,
+      scheduleMode: a.schedule_mode || null,
+      custom: a.custom || null,
       boost: a.boost || null,
       boostDuration: a.boost_duration,
       boostTemp: a.boost_temperature,
@@ -1864,7 +1988,11 @@ class EzaiotThermostatCard extends HTMLElement {
 
     const sel = this.shadowRoot.querySelector("#schedule-select");
     sel.addEventListener("change", () => {
-      if (resolved.scheduleSelect) {
+      const bridge = this._bridgeState;
+      if (bridge) {
+        // über die Bridge: speichert den Modus im ausgewählten Profil (auch "Benutzerdefiniert")
+        this._hass.callService("ezaiot_bridge", "set_schedule_mode", { entity_id: bridge.id, mode: sel.value });
+      } else if (resolved.scheduleSelect) {
         this._hass.callService("select", "select_option", {
           entity_id: resolved.scheduleSelect,
           option: sel.value,
@@ -2049,17 +2177,23 @@ class EzaiotThermostatCard extends HTMLElement {
       if (resolved.scheduleSelect && hass.states[resolved.scheduleSelect]) {
         selRow.style.display = "flex";
         const st = hass.states[resolved.scheduleSelect];
-        const opts = st.attributes.options || [];
+        const bridge = this._profileState(hass, resolved);
+        this._bridgeState = bridge;
+        const opts = [...(st.attributes.options || [])];
+        if (bridge && !opts.includes("custom")) opts.push("custom");
         if (sel.options.length !== opts.length) {
           sel.innerHTML = opts
-            .map((o) => `<option value="${o}">${scheduleModeLabel(hass, st, o)}</option>`)
+            .map((o) => `<option value="${o}">${o === "custom" ? t(hass).modes.custom : scheduleModeLabel(hass, st, o)}</option>`)
             .join("");
         }
-        sel.value = st.state;
-        this._updateWeekendVisibility(st.state);
+        const mode = bridge?.scheduleMode || st.state;
+        if (this.shadowRoot.activeElement !== sel) sel.value = mode;
+        this._updateWeekendVisibility(mode);
+        this._renderCustomBox(hass, bridge);
       } else {
         selRow.style.display = "none";
         this._updateWeekendVisibility(null);
+        this._renderCustomBox(hass, null);
       }
 
       resolved.slots.forEach((s, idx) => {

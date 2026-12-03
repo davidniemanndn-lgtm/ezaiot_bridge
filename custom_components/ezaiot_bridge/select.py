@@ -39,6 +39,18 @@ SERVICES: dict[str, tuple[dict, str]] = {
         "async_service_start_boost",
     ),
     "stop_boost": ({}, "async_service_stop_boost"),
+    "set_schedule_mode": (
+        {vol.Required("mode"): vol.In(["5_2", "6_1", "7", "custom"])},
+        "async_service_set_schedule_mode",
+    ),
+    "set_custom_mode": (
+        {
+            vol.Required("weekend_days"): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))]),
+            vol.Optional("start", default="00:00"): cv.time,
+            vol.Optional("end", default="00:00"): cv.time,
+        },
+        "async_service_set_custom_mode",
+    ),
 }
 
 
@@ -127,3 +139,9 @@ class EzaiotProfileSelect(SelectEntity):
 
     async def async_service_stop_boost(self) -> None:
         await self.manager.async_stop_boost()
+
+    async def async_service_set_schedule_mode(self, mode: str) -> None:
+        await self.manager.async_set_schedule_mode(mode)
+
+    async def async_service_set_custom_mode(self, weekend_days, start, end) -> None:
+        await self.manager.async_set_custom(weekend_days, start, end)

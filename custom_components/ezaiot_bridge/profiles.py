@@ -1,7 +1,7 @@
 """Zeitplan-Profile mit Zeiträumen und Boost für ein Thermostat."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 import logging
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -35,6 +35,9 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 MAX_PROFILES = 20
 SCHEDULE_MODES = ("5_2", "6_1", "7")
+CUSTOM = "custom"
+ALL_MODES = (*SCHEDULE_MODES, CUSTOM)
+DEFAULT_CUSTOM = {"weekend_days": [4, 5, 6], "start": "00:00", "end": "00:00"}
 INVALID = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
 # Nach dem Start: Wartezeit, bevor fällige Zeiträume/Boosts umgesetzt werden
 # (tuya_local braucht nach einem Neustart einen Moment, bis das Thermostat erreichbar ist).
@@ -91,6 +94,10 @@ class ProfileManager:
         # laufender Zeitraum: {"profile", "return", "prev_hvac"}
         self.running: dict[str, Any] | None = None
         self.boost: dict[str, Any] | None = None
+        # Benutzerdefinierter Modus (pro Thermostat): Wochenendtage 0=Mo..6=So,
+        # Beginn am Vortag des ersten Wochenendtags, Ende am letzten Wochenendtag
+        self.custom: dict[str, Any] = dict(DEFAULT_CUSTOM)
+        self._custom_timer: CALLBACK_TYPE | None = None
 
         self._period_timer: CALLBACK_TYPE | None = None
         self._boost_timer: CALLBACK_TYPE | None = None
@@ -118,6 +125,7 @@ class ProfileManager:
             self.selected = self.default_profile
         self.running = data.get("running")
         self.boost = data.get("boost")
+        self.custom = {**DEFAULT_CUSTOM, **(data.get("custom") or {})}
 
         self._unsubs.append(
             async_track_state_change_event(self.hass, [self.climate_entity], self._on_climate_change)
@@ -135,6 +143,11 @@ class ProfileManager:
                 self._schedule_boost_end(until)
         self._started = True
         self._ensure_default()
+        if self.custom_active:
+            # echten Zeitplan aus dem Profil übernehmen (das Gerät enthält den Tagesplan)
+            self.coordinator.state.slots = _list_to_slots(self.profiles[self.selected]["slots"])
+            self.coordinator.notify_listeners()
+        self._update_custom()
 
     async def _startup_check(self, _now: Any = None) -> None:
         if self.boost:
@@ -142,6 +155,8 @@ class ProfileManager:
             if until is None or until <= dt_util.utcnow():
                 await self._boost_end_cb()
         try:
+            if self.custom_active:
+                await self.coordinator.async_push_dp30()
             await self._async_evaluate_periods()
         except HomeAssistantError as err:
             _LOGGER.warning("Profil-Zeiträume für %s nicht umsetzbar (%s), neuer Versuch in 5 min", self.climate_entity, err)
@@ -149,10 +164,11 @@ class ProfileManager:
 
     @callback
     def async_stop(self) -> None:
-        for unsub in (self._period_timer, self._boost_timer):
+        for unsub in (self._period_timer, self._boost_timer, self._custom_timer):
             if unsub:
                 unsub()
-        self._period_timer = self._boost_timer = None
+        self._period_timer = self._boost_timer = self._custom_timer = None
+        self.coordinator.dp30_transform = None
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -165,6 +181,7 @@ class ProfileManager:
                 "selected": self.selected,
                 "running": self.running,
                 "boost": self.boost,
+                "custom": self.custom,
             },
             1,
         )
@@ -229,9 +246,12 @@ class ProfileManager:
     async def _async_write_schedule(self, profile: dict[str, Any]) -> None:
         self._ignore_device_until = dt_util.utcnow() + timedelta(seconds=IGNORE_DEVICE_AFTER_APPLY)
         self.coordinator.state.slots = _list_to_slots(profile["slots"])
+        self._update_custom()
         self.coordinator.notify_listeners()
         await self.coordinator.async_push_dp30()
         mode = profile.get("mode")
+        if mode == CUSTOM:
+            mode = "7"  # Gerät läuft im Modus "täglich", die Bridge schreibt den Tagesplan
         if mode in SCHEDULE_MODES:
             sel = self.schedule_select_entity()
             state = self.hass.states.get(sel) if sel else None
@@ -282,7 +302,7 @@ class ProfileManager:
     def _on_mode_change(self, event: Event) -> None:
         new_state = event.data.get("new_state")
         mode = new_state.state if new_state else None
-        if mode not in SCHEDULE_MODES:
+        if mode not in SCHEDULE_MODES or self.custom_active:
             return
         if self._ignore_device_until and dt_util.utcnow() < self._ignore_device_until:
             return
@@ -387,6 +407,127 @@ class ProfileManager:
             await self._async_end_running()
         self._save()
         self._reschedule_periods()
+        self._notify()
+
+    # ------------------------------------------------------------------ Zeitplan-Modus / benutzerdefiniert
+    @property
+    def custom_active(self) -> bool:
+        profile = self.profiles.get(self.selected or "")
+        return bool(profile and profile.get("mode") == CUSTOM)
+
+    @property
+    def schedule_mode(self) -> str | None:
+        return CUSTOM if self.custom_active else self._current_mode()
+
+    async def async_set_schedule_mode(self, mode: str) -> None:
+        """Zeitplan-Modus des ausgewählten Profils setzen (inkl. 'custom')."""
+        if mode not in ALL_MODES:
+            raise ServiceValidationError(f"Unbekannter Modus: {mode}")
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        profile["mode"] = mode
+        self._save()
+        # echten Zeitplan (aus dem Profil) passend zum Modus schreiben
+        await self._async_write_schedule(profile)
+        self._notify()
+
+    async def async_set_custom(self, weekend_days: list[int], start: Any, end: Any) -> None:
+        days = sorted({int(d) for d in weekend_days if 0 <= int(d) <= 6})
+        self.custom = {
+            "weekend_days": days,
+            "start": self._fmt_time(start),
+            "end": self._fmt_time(end),
+        }
+        self._save()
+        self._update_custom()
+        if self.custom_active:
+            await self.coordinator.async_push_dp30()
+        self._notify()
+
+    @staticmethod
+    def _fmt_time(value: Any) -> str:
+        if isinstance(value, time):
+            return f"{value.hour:02d}:{value.minute:02d}"
+        parsed = dt_util.parse_time(str(value))
+        if parsed is None:
+            raise ServiceValidationError(f"Ungültige Uhrzeit: {value}")
+        return f"{parsed.hour:02d}:{parsed.minute:02d}"
+
+    def _weekend_intervals(self, around: datetime) -> list[tuple[datetime, datetime]]:
+        """Wochenend-Zeiträume (lokal) im Bereich ±8 Tage um 'around'."""
+        days = set(self.custom.get("weekend_days") or [])
+        if not days:
+            return []
+        tz = dt_util.get_default_time_zone()
+        start_t = dt_util.parse_time(self.custom.get("start") or "00:00") or time(0)
+        end_t = dt_util.parse_time(self.custom.get("end") or "00:00") or time(0)
+        base = around.astimezone(tz).date()
+        if len(days) == 7:
+            first = datetime.combine(base - timedelta(days=9), time(0), tz)
+            return [(first, first + timedelta(days=19))]
+        intervals = []
+        for offset in range(-9, 10):
+            d = base + timedelta(days=offset)
+            if d.weekday() not in days or (d - timedelta(days=1)).weekday() in days:
+                continue  # nur Blockanfänge
+            last = d
+            while (last + timedelta(days=1)).weekday() in days:
+                last += timedelta(days=1)
+            if start_t == time(0):
+                b_start = datetime.combine(d, time(0), tz)
+            else:
+                b_start = datetime.combine(d - timedelta(days=1), start_t, tz)
+            if end_t == time(0):
+                b_end = datetime.combine(last + timedelta(days=1), time(0), tz)
+            else:
+                b_end = datetime.combine(last, end_t, tz)
+            intervals.append((b_start, b_end))
+        return intervals
+
+    def is_weekend_at(self, when: datetime) -> bool:
+        return any(a <= when < b for a, b in self._weekend_intervals(when))
+
+    def next_custom_switch(self, when: datetime) -> datetime | None:
+        points = [p for a, b in self._weekend_intervals(when) for p in (a, b) if p > when]
+        return min(points) if points else None
+
+    def _transform(self, slots: list[ScheduleSlot]) -> list[ScheduleSlot]:
+        """Tagesplan fürs Gerät (Modus 'täglich' nutzt die ersten 6 Zeitfenster)."""
+        out = [ScheduleSlot(s.hour, s.minute, s.temp) for s in slots]
+        if not self.is_weekend_at(dt_util.now()):
+            return out
+        day, night = out[6], out[7]
+        night_min = night.hour * 60 + night.minute
+        derived = [ScheduleSlot(day.hour, day.minute, day.temp), ScheduleSlot(night.hour, night.minute, night.temp)]
+        for i in range(1, 5):  # restliche Zeitfenster mit der Nachttemperatur auffüllen
+            m = min(night_min + i, 23 * 60 + 59)
+            derived.append(ScheduleSlot(m // 60, m % 60, night.temp))
+        return derived + out[6:]
+
+    @callback
+    def _update_custom(self) -> None:
+        """Umwandlung aktivieren/deaktivieren und Timer für die nächste Umschaltung setzen."""
+        if self._custom_timer:
+            self._custom_timer()
+            self._custom_timer = None
+        if not self.custom_active:
+            self.coordinator.dp30_transform = None
+            return
+        self.coordinator.dp30_transform = self._transform
+        nxt = self.next_custom_switch(dt_util.now())
+        if nxt:
+            self._custom_timer = async_track_point_in_utc_time(self.hass, self._custom_switch_cb, dt_util.as_utc(nxt))
+
+    async def _custom_switch_cb(self, _now: Any = None) -> None:
+        self._custom_timer = None
+        try:
+            if self.custom_active:
+                await self.coordinator.async_push_dp30()
+        except HomeAssistantError as err:
+            _LOGGER.warning("Umschaltung für %s fehlgeschlagen (%s), neuer Versuch in 5 min", self.climate_entity, err)
+            self._unsubs.append(async_call_later(self.hass, 300, self._custom_switch_cb))
+        self._update_custom()
         self._notify()
 
     # ------------------------------------------------------------------ Zeiträume
@@ -567,6 +708,13 @@ class ProfileManager:
                 for p in self.profiles.values()
             ],
             "selected_profile": self.selected,
+            "schedule_mode": self.schedule_mode,
+            "custom": {
+                **self.custom,
+                "active": self.custom_active,
+                "current": "weekend" if self.is_weekend_at(dt_util.now()) else "week",
+                "next_switch": (lambda n: n.isoformat() if n else None)(self.next_custom_switch(dt_util.now())),
+            },
             "running_period": (self.running or {}).get("profile"),
             "boost": boost,
             "boost_duration": self.boost_duration,
