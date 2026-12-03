@@ -217,6 +217,34 @@
       "name": "Boost beenden",
       "description": "Beendet den Boost sofort.",
       "fields": {}
+    },
+    "set_schedule_mode": {
+      "name": "Zeitplan-Modus setzen",
+      "description": "Setzt den Zeitplan-Modus des ausgewählten Profils: 5_2 (Mo–Fr + Sa–So), 6_1 (Mo–Sa + So), 7 (täglich) oder custom (benutzerdefinierte Wochenendtage).",
+      "fields": {
+        "mode": {
+          "name": "Modus",
+          "description": "5_2, 6_1, 7 oder custom."
+        }
+      }
+    },
+    "set_custom_mode": {
+      "name": "Benutzerdefinierten Modus einstellen",
+      "description": "Legt fest, an welchen Tagen die Wochenend-Zeiten gelten und wann gewechselt wird.",
+      "fields": {
+        "weekend_days": {
+          "name": "Wochenendtage",
+          "description": "0 = Montag … 6 = Sonntag, z. B. 4, 5, 6 für Fr–So."
+        },
+        "start": {
+          "name": "Beginnt am Vortag um",
+          "description": "Uhrzeit am Tag vor dem ersten Wochenendtag (00:00 = um Mitternacht am ersten Tag)."
+        },
+        "end": {
+          "name": "Endet am letzten Tag um",
+          "description": "Uhrzeit am letzten Wochenendtag (00:00 = um Mitternacht nach dem letzten Tag)."
+        }
+      }
     }
   }
 }
