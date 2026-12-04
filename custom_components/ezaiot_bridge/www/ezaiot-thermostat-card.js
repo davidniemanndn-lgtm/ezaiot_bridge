@@ -78,6 +78,8 @@ const I18N = {
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
+        profile_users: "Benutzer",
+        profile_users_mode: "Profil-Reihe pro Benutzer",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -91,11 +93,15 @@ const I18N = {
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
+        profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe.",
+        profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
+      users_include: "Nur für diese Benutzer anzeigen",
+      users_exclude: "Für diese Benutzer ausblenden",
       contact_names: "Anzeigenamen der Tür- und Fensterkontakte",
       contact_names_helper: "Leer lassen für den automatischen Namen.",
       floor_chip: "Als Schildchen",
@@ -167,6 +173,8 @@ const I18N = {
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
+        profile_users: "Users",
+        profile_users_mode: "Profile row per user",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -180,11 +188,15 @@ const I18N = {
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
+        profile_users: "Leave empty = all users see the profile row.",
+        profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
+      users_include: "Show only for these users",
+      users_exclude: "Hide for these users",
       contact_names: "Display names of door and window contacts",
       contact_names_helper: "Leave empty for the automatic name.",
       floor_chip: "As chip",
@@ -627,6 +639,10 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--secondary-text-color);
           cursor: pointer;
           border: 1px solid rgba(255, 255, 255, 0.06);
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: manipulation;
         }
         .info-chip ha-icon {
           --mdc-icon-size: 16px;
@@ -1405,6 +1421,7 @@ class EzaiotThermostatCard extends HTMLElement {
         thermoEl.hass = hass;
         this._thermostatCard = thermoEl;
         this.shadowRoot.querySelector("#thermostat-slot").appendChild(thermoEl);
+        this._bindDialLongPress();
       }
     } catch (err) {
       console.warn("EZAIoT Card: hui-thermostat-card konnte nicht initialisiert werden:", err);
@@ -1530,6 +1547,63 @@ class EzaiotThermostatCard extends HTMLElement {
     });
   }
 
+  // Langer Druck auf die Mitte des Kreises öffnet die Details des Thermostats
+  // (auf die Bodentemperatur-Zeile: die des Bodensensors). Ziehen am Ring und die
+  // +/–-Knöpfe sind davon nicht betroffen, weil sie außerhalb der Mitte liegen bzw.
+  // eine Bewegung den langen Druck abbricht.
+  _bindDialLongPress() {
+    const slot = this.shadowRoot.querySelector("#thermostat-slot");
+    if (!slot || slot._ezLongPress) return;
+    slot._ezLongPress = true;
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let target = null;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+    };
+    const centerTarget = (ev) => {
+      const path = ev.composedPath();
+      let inInfo = false;
+      let floor = null;
+      for (const el of path) {
+        if (!(el instanceof Element)) continue;
+        const tag = el.tagName;
+        if (tag === "BUTTON" || tag.includes("BUTTON") || tag === "HA-CONTROL-CIRCULAR-SLIDER") return null;
+        if (el.classList.contains("ezaiot-floor")) floor = el.dataset.entity;
+        if (el.classList.contains("info")) {
+          inInfo = true;
+          break;
+        }
+        if (el === slot) break;
+      }
+      if (!inInfo) return null;
+      return floor || this.config.entity;
+    };
+    slot.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      target = centerTarget(ev);
+      if (!target) return;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      cancel();
+      timer = setTimeout(() => {
+        timer = null;
+        const e = new Event("hass-more-info", { bubbles: true, composed: true });
+        e.detail = { entityId: target };
+        this.dispatchEvent(e);
+      }, 500);
+    });
+    slot.addEventListener("pointermove", (ev) => {
+      if (timer && (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10)) cancel();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t) => slot.addEventListener(t, cancel));
+    slot.addEventListener("contextmenu", (ev) => {
+      if (centerTarget(ev)) ev.preventDefault();
+    });
+  }
+
   // Bodentemperatur als zweite Zeile unter der Raumtemperatur im Thermostat-Kreis.
   // Der Kreis ist die eingebettete Standard-Thermostatkarte von HA; wir hängen eine
   // eigene Zeile in deren Info-Bereich (gleicher Stil wie die Raumtemperatur).
@@ -1549,18 +1623,12 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!row) {
       row = document.createElement("p");
       row.className = "label secondary ezaiot-floor";
-      row.style.cursor = "pointer";
+      row.style.cursor = "default";
       const icon = document.createElement("ha-icon");
       icon.setAttribute("icon", "mdi:heating-coil");
       icon.style.cssText = "position: relative; bottom: 2px;";
       const text = document.createElement("span");
       row.append(icon, text);
-      row.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const e = new Event("hass-more-info", { bubbles: true, composed: true });
-        e.detail = { entityId: row.dataset.entity };
-        this.dispatchEvent(e);
-      });
       info.appendChild(row);
     }
     const fs = hass.states[floorId];
@@ -1672,7 +1740,10 @@ class EzaiotThermostatCard extends HTMLElement {
   _renderProfiles(hass, resolved) {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
-    const ps = this.config.show_profiles === false ? null : this._profileState(hass, resolved);
+    const users = Array.isArray(this.config.profile_users) ? this.config.profile_users : [];
+    const listed = users.includes(hass.user?.id);
+    const allowed = !users.length || (this.config.profile_users_mode === "exclude" ? !listed : listed);
+    const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
     const badge = this.shadowRoot.querySelector("#schedule-profile");
     if (!ps) {
@@ -2128,6 +2199,10 @@ class EzaiotThermostatCard extends HTMLElement {
             : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
         chips.push({ entity: id, icon, label, open: isOpen });
       }
+      // Nur neu zeichnen, wenn sich etwas geändert hat (sonst bricht ein langer Druck ab)
+      const chipSig = JSON.stringify(chips);
+      if (chipSig !== this._chipSig) {
+      this._chipSig = chipSig;
       chipRow.innerHTML = chips
         .map(
           (c) => `
@@ -2138,13 +2213,15 @@ class EzaiotThermostatCard extends HTMLElement {
       `
         )
         .join("");
+      // Details erst bei langem Druck öffnen; kurzes Antippen tut nichts
       chipRow.querySelectorAll(".info-chip").forEach((el) => {
-        el.onclick = () => {
+        this._bindLongPress(el, () => {
           const ev = new Event("hass-more-info", { bubbles: true, composed: true });
           ev.detail = { entityId: el.dataset.moreInfo };
           this.dispatchEvent(ev);
-        };
+        });
       });
+      }
 
       const climateObj = resolved.climateObj;
       const hvacMode = climateObj?.state;
@@ -2280,6 +2357,25 @@ class EzaiotThermostatCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     currentLang = hass?.locale?.language || hass?.language || currentLang;
+    this._loadUsers();
+    this._render();
+  }
+
+  // Benutzerliste für die Auswahl "Profil-Reihe nur für diese Benutzer" (nur Admins dürfen sie lesen)
+  async _loadUsers() {
+    if (this._users || this._usersLoading || !this._hass?.callWS) return;
+    this._usersLoading = true;
+    try {
+      const list = await this._hass.callWS({ type: "config/auth/list" });
+      this._users = list
+        .filter((u) => !u.system_generated && u.is_active !== false)
+        .map((u) => ({ value: u.id, label: u.name || u.username || u.id }));
+    } catch (e) {
+      // keine Admin-Rechte: Feld bleibt ausgeblendet, YAML funktioniert weiterhin
+      this._users = [];
+    }
+    this._usersLoading = false;
+    this._schemaKey = null;
     this._render();
   }
 
@@ -2298,6 +2394,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       ...cfg,
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
+      profile_users_mode: cfg.profile_users_mode === "exclude" ? "exclude" : "include",
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
@@ -2323,6 +2420,29 @@ class EzaiotThermostatCardEditor extends HTMLElement {
         schema: ids.map((id) => ({ name: id, selector: { text: {} } })),
       });
     }
+    if (this._users?.length) {
+      const idx = schema.findIndex((s) => s.name === "show_profiles");
+      schema.splice(
+        idx + 1,
+        0,
+        {
+          name: "profile_users_mode",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "include", label: t(this._hass).editor.users_include },
+                { value: "exclude", label: t(this._hass).editor.users_exclude },
+              ],
+            },
+          },
+        },
+        {
+          name: "profile_users",
+          selector: { select: { multiple: true, mode: "list", options: this._users } },
+        }
+      );
+    }
     return { schema, base };
   }
 
@@ -2334,7 +2454,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = this._formData();
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}`;
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -2367,7 +2487,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors"]) {
+    for (const key of ["door_sensors", "window_sensors", "profile_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
     this._config = value;
