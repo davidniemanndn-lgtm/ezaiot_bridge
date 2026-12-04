@@ -2361,7 +2361,9 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     // Nur Namen für noch eingetragene Kontakte behalten, leere entfernen
     const names = {};
     for (const [id, name] of Object.entries(value.contact_names || {})) {
-      if (ids.includes(id) && name && String(name).trim()) names[id] = String(name).trim();
+      // Beim Tippen nicht kürzen (sonst verschwindet ein gerade getipptes Leerzeichen);
+      // Leerzeichen am Rand entfernt die Karte erst bei der Anzeige.
+      if (ids.includes(id) && name && String(name).trim()) names[id] = String(name);
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
