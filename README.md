@@ -244,8 +244,9 @@ contact_names:                               # alternative way to set display na
 floor_position: dial                         # dial (default) or chip
 schedule_collapsed: true                     # always start collapsed
 show_profiles: true                          # Profile + Boost buttons (default true)
-profile_users:                               # optional: only these users see the profile row
+profile_users:                               # optional: users for the profile row
   - 1234567890abcdef1234567890abcdef
+profile_users_mode: include                  # include = only these users see it, exclude = hidden for them
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -262,7 +263,8 @@ lock_entity: lock.living_room_heating_child_lock
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
-| `profile_users` | all users | User IDs that see the Profile and Boost buttons. Other users see the card without them. In the visual editor you simply tick the users (requires an admin account). |
+| `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account). |
+| `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
