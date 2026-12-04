@@ -94,7 +94,7 @@ class EzaiotProfileSelect(SelectEntity):
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
             manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W Zeitplan",
+            model="R9Lite / V8W",
         )
 
     async def async_added_to_hass(self) -> None:
