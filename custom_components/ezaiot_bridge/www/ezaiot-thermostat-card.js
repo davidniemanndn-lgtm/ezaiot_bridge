@@ -78,7 +78,8 @@ const I18N = {
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
-        profile_users: "Profil-Reihe nur für diese Benutzer",
+        profile_users: "Benutzer",
+        profile_users_mode: "Profil-Reihe pro Benutzer",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -92,12 +93,15 @@ const I18N = {
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
-        profile_users: "Leer lassen = alle Benutzer. Andere Benutzer sehen die Karte ohne Profil- und Boost-Button.",
+        profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe.",
+        profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
+      users_include: "Nur für diese Benutzer anzeigen",
+      users_exclude: "Für diese Benutzer ausblenden",
       contact_names: "Anzeigenamen der Tür- und Fensterkontakte",
       contact_names_helper: "Leer lassen für den automatischen Namen.",
       floor_chip: "Als Schildchen",
@@ -169,7 +173,8 @@ const I18N = {
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
-        profile_users: "Profile row only for these users",
+        profile_users: "Users",
+        profile_users_mode: "Profile row per user",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -183,12 +188,15 @@ const I18N = {
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
-        profile_users: "Leave empty = all users. Other users see the card without the profile and boost buttons.",
+        profile_users: "Leave empty = all users see the profile row.",
+        profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
+      users_include: "Show only for these users",
+      users_exclude: "Hide for these users",
       contact_names: "Display names of door and window contacts",
       contact_names_helper: "Leave empty for the automatic name.",
       floor_chip: "As chip",
@@ -1733,7 +1741,8 @@ class EzaiotThermostatCard extends HTMLElement {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
     const users = Array.isArray(this.config.profile_users) ? this.config.profile_users : [];
-    const allowed = !users.length || users.includes(hass.user?.id);
+    const listed = users.includes(hass.user?.id);
+    const allowed = !users.length || (this.config.profile_users_mode === "exclude" ? !listed : listed);
     const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
     const badge = this.shadowRoot.querySelector("#schedule-profile");
@@ -2385,6 +2394,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       ...cfg,
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
+      profile_users_mode: cfg.profile_users_mode === "exclude" ? "exclude" : "include",
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
@@ -2412,10 +2422,26 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (this._users?.length) {
       const idx = schema.findIndex((s) => s.name === "show_profiles");
-      schema.splice(idx + 1, 0, {
-        name: "profile_users",
-        selector: { select: { multiple: true, mode: "list", options: this._users } },
-      });
+      schema.splice(
+        idx + 1,
+        0,
+        {
+          name: "profile_users_mode",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "include", label: t(this._hass).editor.users_include },
+                { value: "exclude", label: t(this._hass).editor.users_exclude },
+              ],
+            },
+          },
+        },
+        {
+          name: "profile_users",
+          selector: { select: { multiple: true, mode: "list", options: this._users } },
+        }
+      );
     }
     return { schema, base };
   }
