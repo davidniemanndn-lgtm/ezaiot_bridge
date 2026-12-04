@@ -219,6 +219,9 @@ const detectLang = (hass) => {
 
 const t = (hass) => I18N[detectLang(hass)];
 
+// Genaue Sprachvariante für Datums-/Zahlenformate (z. B. "en-GB" statt nur "en")
+const fmtLocale = (hass) => hass?.locale?.language || hass?.language || detectLang(hass);
+
 const fmt = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
 
 // Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
@@ -1721,7 +1724,7 @@ class EzaiotThermostatCard extends HTMLElement {
   _formatDate(iso, withTime) {
     const d = new Date(iso);
     if (isNaN(d)) return "";
-    const lang = detectLang(this._hass);
+    const lang = fmtLocale(this._hass);
     const opts = withTime
       ? { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
       : { day: "numeric", month: "numeric" };
@@ -1736,7 +1739,7 @@ class EzaiotThermostatCard extends HTMLElement {
   // Zeitraum als "12.12. – 19.12." (Datumsangaben ohne Uhrzeit, daher als UTC formatieren)
   _formatPeriod(per) {
     if (!per?.start || !per?.end) return "";
-    const lang = detectLang(this._hass);
+    const lang = fmtLocale(this._hass);
     const f = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "numeric", timeZone: "UTC" });
     return `${f(per.start)} – ${f(per.end)}`;
   }
