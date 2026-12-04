@@ -627,6 +627,10 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--secondary-text-color);
           cursor: pointer;
           border: 1px solid rgba(255, 255, 255, 0.06);
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: manipulation;
         }
         .info-chip ha-icon {
           --mdc-icon-size: 16px;
@@ -2128,6 +2132,10 @@ class EzaiotThermostatCard extends HTMLElement {
             : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
         chips.push({ entity: id, icon, label, open: isOpen });
       }
+      // Nur neu zeichnen, wenn sich etwas geändert hat (sonst bricht ein langer Druck ab)
+      const chipSig = JSON.stringify(chips);
+      if (chipSig !== this._chipSig) {
+      this._chipSig = chipSig;
       chipRow.innerHTML = chips
         .map(
           (c) => `
@@ -2138,13 +2146,15 @@ class EzaiotThermostatCard extends HTMLElement {
       `
         )
         .join("");
+      // Details erst bei langem Druck öffnen; kurzes Antippen tut nichts
       chipRow.querySelectorAll(".info-chip").forEach((el) => {
-        el.onclick = () => {
+        this._bindLongPress(el, () => {
           const ev = new Event("hass-more-info", { bubbles: true, composed: true });
           ev.detail = { entityId: el.dataset.moreInfo };
           this.dispatchEvent(ev);
-        };
+        });
       });
+      }
 
       const climateObj = resolved.climateObj;
       const hvacMode = climateObj?.state;
