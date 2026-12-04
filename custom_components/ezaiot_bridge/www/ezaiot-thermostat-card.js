@@ -78,6 +78,7 @@ const I18N = {
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
+        profile_users: "Profil-Reihe nur für diese Benutzer",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -91,6 +92,7 @@ const I18N = {
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
+        profile_users: "Leer lassen = alle Benutzer. Andere Benutzer sehen die Karte ohne Profil- und Boost-Button.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
       },
@@ -167,6 +169,7 @@ const I18N = {
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
+        profile_users: "Profile row only for these users",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -180,6 +183,7 @@ const I18N = {
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
+        profile_users: "Leave empty = all users. Other users see the card without the profile and boost buttons.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
       },
@@ -1728,7 +1732,9 @@ class EzaiotThermostatCard extends HTMLElement {
   _renderProfiles(hass, resolved) {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
-    const ps = this.config.show_profiles === false ? null : this._profileState(hass, resolved);
+    const users = Array.isArray(this.config.profile_users) ? this.config.profile_users : [];
+    const allowed = !users.length || users.includes(hass.user?.id);
+    const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
     const badge = this.shadowRoot.querySelector("#schedule-profile");
     if (!ps) {
@@ -2342,6 +2348,25 @@ class EzaiotThermostatCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     currentLang = hass?.locale?.language || hass?.language || currentLang;
+    this._loadUsers();
+    this._render();
+  }
+
+  // Benutzerliste für die Auswahl "Profil-Reihe nur für diese Benutzer" (nur Admins dürfen sie lesen)
+  async _loadUsers() {
+    if (this._users || this._usersLoading || !this._hass?.callWS) return;
+    this._usersLoading = true;
+    try {
+      const list = await this._hass.callWS({ type: "config/auth/list" });
+      this._users = list
+        .filter((u) => !u.system_generated && u.is_active !== false)
+        .map((u) => ({ value: u.id, label: u.name || u.username || u.id }));
+    } catch (e) {
+      // keine Admin-Rechte: Feld bleibt ausgeblendet, YAML funktioniert weiterhin
+      this._users = [];
+    }
+    this._usersLoading = false;
+    this._schemaKey = null;
     this._render();
   }
 
@@ -2385,6 +2410,13 @@ class EzaiotThermostatCardEditor extends HTMLElement {
         schema: ids.map((id) => ({ name: id, selector: { text: {} } })),
       });
     }
+    if (this._users?.length) {
+      const idx = schema.findIndex((s) => s.name === "show_profiles");
+      schema.splice(idx + 1, 0, {
+        name: "profile_users",
+        selector: { select: { multiple: true, mode: "list", options: this._users } },
+      });
+    }
     return { schema, base };
   }
 
@@ -2396,7 +2428,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = this._formData();
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}`;
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -2429,7 +2461,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors"]) {
+    for (const key of ["door_sensors", "window_sensors", "profile_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
     this._config = value;
