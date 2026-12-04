@@ -1567,11 +1567,13 @@ class EzaiotThermostatCard extends HTMLElement {
       const path = ev.composedPath();
       let inInfo = false;
       let floor = null;
+      let target = false;
       for (const el of path) {
         if (!(el instanceof Element)) continue;
         const tag = el.tagName;
         if (tag === "BUTTON" || tag.includes("BUTTON") || tag === "HA-CONTROL-CIRCULAR-SLIDER") return null;
         if (el.classList.contains("ezaiot-floor")) floor = el.dataset.entity;
+        if (tag === "HA-BIG-NUMBER") target = true;
         if (el.classList.contains("info")) {
           inInfo = true;
           break;
@@ -1579,7 +1581,9 @@ class EzaiotThermostatCard extends HTMLElement {
         if (el === slot) break;
       }
       if (!inInfo) return null;
-      return floor || this.config.entity;
+      if (floor) return { entityId: floor };
+      // Zieltemperatur: direkt Verlauf & Aktivität des Thermostats
+      return target ? { entityId: this.config.entity, view: "history" } : { entityId: this.config.entity };
     };
     slot.addEventListener("pointerdown", (ev) => {
       if (ev.button !== undefined && ev.button !== 0) return;
@@ -1591,7 +1595,7 @@ class EzaiotThermostatCard extends HTMLElement {
       timer = setTimeout(() => {
         timer = null;
         const e = new Event("hass-more-info", { bubbles: true, composed: true });
-        e.detail = { entityId: target };
+        e.detail = target;
         this.dispatchEvent(e);
       }, 500);
     });
