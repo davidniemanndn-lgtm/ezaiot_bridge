@@ -147,7 +147,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 - Set display dimming.
 - Press **Save** to send everything to the thermostat. Changes are only sent when you press Save, so you can edit several slots first.
 
-Tapping a contact chip or the floor temperature opens its history.
+**Long press** a contact chip or the floor temperature to open its details/history (a short tap does nothing, so nothing opens by accident while scrolling). A **long press on the center of the dial** opens the thermostat's details.
 
 ### Custom schedule mode
 
@@ -244,6 +244,8 @@ contact_names:                               # alternative way to set display na
 floor_position: dial                         # dial (default) or chip
 schedule_collapsed: true                     # always start collapsed
 show_profiles: true                          # Profile + Boost buttons (default true)
+profile_users:                               # optional: only these users see the profile row
+  - 1234567890abcdef1234567890abcdef
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -260,6 +262,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
+| `profile_users` | all users | User IDs that see the Profile and Boost buttons. Other users see the card without them. In the visual editor you simply tick the users (requires an admin account). |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
