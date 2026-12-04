@@ -1409,6 +1409,7 @@ class EzaiotThermostatCard extends HTMLElement {
         thermoEl.hass = hass;
         this._thermostatCard = thermoEl;
         this.shadowRoot.querySelector("#thermostat-slot").appendChild(thermoEl);
+        this._bindDialLongPress();
       }
     } catch (err) {
       console.warn("EZAIoT Card: hui-thermostat-card konnte nicht initialisiert werden:", err);
@@ -1534,6 +1535,63 @@ class EzaiotThermostatCard extends HTMLElement {
     });
   }
 
+  // Langer Druck auf die Mitte des Kreises öffnet die Details des Thermostats
+  // (auf die Bodentemperatur-Zeile: die des Bodensensors). Ziehen am Ring und die
+  // +/–-Knöpfe sind davon nicht betroffen, weil sie außerhalb der Mitte liegen bzw.
+  // eine Bewegung den langen Druck abbricht.
+  _bindDialLongPress() {
+    const slot = this.shadowRoot.querySelector("#thermostat-slot");
+    if (!slot || slot._ezLongPress) return;
+    slot._ezLongPress = true;
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let target = null;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+    };
+    const centerTarget = (ev) => {
+      const path = ev.composedPath();
+      let inInfo = false;
+      let floor = null;
+      for (const el of path) {
+        if (!(el instanceof Element)) continue;
+        const tag = el.tagName;
+        if (tag === "BUTTON" || tag.includes("BUTTON") || tag === "HA-CONTROL-CIRCULAR-SLIDER") return null;
+        if (el.classList.contains("ezaiot-floor")) floor = el.dataset.entity;
+        if (el.classList.contains("info")) {
+          inInfo = true;
+          break;
+        }
+        if (el === slot) break;
+      }
+      if (!inInfo) return null;
+      return floor || this.config.entity;
+    };
+    slot.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      target = centerTarget(ev);
+      if (!target) return;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      cancel();
+      timer = setTimeout(() => {
+        timer = null;
+        const e = new Event("hass-more-info", { bubbles: true, composed: true });
+        e.detail = { entityId: target };
+        this.dispatchEvent(e);
+      }, 500);
+    });
+    slot.addEventListener("pointermove", (ev) => {
+      if (timer && (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10)) cancel();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t) => slot.addEventListener(t, cancel));
+    slot.addEventListener("contextmenu", (ev) => {
+      if (centerTarget(ev)) ev.preventDefault();
+    });
+  }
+
   // Bodentemperatur als zweite Zeile unter der Raumtemperatur im Thermostat-Kreis.
   // Der Kreis ist die eingebettete Standard-Thermostatkarte von HA; wir hängen eine
   // eigene Zeile in deren Info-Bereich (gleicher Stil wie die Raumtemperatur).
@@ -1553,18 +1611,12 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!row) {
       row = document.createElement("p");
       row.className = "label secondary ezaiot-floor";
-      row.style.cursor = "pointer";
+      row.style.cursor = "default";
       const icon = document.createElement("ha-icon");
       icon.setAttribute("icon", "mdi:heating-coil");
       icon.style.cssText = "position: relative; bottom: 2px;";
       const text = document.createElement("span");
       row.append(icon, text);
-      row.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const e = new Event("hass-more-info", { bubbles: true, composed: true });
-        e.detail = { entityId: row.dataset.entity };
-        this.dispatchEvent(e);
-      });
       info.appendChild(row);
     }
     const fs = hass.states[floorId];
