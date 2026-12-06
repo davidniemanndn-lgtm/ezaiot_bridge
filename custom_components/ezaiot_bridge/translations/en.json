@@ -55,13 +55,37 @@
               "notify_offline_minutes": "One notification when the thermostat has been unavailable this long, and one when it is back. 0 = off.",
               "repair_hints": "Shows a notice under Settings → Repairs when the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted)."
             }
+          },
+          "automation": {
+            "name": "Automation (optional)",
+            "description": "Everything here is off by default. Priority: a period from the card, then a calendar event, then away. If you pick a profile yourself, nothing is switched back.",
+            "data": {
+              "away_persons": "Away: persons",
+              "away_profile": "Away: profile",
+              "away_delay": "Away: switch after",
+              "away_return_zone": "Away: return from zone",
+              "holiday_sensor": "Holidays: Workday sensor",
+              "holiday_plan_day": "Holidays: use the plan of",
+              "calendar_entity": "Calendar"
+            },
+            "data_description": {
+              "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
+              "away_profile": "For example a profile \"Away\" with lower temperatures. Create it in the card first.",
+              "away_delay": "How long everyone has to be away before switching.",
+              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already.",
+              "holiday_sensor": "Sensor of the Workday integration. Only in Custom mode: on a day off from Monday to Friday (e.g. a public holiday) the plan of the day below is used. Leave empty = off.",
+              "holiday_plan_day": "This weekday's plan is used on holidays.",
+              "calendar_entity": "When a running event is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off."
+            }
           }
         }
       }
     },
     "error": {
       "evening_before_day": "The evening time must be after the daytime time.",
-      "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone"
+      "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone",
+      "away_profile_missing": "Please choose a profile for away.",
+      "away_profile_unknown": "This profile does not exist. Create it in the card first."
     }
   },
   "entity": {
@@ -309,6 +333,19 @@
     "missing_entities": {
       "title": "EZAIoT {name}: entities missing",
       "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      }
     }
   }
 }

@@ -29,6 +29,7 @@ const I18N = {
       copy_do: "Kopieren",
       cancel: "Abbrechen",
       hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Der Plan geht um {t1} und {t2} ans Thermostat, nachts nie. Was gerade gilt, wird sofort übertragen.",
+      holiday: "Feiertag: Plan von {day}",
     },
     cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
     wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten" },
@@ -64,6 +65,8 @@ const I18N = {
       base_hint: "Grundprofil – gilt immer, wenn kein anderes Profil einen Zeitraum hat.",
       boost: "Boost",
       boost_hint: "Boost: {min} min mit {temp} °C",
+      auto_away: "Automatisch gewählt: niemand zu Hause",
+      auto_calendar: "Automatisch gewählt: Kalender-Termin",
       schedule_of: "Profil: {name}",
       error: "Fehler: {msg}",
     },
@@ -135,6 +138,7 @@ const I18N = {
       copy_do: "Copy",
       cancel: "Cancel",
       hint: "Every day has its own times and temperatures. The plan is sent to the thermostat at {t1} and {t2}, never at night. Changes that apply right now are sent immediately.",
+      holiday: "Holiday: plan of {day}",
     },
     cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
     wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it" },
@@ -170,6 +174,8 @@ const I18N = {
       base_hint: "Base profile – applies whenever no other profile has a period.",
       boost: "Boost",
       boost_hint: "Boost: {min} min at {temp} °C",
+      auto_away: "Selected automatically: nobody home",
+      auto_calendar: "Selected automatically: calendar event",
       schedule_of: "Profile: {name}",
       error: "Error: {msg}",
     },
@@ -1832,7 +1838,7 @@ class EzaiotThermostatCard extends HTMLElement {
     const tr = t(hass).cm;
     if (this._customDay === undefined || this._customDay === null) this._customDay = c.today ?? 0;
     const day = this._customDay;
-    const sig = JSON.stringify([day, c.today, c.send_times, detectLang(hass), !!this._copyOpen]);
+    const sig = JSON.stringify([day, c.today, c.plan_today, c.send_times, detectLang(hass), !!this._copyOpen]);
     box.hidden = false;
     if (sig === this._customSig) return;
     this._customSig = sig;
@@ -1844,7 +1850,11 @@ class EzaiotThermostatCard extends HTMLElement {
          <div class="cm-row" style="justify-content:flex-end;gap:8px"><button type="button" class="cm-btn" data-a="copy-cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="cm-btn primary" data-a="copy-do">${escapeHtml(tr.copy_do)}</button></div>`
       : `<div class="cm-row" style="justify-content:flex-end"><button type="button" class="cm-btn" data-a="copy-open">${escapeHtml(tr.copy)}</button></div>`;
     box.innerHTML = `
-      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}</div>
+      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}${
+        c.plan_today !== undefined && c.plan_today !== null && c.plan_today !== c.today
+          ? ` · ${escapeHtml(fmt(tr.holiday, { day: tr.days_long[c.plan_today] }))}`
+          : ""
+      }</div>
       <div class="cm-label">${escapeHtml(tr.edit_day)}</div>
       <div class="cm-days">${tr.days
         .map((d, i) => `<button type="button" class="cm-day ${i === day ? "on" : ""} ${i === c.today ? "today" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
@@ -1887,8 +1897,10 @@ class EzaiotThermostatCard extends HTMLElement {
     const custom = this._customState();
     if (String(mode) === "custom") {
       if (!custom) return null;
+      const pt = custom.plan_today;
+      const todayIdx = custom.today;
       return [0, 1, 2, 3, 4, 5, 6].map((d) =>
-        (custom.week[String(d)] || [])
+        (custom.week[String(d === todayIdx && pt !== undefined && pt !== null ? pt : d)] || [])
           .map((s) => [Number(s[0]) * 60 + Number(s[1]), Number(s[2])])
           .filter((s) => !isNaN(s[0]) && !isNaN(s[1]))
           .sort((a, b) => a[0] - b[0])
@@ -2011,6 +2023,7 @@ class EzaiotThermostatCard extends HTMLElement {
       running: a.running_period || null,
       scheduleMode: a.schedule_mode || null,
       custom: a.custom || null,
+      automatic: a.automatic || null,
       boost: a.boost || null,
       boostDuration: a.boost_duration,
       boostTemp: a.boost_temperature,
@@ -2057,13 +2070,17 @@ class EzaiotThermostatCard extends HTMLElement {
     }
     const tr = t(hass).pf;
     if (badge) badge.textContent = ps.selected ? fmt(tr.schedule_of, { name: ps.selected }) : "";
-    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, detectLang(hass)]);
+    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, ps.automatic, detectLang(hass)]);
     if (sig !== this._profileSig) {
       this._profileSig = sig;
       const label = ps.selected || tr.profile;
+      // Automatisch gewähltes Profil (Abwesenheit/Kalender): eigenes Symbol und Hinweis
+      const auto = ps.automatic && ps.automatic.profile === ps.selected ? ps.automatic.reason : null;
+      const pfIcon = auto === "away" ? "mdi:home-export-outline" : auto === "calendar" ? "mdi:calendar-clock" : "mdi:calendar-star";
+      const pfTitle = auto === "away" ? tr.auto_away : auto === "calendar" ? tr.auto_calendar : tr.list_title;
       row.innerHTML =
-        `<button type="button" class="pf-btn wide ${this._panel ? "open" : ""}" data-kind="profiles" title="${escapeHtml(tr.list_title)}">
-          <ha-icon icon="mdi:calendar-star"></ha-icon><span>${escapeHtml(label)}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>` +
+        `<button type="button" class="pf-btn wide ${this._panel ? "open" : ""}" data-kind="profiles" title="${escapeHtml(pfTitle)}">
+          <ha-icon icon="${pfIcon}"></ha-icon><span>${escapeHtml(label)}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>` +
         `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
           <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`;
       row.querySelectorAll(".pf-btn").forEach((btn) => this._bindProfileButton(btn));

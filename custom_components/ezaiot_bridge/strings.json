@@ -55,13 +55,37 @@
               "notify_offline_minutes": "Eine Nachricht, wenn das Thermostat so lange nicht erreichbar ist, und eine, wenn es wieder da ist. 0 = aus.",
               "repair_hints": "Zeigt unter Einstellungen → Reparaturen einen Hinweis, wenn das Thermostat, seine Zeitplan-Entitäten oder ein Kontakt fehlen (z. B. umbenannt oder gelöscht)."
             }
+          },
+          "automation": {
+            "name": "Automatik (optional)",
+            "description": "Alles hier ist standardmäßig aus. Vorrang: ein Zeitraum aus der Karte, dann ein Kalender-Termin, dann Abwesenheit. Wählst du selbst ein Profil, wird nichts zurückgestellt.",
+            "data": {
+              "away_persons": "Abwesenheit: Personen",
+              "away_profile": "Abwesenheit: Profil",
+              "away_delay": "Abwesenheit: umschalten nach",
+              "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone",
+              "holiday_sensor": "Feiertage: Workday-Sensor",
+              "holiday_plan_day": "Feiertage: Plan von",
+              "calendar_entity": "Kalender"
+            },
+            "data_description": {
+              "away_persons": "Sind alle diese Personen nicht zu Hause, wird nach der Wartezeit das Abwesenheits-Profil gewählt. Kommt jemand heim, gilt wieder das vorherige Profil. Leer lassen = aus.",
+              "away_profile": "Zum Beispiel ein Profil „Abwesend“ mit niedrigeren Temperaturen. Lege es vorher in der Karte an.",
+              "away_delay": "So lange müssen alle weg sein, bevor umgeschaltet wird.",
+              "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt.",
+              "holiday_sensor": "Sensor der Integration Workday. Nur im Modus „Benutzerdefiniert“: An einem freien Montag bis Freitag (z. B. Feiertag) gilt der Plan des Tags darunter. Leer lassen = aus.",
+              "holiday_plan_day": "Dieser Wochentag-Plan gilt an Feiertagen.",
+              "calendar_entity": "Heißt ein laufender Termin genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+            }
           }
         }
       }
     },
     "error": {
       "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen.",
-      "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy"
+      "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy",
+      "away_profile_missing": "Für die Abwesenheit fehlt das Profil.",
+      "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an."
     }
   },
   "entity": {
@@ -309,6 +333,19 @@
     "missing_entities": {
       "title": "EZAIoT {name}: Entitäten fehlen",
       "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "0": "Montag",
+        "1": "Dienstag",
+        "2": "Mittwoch",
+        "3": "Donnerstag",
+        "4": "Freitag",
+        "5": "Samstag",
+        "6": "Sonntag"
+      }
     }
   }
 }

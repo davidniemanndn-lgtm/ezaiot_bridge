@@ -10,8 +10,13 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
 
 from .const import (
+    CONF_AWAY_DELAY,
+    CONF_AWAY_PERSONS,
+    CONF_AWAY_PROFILE,
+    CONF_AWAY_RETURN_ZONE,
     CONF_BOOST_DURATION,
     CONF_BOOST_TEMPERATURE,
+    CONF_CALENDAR_ENTITY,
     CONF_CLIMATE_ENTITY,
     CONF_CLOSE_DELAY,
     CONF_CONTACT_SENSORS,
@@ -19,17 +24,21 @@ from .const import (
     CONF_CUSTOM_EVENING_TIME,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
+    CONF_HOLIDAY_PLAN_DAY,
+    CONF_HOLIDAY_SENSOR,
     CONF_NAME,
     CONF_NOTIFY_OFFLINE_MINUTES,
     CONF_NOTIFY_SERVICE,
     CONF_NOTIFY_WINDOW_MINUTES,
     CONF_OPEN_DELAY,
     CONF_REPAIR_HINTS,
+    DEFAULT_AWAY_DELAY,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_CUSTOM_DAY_TIME,
     DEFAULT_CUSTOM_EVENING_TIME,
+    DEFAULT_HOLIDAY_PLAN_DAY,
     DEFAULT_NOTIFY_OFFLINE_MINUTES,
     DEFAULT_NOTIFY_WINDOW_MINUTES,
     DEFAULT_OPEN_DELAY,
@@ -39,6 +48,7 @@ from .const import (
 # Zusätzliche Funktionen stehen in einklappbaren Abschnitten. Gespeichert werden die
 # Werte trotzdem flach in den Optionen, wie die bisherigen.
 SECTION_NOTIFICATIONS = "notifications"
+SECTION_AUTOMATION = "automation"
 SECTIONS = {
     SECTION_NOTIFICATIONS: (
         CONF_NOTIFY_SERVICE,
@@ -46,7 +56,21 @@ SECTIONS = {
         CONF_NOTIFY_OFFLINE_MINUTES,
         CONF_REPAIR_HINTS,
     ),
+    SECTION_AUTOMATION: (
+        CONF_AWAY_PERSONS,
+        CONF_AWAY_PROFILE,
+        CONF_AWAY_DELAY,
+        CONF_AWAY_RETURN_ZONE,
+        CONF_HOLIDAY_SENSOR,
+        CONF_HOLIDAY_PLAN_DAY,
+        CONF_CALENDAR_ENTITY,
+    ),
 }
+
+
+def _suggested(options: dict, key: str) -> dict:
+    value = options.get(key)
+    return {"suggested_value": value} if value not in (None, "", []) else {}
 
 
 def _flatten(user_input: dict, previous: dict) -> dict:
@@ -197,10 +221,24 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 errors[CONF_CUSTOM_EVENING_TIME] = "evening_before_day"
             elif notify_target and not _notify_target_exists(self.hass, notify_target):
                 errors["base"] = "notify_unknown"
+            elif user_input.get(CONF_AWAY_PERSONS) and not str(user_input.get(CONF_AWAY_PROFILE) or "").strip():
+                errors["base"] = "away_profile_missing"
+            elif str(user_input.get(CONF_AWAY_PROFILE) or "").strip() and not self._profile_exists(
+                str(user_input[CONF_AWAY_PROFILE]).strip()
+            ):
+                errors["base"] = "away_profile_unknown"
             else:
                 return self.async_create_entry(title="", data=user_input)
 
         options = {**self.config_entry.options, **(user_input or {})}
+        profile_names = self._profile_names()
+        weekdays = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[str(d) for d in range(7)],
+                translation_key="weekday",
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        )
         minutes = selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=1440, step=1, unit_of_measurement="min",
@@ -286,6 +324,56 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                     ),
                     {"collapsed": True},
                 ),
+                vol.Optional(SECTION_AUTOMATION): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(
+                                CONF_AWAY_PERSONS, description=_suggested(options, CONF_AWAY_PERSONS)
+                            ): selector.EntitySelector(
+                                selector.EntitySelectorConfig(domain="person", multiple=True)
+                            ),
+                            vol.Optional(
+                                CONF_AWAY_PROFILE, description=_suggested(options, CONF_AWAY_PROFILE)
+                            ): selector.SelectSelector(
+                                selector.SelectSelectorConfig(
+                                    options=profile_names,
+                                    custom_value=True,
+                                    mode=selector.SelectSelectorMode.DROPDOWN,
+                                )
+                            ),
+                            vol.Optional(
+                                CONF_AWAY_DELAY,
+                                default=options.get(CONF_AWAY_DELAY, DEFAULT_AWAY_DELAY),
+                            ): minutes,
+                            vol.Optional(
+                                CONF_AWAY_RETURN_ZONE, description=_suggested(options, CONF_AWAY_RETURN_ZONE)
+                            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="zone")),
+                            vol.Optional(
+                                CONF_HOLIDAY_SENSOR, description=_suggested(options, CONF_HOLIDAY_SENSOR)
+                            ): selector.EntitySelector(
+                                selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
+                            ),
+                            vol.Optional(
+                                CONF_HOLIDAY_PLAN_DAY,
+                                default=str(options.get(CONF_HOLIDAY_PLAN_DAY, DEFAULT_HOLIDAY_PLAN_DAY)),
+                            ): weekdays,
+                            vol.Optional(
+                                CONF_CALENDAR_ENTITY, description=_suggested(options, CONF_CALENDAR_ENTITY)
+                            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar")),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+    def _profile_names(self) -> list[str]:
+        coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        profiles = getattr(getattr(coordinator, "profiles", None), "profiles", None) or {}
+        return list(profiles)
+
+    def _profile_exists(self, name: str) -> bool:
+        names = self._profile_names()
+        # Ohne geladene Profile (z. B. Integration gerade nicht geladen) nicht blockieren
+        return not names or any(n.casefold() == name.casefold() for n in names)

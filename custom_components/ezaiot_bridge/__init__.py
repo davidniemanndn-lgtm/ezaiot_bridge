@@ -8,9 +8,9 @@ from typing import Callable
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -29,8 +29,10 @@ from .const import (
     DOMAIN,
     PLATFORMS,
 )
+from .auto_profiles import AutoProfiles
 from .contact_guard import ContactGuard
 from .health import HealthCheck
+from .holidays import HolidayPlans
 from .notifier import Notifier
 from .profiles import ProfileManager
 
@@ -63,6 +65,8 @@ class EzaiotBridgeCoordinator:
         self.profiles = ProfileManager(hass, entry, self)
         self.notifier = Notifier(hass, entry, self.name, self.climate_entity)
         self.health = HealthCheck(hass, entry)
+        self.holidays = HolidayPlans(hass, entry, self.profiles)
+        self.auto_profiles = AutoProfiles(hass, entry, self.profiles)
         self._listeners: list[Callable[[], None]] = []
         self._schedule_listeners: list[Callable[[str], None]] = []
         # Benutzerdefinierter Modus: wandelt den echten Zeitplan in den Tagesplan fürs
@@ -188,20 +192,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     @callback
-    def _on_ha_started(event: Event) -> None:
+    def _on_ha_started(_hass: HomeAssistant) -> None:
         coordinator.sync_from_tuya()
 
-    if hass.is_running:
-        coordinator.sync_from_tuya()
-    else:
-        entry.async_on_unload(
-            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_ha_started)
-        )
+    # Sofort, wenn HA schon läuft, sonst nach dem Start. Anders als async_listen_once
+    # lässt sich das auch nach dem Start abmelden (sonst Fehler im Log beim Neuladen).
+    entry.async_on_unload(async_at_started(hass, _on_ha_started))
 
     await coordinator.contact_guard.async_start()
     entry.async_on_unload(coordinator.contact_guard.async_stop)
+    await coordinator.holidays.async_start()
+    entry.async_on_unload(coordinator.holidays.async_stop)
     await coordinator.profiles.async_start()
     entry.async_on_unload(coordinator.profiles.async_stop)
+    await coordinator.auto_profiles.async_start()
+    entry.async_on_unload(coordinator.auto_profiles.async_stop)
     await coordinator.notifier.async_start()
     entry.async_on_unload(coordinator.notifier.async_stop)
     await coordinator.health.async_start()

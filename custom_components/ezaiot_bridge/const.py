@@ -48,3 +48,14 @@ CONF_NOTIFY_OFFLINE_MINUTES = "notify_offline_minutes"
 CONF_REPAIR_HINTS = "repair_hints"
 DEFAULT_NOTIFY_WINDOW_MINUTES = 0
 DEFAULT_NOTIFY_OFFLINE_MINUTES = 0
+
+# Automatik (Optionen, standardmäßig aus)
+CONF_AWAY_PERSONS = "away_persons"
+CONF_AWAY_PROFILE = "away_profile"
+CONF_AWAY_DELAY = "away_delay"
+CONF_AWAY_RETURN_ZONE = "away_return_zone"
+DEFAULT_AWAY_DELAY = 30
+CONF_HOLIDAY_SENSOR = "holiday_sensor"
+CONF_HOLIDAY_PLAN_DAY = "holiday_plan_day"
+DEFAULT_HOLIDAY_PLAN_DAY = "6"
+CONF_CALENDAR_ENTITY = "calendar_entity"

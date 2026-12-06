@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 from datetime import date, datetime, time, timedelta
 import logging
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -162,6 +162,12 @@ class ProfileManager:
         self._changing_mode = False
         self._ignore_device_until: datetime | None = None
         self._started = False
+        # Optional (Feiertage): welcher Wochentag-Plan an einem Datum gilt. None = der Wochentag selbst
+        self.plan_day_for: Callable[[date], int] | None = None
+        # Optional: wird vor jeder geplanten Übertragung des Wochenplans abgewartet
+        self.before_transfer: list[Callable[[], Awaitable[None]]] = []
+        # Optional (Abwesenheit/Kalender): automatisch gewähltes Profil {"profile", "reason"}
+        self.automatic: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ Listener
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -212,6 +218,7 @@ class ProfileManager:
                 await self._boost_end_cb()
         try:
             if self.custom_active:
+                await self._async_before_transfer()
                 await self.coordinator.async_push_dp30()
             await self._async_evaluate_periods()
         except HomeAssistantError as err:
@@ -524,6 +531,22 @@ class ProfileManager:
     def _today(self) -> int:
         return dt_util.now().weekday()
 
+    def _plan_day(self, day: date) -> int:
+        """Wochentag (0=Mo), dessen Plan an diesem Datum gilt."""
+        if self.plan_day_for is not None:
+            try:
+                return int(self.plan_day_for(day))
+            except Exception:  # noqa: BLE001 – im Zweifel der normale Wochentag
+                _LOGGER.debug("plan_day_for fehlgeschlagen für %s", day, exc_info=True)
+        return day.weekday()
+
+    async def _async_before_transfer(self) -> None:
+        for hook in list(self.before_transfer):
+            try:
+                await hook()
+            except Exception:  # noqa: BLE001 – eine Zusatzfunktion darf die Übertragung nicht verhindern
+                _LOGGER.warning("Vorbereitung der Übertragung für %s fehlgeschlagen", self.climate_entity, exc_info=True)
+
     async def async_set_custom_slot(
         self, day: Any, slot: int, time_value: Any = None, temperature: float | None = None
     ) -> None:
@@ -613,13 +636,14 @@ class ProfileManager:
         vor der Tageszeit. So muss um Mitternacht nichts geschrieben werden.
         """
         t = now.hour * 60 + now.minute
-        weekday = now.weekday()
+        today = now.date()
         if self.send_day <= t < self.send_evening:
-            return [list(s) for s in week[str(weekday)]]
-        # a = Tag, dessen Abend läuft; b = Tag, dessen Morgen folgt
-        a = weekday if t >= self.send_evening else (weekday - 1) % 7
-        b = (a + 1) % 7
-        prev = (a - 1) % 7
+            return [list(s) for s in week[str(self._plan_day(today))]]
+        # a = Tag, dessen Abend läuft; b = Tag, dessen Morgen folgt (als Plan-Wochentag)
+        a_date = today if t >= self.send_evening else today - timedelta(days=1)
+        a = self._plan_day(a_date)
+        b = self._plan_day(a_date + timedelta(days=1))
+        prev = self._plan_day(a_date - timedelta(days=1))
 
         def key(s):
             return int(s[0]) * 60 + int(s[1])
@@ -667,6 +691,7 @@ class ProfileManager:
         self._custom_timer = None
         try:
             if self.custom_active:
+                await self._async_before_transfer()
                 await self.coordinator.async_push_dp30()
         except HomeAssistantError as err:
             _LOGGER.warning("Tageswechsel für %s fehlgeschlagen (%s), neuer Versuch in 5 min", self.climate_entity, err)
@@ -840,7 +865,7 @@ class ProfileManager:
                 "temperature": self.boost.get("temperature"),
             }
         default = self.default_profile
-        return {
+        attrs = {
             "profiles": [
                 {
                     "name": p["name"],
@@ -870,3 +895,9 @@ class ProfileManager:
             "boost_duration": self.boost_duration,
             "boost_temperature": self.boost_temperature,
         }
+        # Zusatzfunktionen: nur wenn eingeschaltet, sonst bleiben die Attribute wie bisher
+        if self.plan_day_for is not None:
+            attrs["custom"]["plan_today"] = self._plan_day(dt_util.now().date())
+        if self.automatic:
+            attrs["automatic"] = dict(self.automatic)
+        return attrs
