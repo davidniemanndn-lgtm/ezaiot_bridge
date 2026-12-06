@@ -43,7 +43,7 @@ class EzaiotSaveScheduleButton(ButtonEntity):
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
             manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W Zeitplan",
+            model="R9Lite / V8W",
         )
 
     async def async_press(self) -> None:
@@ -65,7 +65,7 @@ class EzaiotSaveDisplayButton(ButtonEntity):
             identifiers={(DOMAIN, entry_id)},
             name=coordinator.name,
             manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W Zeitplan",
+            model="R9Lite / V8W",
         )
 
     async def async_press(self) -> None:

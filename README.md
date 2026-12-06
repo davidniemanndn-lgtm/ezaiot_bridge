@@ -30,7 +30,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
   - [2. Window & door shut-off (optional)](#2-window--door-shut-off-optional)
   - [3. Add the dashboard card](#3-add-the-dashboard-card)
 - [Using the card](#using-the-card)
-- [Schedule profiles, vacation & boost](#schedule-profiles-vacation--boost)
+- [Schedule profiles & boost](#schedule-profiles--boost)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
@@ -126,6 +126,8 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 - **Display names:** give every contact its own short name, e.g. *Large* instead of *Bedroom large window*. Leave a field empty to use the automatic name.
 - **More entities:** floor temperature, schedule mode, anti-frost and child lock are detected automatically. Set them here only if detection picks the wrong entity.
 - **Show floor temperature:** *In the dial* (below the room temperature) or *As chip*.
+- **Show profile row:** shows the *Profile* and *Boost* buttons below the mode buttons.
+- **Profile row per user:** *Show only for these users* or *Hide for these users* – tick the users in the list (admins only). Everyone else sees the card without the Profile and Boost buttons.
 - **Always collapse schedule when opening:** the schedule section starts collapsed every time you open the dashboard.
 
 ---
@@ -139,15 +141,25 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | 🅰️ **Auto** | Switches to the weekly schedule. **Long press** collapses / expands the schedule section. |
 | 🔥 **Manual** | Fixed target temperature (manual mode). Highlighted while active. |
 | ⏻ **Off** | Turns the thermostat off. Red while off. |
+| 📅 **Profile** | Shows the selected schedule profile; tap to open the profile list (see [profiles](#schedule-profiles--boost)). |
+| 🚀 **Boost** | Heats for a while at a higher temperature, with a countdown; tap again to stop. |
 
 **Schedule section:**
 
 - Choose the schedule mode.
 - Adjust times and temperatures.
 - Set display dimming.
-- Press **Save** to send everything to the thermostat. Changes are only sent when you press Save, so you can edit several slots first.
+- Press **Save** to send the schedule and display settings to the thermostat. Changes are stored in the selected profile right away, but the thermostat only gets them when you press Save, so you can edit several slots first.
 
-**Long press** a contact chip or the floor temperature to open its details/history (a short tap does nothing, so nothing opens by accident while scrolling). A **long press on the center of the dial** opens the thermostat's details.
+**Long press** gestures (a short tap does nothing, so nothing opens by accident while scrolling):
+
+| Long press on | Opens |
+|---|---|
+| a door / window chip | details and history of the contact |
+| the **target temperature** in the dial | history and activity of the thermostat |
+| another part of the dial center | details of the thermostat |
+| the floor temperature in the dial | details and history of the floor sensor |
+| the **Auto** button | collapses / expands the schedule section |
 
 ### Custom schedule mode
 
@@ -170,10 +182,10 @@ How it works: the thermostat runs in *daily* mode and the bridge writes the matc
 
 ---
 
-## Schedule profiles, vacation & boost
+## Schedule profiles & boost
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-profiles.png" alt="Profile list with periods and boost" width="480">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-profiles.png" alt="Profile list with periods" width="480">
 </p>
 
 Below the mode buttons the card shows **Profile** (with the selected profile, e.g. *Normal*) and **Boost**. Profiles are stored per thermostat in the bridge, so they work on every dashboard, survive restarts and can be used in automations.
@@ -304,7 +316,11 @@ The card finds the bridge entities through the entity registry, so it works with
 - **The card doesn't show up or still looks old after an update:** reload the page with a cleared cache. In the companion app: *Settings → Companion app → Troubleshooting → Reset frontend cache*.
 - **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat (Tuya Local)* and that the Tuya Local `schedule_base64` entity has a value.
 - **Floor temperature is shown as a chip although "In the dial" is selected:** the card couldn't find the dial's info area, for example after a Home Assistant frontend change. It falls back to the chip automatically. Please open an issue.
-- **A contact doesn't turn the heating off:** contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
+- **A contact doesn't turn the heating off:**
+  - The heating is switched off only after the contact has been open for the *delay when opening* (default **30 s**). For a quick test, set it to 0.
+  - Contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
+  - A contact shown in red as *unknown entity* under *Configure* doesn't exist (anymore), e.g. after renaming. Remove it and select the correct one.
+  - Check the *Window/door shut-off* switch: it must be on, and its attributes show the configured and currently open contacts.
 
 ---
 
