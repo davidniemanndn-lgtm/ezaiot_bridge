@@ -32,7 +32,17 @@ const I18N = {
       holiday: "Feiertag: Plan von {day}",
     },
     cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
-    wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten" },
+    wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten", preheat: "Vorheizen: {rate} °C/h" },
+    rs: {
+      chip_range: "Eingeschränkt: ±{r} °C",
+      chip_profile: "Eingeschränkt: nur Profile",
+      chip_view: "Nur Ansicht",
+      range: "Hier darfst du nur die Temperatur ändern (±{r} °C um den Zeitplan).",
+      profile: "Hier darfst du nur das Profil wechseln.",
+      view: "Diese Karte ist für dich nur zur Ansicht.",
+      clamped: "Begrenzt auf {t} °C (erlaubt {lo}–{hi} °C).",
+      no_base: "Zeitplan-Temperatur unbekannt, die Änderung ist gesperrt.",
+    },
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
     display_dimming: "Display-<br/>dimmung",
@@ -90,6 +100,9 @@ const I18N = {
         profile_users_mode: "Profil-Reihe pro Benutzer",
         show_countdown: "Countdown der Fensterabschaltung",
         show_week_graph: "Wochenübersicht als Grafik",
+        restrict_users: "Eingeschränkte Benutzer",
+        restrict_mode: "Diese Benutzer dürfen",
+        restrict_range: "Erlaubte Abweichung (°C)",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -111,11 +124,20 @@ const I18N = {
           "Zeigt ein Schildchen „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
           "Zeigt über dem Zeitplan eine farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung.",
+        restrict_users:
+          "Leer lassen = keine Einschränkung. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
+        restrict_mode:
+          "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
+        restrict_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
       users_include: "Nur für diese Benutzer anzeigen",
       users_exclude: "Für diese Benutzer ausblenden",
+      restrict: "Einschränkung pro Benutzer (Kindersicherung)",
+      restrict_opt_range: "Temperatur ändern, aber begrenzt",
+      restrict_opt_profile: "Nur das Profil wechseln",
+      restrict_opt_view: "Nur ansehen",
       contact_names: "Anzeigenamen der Tür- und Fensterkontakte",
       contact_names_helper: "Leer lassen für den automatischen Namen.",
       floor_chip: "Als Schildchen",
@@ -141,7 +163,17 @@ const I18N = {
       holiday: "Holiday: plan of {day}",
     },
     cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
-    wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it" },
+    wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it", preheat: "Pre-heating: {rate} °C/h" },
+    rs: {
+      chip_range: "Restricted: ±{r} °C",
+      chip_profile: "Restricted: profiles only",
+      chip_view: "View only",
+      range: "You may only change the temperature here (±{r} °C around the schedule).",
+      profile: "You may only switch the profile here.",
+      view: "This card is view-only for you.",
+      clamped: "Limited to {t} °C (allowed {lo}–{hi} °C).",
+      no_base: "Schedule temperature unknown, the change is blocked.",
+    },
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
     display_dimming: "Display<br/>dimming",
@@ -199,6 +231,9 @@ const I18N = {
         profile_users_mode: "Profile row per user",
         show_countdown: "Window shut-off countdown",
         show_week_graph: "Week overview graph",
+        restrict_users: "Restricted users",
+        restrict_mode: "These users may",
+        restrict_range: "Allowed deviation (°C)",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -220,11 +255,20 @@ const I18N = {
           "Shows a chip \"Off in 25 s\" / \"On in 8 s\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
           "Shows a coloured Mon–Sun timeline with the temperatures and a now marker above the schedule.",
+        restrict_users:
+          "Leave empty = no restriction. Applies to this card only, not to other dashboards or the entities themselves.",
+        restrict_mode:
+          "Schedule, mode buttons and detail dialogs are always locked for these users.",
+        restrict_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
       users_include: "Show only for these users",
       users_exclude: "Hide for these users",
+      restrict: "Restriction per user (child lock)",
+      restrict_opt_range: "Change the temperature, within limits",
+      restrict_opt_profile: "Only switch the profile",
+      restrict_opt_view: "View only",
       contact_names: "Display names of door and window contacts",
       contact_names_helper: "Leave empty for the automatic name.",
       floor_chip: "As chip",
@@ -258,6 +302,9 @@ const fmtCountdown = (tpl, iso) => {
 };
 
 const fmt = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+const fmtNum = (n, hass) => Number(n).toLocaleString(detectLang(hass), { maximumFractionDigits: 1 });
+// Markiert die geprüfte hass-Kopie für eingeschränkte Benutzer (zeigt auf das Original)
+const GUARD_RAW = Symbol("ezaiotGuardRaw");
 
 // Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
 // falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
@@ -298,6 +345,15 @@ class EzaiotThermostatCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._built = false;
     this._thermostatCard = null;
+    // Eingeschränkte Benutzer: Detail-Dialoge (darin wäre alles bedienbar) nur für Sensoren
+    this.addEventListener("hass-more-info", (ev) => {
+      if (!this._restrict) return;
+      const id = String(ev.detail?.entityId || "");
+      if (/^(sensor|binary_sensor)\./.test(id)) return;
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      this._restrictToast(this._restrictMessage());
+    });
   }
 
   setConfig(config) {
@@ -463,6 +519,119 @@ class EzaiotThermostatCard extends HTMLElement {
       computeLabel: (schema) => tr().labels[schema.name],
       computeHelper: (schema) => tr().helpers[schema.name],
     };
+  }
+
+  // ------------------------------------------------ Einschränkung pro Benutzer
+  // Nur in dieser Karte: Dienstaufrufe laufen über eine Kopie von hass, deren
+  // callService prüft, was der Benutzer darf. Ohne restrict_users ändert sich nichts.
+  _restriction(hass) {
+    const cfg = this.config;
+    if (!cfg || cfg.demo) return null;
+    const users = Array.isArray(cfg.restrict_users) ? cfg.restrict_users : [];
+    if (!users.length || !users.includes(hass?.user?.id)) return null;
+    const mode = ["range", "profile", "view"].includes(cfg.restrict_mode) ? cfg.restrict_mode : "range";
+    let range = parseFloat(cfg.restrict_range);
+    if (isNaN(range) || range < 0) range = 2;
+    return { mode, range: Math.min(range, 10) };
+  }
+
+  _guardHass(hass) {
+    const rule = this._restriction(hass);
+    this._restrict = rule;
+    if (!rule) return hass;
+    const key = JSON.stringify(rule);
+    if (this._guardRaw === hass && this._guardKey === key && this._guarded) return this._guarded;
+    const callService = (domain, service, data, ...rest) => {
+      const verdict = this._checkCall(rule, domain, service, data || {});
+      if (verdict.message) this._restrictToast(verdict.message);
+      if (verdict.block) {
+        this._resyncDial();
+        return Promise.resolve();
+      }
+      const call = hass.callService(domain, service, verdict.data || data, ...rest);
+      if (verdict.data) Promise.resolve(call).finally(() => this._resyncDial());
+      return call;
+    };
+    this._guardRaw = hass;
+    this._guardKey = key;
+    this._guarded = { ...hass, callService, [GUARD_RAW]: hass };
+    return this._guarded;
+  }
+
+  _restrictMessage() {
+    const rule = this._restrict;
+    const tr = t(this._rawHass || this._hass).rs;
+    if (!rule) return "";
+    return fmt(tr[rule.mode], { r: fmtNum(rule.range, this._rawHass) });
+  }
+
+  _restrictToast(message) {
+    if (!message) return;
+    this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
+  }
+
+  // Zieltemperatur des Thermostats neu aus dem Zustand lesen (nach gesperrter/begrenzter Eingabe)
+  _resyncDial() {
+    clearTimeout(this._resyncTimer);
+    this._resyncTimer = setTimeout(() => {
+      const card = this._thermostatCard;
+      const hass = this._guarded;
+      const st = hass?.states?.[this.config.entity];
+      if (!card || !st) return;
+      card.hass = { ...hass, states: { ...hass.states, [this.config.entity]: { ...st } } };
+    }, 400);
+  }
+
+  // Temperatur des aktuellen Zeitfensters laut Zeitplan (Bezug für ±X), sonst null
+  _planTempNow(hass) {
+    const resolved = this._resolveEntities(hass);
+    const bridge = this._profileState(hass, resolved);
+    const sel = resolved.scheduleSelect ? hass.states[resolved.scheduleSelect] : null;
+    const mode = bridge?.scheduleMode || sel?.state;
+    const plan = mode ? this._weekPlan(hass, resolved, mode) : null;
+    if (!plan || !plan.some((d) => d.length)) return null;
+    const now = new Date();
+    const custom = String(mode) === "custom" ? this._customState() : null;
+    const today = custom?.today ?? (now.getDay() + 6) % 7;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    for (let back = 0; back < 7; back++) {
+      const day = plan[(today - back + 7) % 7] || [];
+      const cands = back === 0 ? day.filter((s) => s[0] <= nowMin) : day;
+      if (cands.length) return cands[cands.length - 1][1];
+    }
+    return null;
+  }
+
+  _checkCall(rule, domain, service, data) {
+    const hass = this._rawHass;
+    const tr = t(hass).rs;
+    const ids = [].concat(data.entity_id || []);
+    const blocked = { block: true, message: this._restrictMessage() };
+    if (rule.mode === "profile") {
+      const ps = this._ps || this._profileState(hass, this._resolveEntities(hass));
+      if (domain === "ezaiot_bridge" && service === "select_profile") return {};
+      if (domain === "select" && service === "select_option" && ps && ids.length === 1 && ids[0] === ps.id) return {};
+      return blocked;
+    }
+    if (rule.mode === "range") {
+      const temp = parseFloat(data.temperature);
+      const isOwn = ids.length === 1 && ids[0] === this.config.entity;
+      if (domain !== "climate" || service !== "set_temperature" || !isOwn || isNaN(temp)
+        || data.target_temp_low !== undefined || data.target_temp_high !== undefined || data.hvac_mode !== undefined) {
+        return blocked;
+      }
+      const base = this._planTempNow(hass);
+      if (base === null || base === undefined || isNaN(base)) return { block: true, message: tr.no_base };
+      const lo = base - rule.range;
+      const hi = base + rule.range;
+      if (temp >= lo - 1e-6 && temp <= hi + 1e-6) return {};
+      const clamped = Math.round(Math.min(hi, Math.max(lo, temp)) * 10) / 10;
+      return {
+        data: { ...data, temperature: clamped },
+        message: fmt(tr.clamped, { t: fmtNum(clamped, hass), lo: fmtNum(lo, hass), hi: fmtNum(hi, hass) }),
+      };
+    }
+    return blocked;
   }
 
   _resolveEntities(hass) {
@@ -1151,6 +1320,8 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .week-graph .wg-head {
           display: flex;
+          flex-wrap: wrap;
+          gap: 0 12px;
           justify-content: space-between;
           font-size: 12px;
           opacity: 0.7;
@@ -1442,6 +1613,14 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .save-btn ha-icon {
           --mdc-icon-size: 17px;
+        }
+        /* Einschränkung pro Benutzer: Zeitplan weg, Modus-Buttons nur als Anzeige */
+        ha-card.restricted .schedule-panel {
+          display: none;
+        }
+        ha-card.restricted .mode-btn {
+          opacity: 0.55;
+          cursor: not-allowed;
         }
       </style>
 
@@ -1940,7 +2119,9 @@ class EzaiotThermostatCard extends HTMLElement {
     const today = custom ? custom.today ?? (now.getDay() + 6) % 7 : (now.getDay() + 6) % 7;
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const sel = custom ? this._customDay ?? today : null;
-    const sig = JSON.stringify([plan, today, nowMin, sel, detectLang(hass)]);
+    const ph = custom ? this._profileState(hass, resolved)?.preheat : null;
+    const preheat = ph?.active && ph.rate ? fmt(tr.wg.preheat, { rate: fmtNum(ph.rate, hass) }) : "";
+    const sig = JSON.stringify([plan, today, nowMin, sel, detectLang(hass), preheat]);
     box.hidden = false;
     if (sig === this._wgSig) return;
     this._wgSig = sig;
@@ -1997,7 +2178,7 @@ class EzaiotThermostatCard extends HTMLElement {
     svg += `<circle cx="${nx}" cy="${ny - 2}" r="2" fill="currentColor" pointer-events="none"/>`;
     const height = TOP + 7 * (H + G);
     box.innerHTML = `
-      <div class="wg-head"><span>${escapeHtml(tr.wg.title)}</span><span>${custom ? escapeHtml(tr.wg.tap) : `${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C`}</span></div>
+      <div class="wg-head"><span>${escapeHtml(tr.wg.title)}${preheat ? ` · ${escapeHtml(preheat)}` : ""}</span><span>${custom ? escapeHtml(tr.wg.tap) : `${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C`}</span></div>
       <svg viewBox="0 0 ${L + W + 2} ${height}" role="img" aria-label="${escapeHtml(tr.wg.title)}">${svg}</svg>`;
     if (custom) {
       box.querySelectorAll(".wg-row.tap").forEach((g) =>
@@ -2024,6 +2205,7 @@ class EzaiotThermostatCard extends HTMLElement {
       scheduleMode: a.schedule_mode || null,
       custom: a.custom || null,
       automatic: a.automatic || null,
+      preheat: a.preheat || null,
       boost: a.boost || null,
       boostDuration: a.boost_duration,
       boostTemp: a.boost_temperature,
@@ -2058,7 +2240,8 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!row) return;
     const users = Array.isArray(this.config.profile_users) ? this.config.profile_users : [];
     const listed = users.includes(hass.user?.id);
-    const allowed = !users.length || (this.config.profile_users_mode === "exclude" ? !listed : listed);
+    const allowed = (!users.length || (this.config.profile_users_mode === "exclude" ? !listed : listed))
+      && (!this._restrict || this._restrict.mode === "profile");
     const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
     const badge = this.shadowRoot.querySelector("#schedule-profile");
@@ -2070,7 +2253,8 @@ class EzaiotThermostatCard extends HTMLElement {
     }
     const tr = t(hass).pf;
     if (badge) badge.textContent = ps.selected ? fmt(tr.schedule_of, { name: ps.selected }) : "";
-    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, ps.automatic, detectLang(hass)]);
+    const noBoost = !!this._restrict;
+    const sig = JSON.stringify([ps.profiles, ps.selected, ps.running, !!ps.boost, ps.automatic, detectLang(hass), noBoost]);
     if (sig !== this._profileSig) {
       this._profileSig = sig;
       const label = ps.selected || tr.profile;
@@ -2081,8 +2265,8 @@ class EzaiotThermostatCard extends HTMLElement {
       row.innerHTML =
         `<button type="button" class="pf-btn wide ${this._panel ? "open" : ""}" data-kind="profiles" title="${escapeHtml(pfTitle)}">
           <ha-icon icon="${pfIcon}"></ha-icon><span>${escapeHtml(label)}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>` +
-        `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
-          <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`;
+        (noBoost ? "" : `<button type="button" class="pf-btn ${ps.boost ? "boost-active" : ""}" data-kind="boost" title="${escapeHtml(fmt(tr.boost_hint, { min: ps.boostDuration ?? 30, temp: ps.boostTemp ?? 24 }))}">
+          <ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span class="boost-label">${escapeHtml(tr.boost)}</span></button>`);
       row.querySelectorAll(".pf-btn").forEach((btn) => this._bindProfileButton(btn));
       if (this._panel) this._renderPanel();
     }
@@ -2498,6 +2682,9 @@ class EzaiotThermostatCard extends HTMLElement {
 
   set hass(hass) {
     if (!hass || !hass.states) return;
+    if (hass[GUARD_RAW]) hass = hass[GUARD_RAW];
+    this._rawHass = hass;
+    hass = this._guardHass(hass);
     this._hass = hass;
     currentLang = hass.locale?.language || hass.language || currentLang;
     if (this.config?.demo) {
@@ -2515,6 +2702,7 @@ class EzaiotThermostatCard extends HTMLElement {
       if (this._thermostatCard) {
         this._thermostatCard.hass = hass;
       }
+      this.shadowRoot.querySelector("ha-card")?.classList.toggle("restricted", !!this._restrict);
 
       const chipRow = this.shadowRoot.querySelector("#chip-row");
       const chips = [];
@@ -2579,6 +2767,16 @@ class EzaiotThermostatCard extends HTMLElement {
           }
         }
       }
+      if (this._restrict) {
+        const rs = t(hass).rs;
+        const r = this._restrict;
+        chips.push({
+          entity: "",
+          icon: r.mode === "view" ? "mdi:eye-lock-outline" : "mdi:account-lock-outline",
+          label: r.mode === "range" ? fmt(rs.chip_range, { r: fmtNum(r.range, hass) }) : r.mode === "profile" ? rs.chip_profile : rs.chip_view,
+          open: false,
+        });
+      }
       // Nur neu zeichnen, wenn sich etwas geändert hat (sonst bricht ein langer Druck ab)
       const chipSig = JSON.stringify(chips);
       if (chipSig !== this._chipSig) {
@@ -2597,6 +2795,7 @@ class EzaiotThermostatCard extends HTMLElement {
       // Details erst bei langem Druck öffnen; kurzes Antippen tut nichts
       chipRow.querySelectorAll(".info-chip").forEach((el) => {
         this._bindLongPress(el, () => {
+          if (!el.dataset.moreInfo) return;
           const ev = new Event("hass-more-info", { bubbles: true, composed: true });
           ev.detail = { entityId: el.dataset.moreInfo };
           this.dispatchEvent(ev);
@@ -2783,6 +2982,12 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
       profile_users_mode: cfg.profile_users_mode === "exclude" ? "exclude" : "include",
+      ...(Array.isArray(cfg.restrict_users) && cfg.restrict_users.length
+        ? {
+            restrict_mode: ["range", "profile", "view"].includes(cfg.restrict_mode) ? cfg.restrict_mode : "range",
+            restrict_range: cfg.restrict_range ?? 2,
+          }
+        : {}),
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
@@ -2830,6 +3035,41 @@ class EzaiotThermostatCardEditor extends HTMLElement {
           selector: { select: { multiple: true, mode: "list", options: this._users } },
         }
       );
+      const ed = t(this._hass).editor;
+      const restrictFields = [
+        { name: "restrict_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
+      ];
+      if (Array.isArray(data.restrict_users) && data.restrict_users.length) {
+        restrictFields.push(
+          {
+            name: "restrict_mode",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "range", label: ed.restrict_opt_range },
+                  { value: "profile", label: ed.restrict_opt_profile },
+                  { value: "view", label: ed.restrict_opt_view },
+                ],
+              },
+            },
+          }
+        );
+        if (data.restrict_mode === "range") {
+          restrictFields.push({
+            name: "restrict_range",
+            selector: { number: { min: 0, max: 5, step: 0.5, mode: "box", unit_of_measurement: "°C" } },
+          });
+        }
+      }
+      schema.push({
+        type: "expandable",
+        name: "",
+        flatten: true,
+        title: ed.restrict,
+        icon: "mdi:account-lock-outline",
+        schema: restrictFields,
+      });
     }
     return { schema, base };
   }
@@ -2842,7 +3082,8 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = this._formData();
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}`;
+    const restrictKey = Array.isArray(data.restrict_users) && data.restrict_users.length ? data.restrict_mode : "";
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -2875,8 +3116,15 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors", "profile_users"]) {
+    for (const key of ["door_sensors", "window_sensors", "profile_users", "restrict_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
+    }
+    // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
+    if (!value.restrict_users) {
+      delete value.restrict_mode;
+      delete value.restrict_range;
+    } else if (value.restrict_mode !== "range") {
+      delete value.restrict_range;
     }
     if (value.entity) delete value.demo;
     this._config = value;

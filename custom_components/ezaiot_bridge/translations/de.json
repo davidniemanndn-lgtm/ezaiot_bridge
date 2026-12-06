@@ -89,6 +89,18 @@
               "track_heating": "Zählt, wie lange das Thermostat heute geheizt hat (aus „hvac_action“). Wird um Mitternacht auf 0 gesetzt.",
               "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. 0 = aus."
             }
+          },
+          "preheat": {
+            "name": "Aufheizzeit lernen (optional)",
+            "description": "Standardmäßig aus. Wirkt nur im benutzerdefinierten Wochenplan.",
+            "data": {
+              "preheat_learn": "Aufheizzeit lernen und früher anfangen",
+              "preheat_max_minutes": "Höchstens so viel früher"
+            },
+            "data_description": {
+              "preheat_learn": "Misst bei jedem Anstieg der Zieltemperatur, wie schnell der Raum warm wird (°C pro Stunde). Ab zwei Messungen beginnen wärmere Zeitfenster des eigenen Wochenplans so viel früher, dass die Temperatur zur eingestellten Uhrzeit erreicht ist. Der gespeicherte Plan bleibt unverändert.",
+              "preheat_max_minutes": "Obergrenze für den Vorlauf in Minuten."
+            }
           }
         }
       }

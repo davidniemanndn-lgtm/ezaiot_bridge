@@ -50,7 +50,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
-- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time and energy sensors, and a profile backup (export/import).
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time and energy sensors, a profile backup (export/import), a restricted card for selected users (e.g. children) and learned pre-heating in *Custom* mode.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -150,6 +150,13 @@ The collapsible section **Heating time and energy (optional)** is off by default
 | **Sensor "Heating time today"** | Creates a sensor that counts how long the thermostat has been heating today (from its `hvac_action`). Reset at midnight, survives restarts. |
 | **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. 0 = off. |
 
+The collapsible section **Learn heat-up time (optional)** is off by default as well:
+
+| Option | Description |
+|---|---|
+| **Learn heat-up time and start earlier** | Learns how fast the room warms up and starts warmer slots of the *Custom* week plan earlier, see [pre-heating](#pre-heating). |
+| **At most this much earlier** | Upper limit for the head start (default 120 min). |
+
 How it behaves:
 
 - If you switch the heating back on yourself while a window is open, the bridge leaves it on.
@@ -218,6 +225,26 @@ Both are off by default and can be switched on in the card editor:
 - **Window shut-off countdown** (`show_countdown`): while the bridge's [window shut-off](#2-window--door-shut-off-optional) is waiting, a chip shows *Off in 25 s* or *On in 8 s*. While the heating is paused it shows *Heating paused*. Needs contacts configured in the integration options.
 - **Week overview** (`show_week_graph`): a Mon–Sun timeline coloured by temperature (blue = cool, red = warm) with a marker for *now*. It follows the schedule mode (5+2, 6+1, daily or custom). In *Custom* mode, tap a day to open it in the schedule below.
 
+### Restrict the card per user (optional)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-restricted.png" alt="Card for a restricted user: the temperature can only be changed by ±2 °C" width="320">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/editor-restrict.png" alt="Card editor: restriction per user" width="320">
+</p>
+
+For a kids' room, for example, you can restrict what selected users may do in this card. Open **Restriction per user (child lock)** in the card editor (requires an admin account) and tick the users. Then choose what they may do:
+
+| Mode | What these users can do |
+|---|---|
+| **Change the temperature, within limits** (`range`) | Change the target temperature by at most ±X °C around the temperature of the current schedule slot (default ±2 °C). Larger changes are limited, e.g. 21 °C in the plan → 19–23 °C. |
+| **Only switch the profile** (`profile`) | Select another [profile](#schedule-profiles--boost). Boost and editing profiles are not available. |
+| **View only** (`view`) | Look, but change nothing. |
+
+In every mode the schedule section is hidden, the mode buttons only show the state, and detail dialogs of the thermostat (where everything could be changed) don't open. A chip such as *Restricted: ±2 °C* shows the restriction, and a short message explains why an action was blocked. Everyone else uses the card as usual.
+
+> **Note:** This only restricts **this card**. The users can still reach the thermostat in other dashboards, in the entity settings or with automations. For a real child lock, give them a non-admin account and a dashboard of their own that only contains this card. The thermostat's own child lock (the hand button) blocks the buttons on the device.
+
 ### Custom schedule mode (week plan)
 
 <p align="center">
@@ -240,6 +267,8 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
 <a id="holidays"></a>**Holidays:** with a Workday sensor set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). The bridge asks Workday about yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+
+<a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
 
 **Multiple custom plans:** the week plan is stored in the selected **profile**. Create one profile per plan (e.g. *Normal*, *Shift work*, *Home office*), set each to *Custom* and switch between them, or give them a period (see below).
 
@@ -414,6 +443,10 @@ profile_users:                               # optional: users for the profile r
 profile_users_mode: include                  # include = only these users see it, exclude = hidden for them
 show_countdown: true                         # optional: window shut-off countdown chip
 show_week_graph: true                        # optional: coloured week overview
+restrict_users:                              # optional: users with a restricted card
+  - 1234567890abcdef1234567890abcdef
+restrict_mode: range                         # range (default), profile or view
+restrict_range: 2                            # ±°C around the schedule temperature (range only)
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -434,6 +467,9 @@ lock_entity: lock.living_room_heating_child_lock
 | `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. |
 | `show_countdown` | `false` | Chip with the countdown of the window shut-off (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
 | `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. In *Custom* mode a tap on a day opens it. |
+| `restrict_users` | none | User IDs with a [restricted card](#restrict-the-card-per-user-optional). Empty = no restriction. |
+| `restrict_mode` | `range` | `range`: temperature ±`restrict_range` around the schedule. `profile`: only switch profiles. `view`: view only. |
+| `restrict_range` | `2` | Allowed deviation in °C for `range`. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
@@ -447,7 +483,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **8 schedule slots:** time (`time`) and target temperature (`number`) each
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
-- **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state
+- **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state (and, with pre-heating switched on, `preheat`: learned rate, number of measurements and whether it is active)
 - **Heating time today** and **Heating energy (estimated)** sensors, if switched on in the options
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 
@@ -480,6 +516,8 @@ The card finds the bridge entities through the entity registry, so it works with
   - A contact shown in red as *unknown entity* under *Configure* doesn't exist (anymore), e.g. after renaming. Remove it and select the correct one.
   - Check the *Window/door shut-off* switch: it must be on, and its attributes show the configured and currently open contacts.
 - **The away profile is not selected:** a running period has priority. Also check that every selected person has a known state (not *unknown*), that the profile name exists, and that the delay has passed.
+- **A restricted user can still change everything somewhere else:** the restriction only applies to the card. Use a non-admin account and a dashboard of its own, see [restrict the card per user](#restrict-the-card-per-user-optional).
+- **Pre-heating doesn't start earlier:** it only works in *Custom* mode and needs two complete measurements. Check the `preheat` attribute of the *Schedule profile* entity (`samples`, `active`). Changed times reach the thermostat at the next transfer (daytime or evening).
 - **No notification arrives:** check the service name under *Configure → Notifications* (e.g. `notify.mobile_app_my_phone`, see *Developer tools → Actions*). The window notification is sent only once per opening and only for contacts selected in the integration options.
 
 ---

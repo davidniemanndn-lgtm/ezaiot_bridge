@@ -168,6 +168,9 @@ class ProfileManager:
         self.before_transfer: list[Callable[[], Awaitable[None]]] = []
         # Optional (Abwesenheit/Kalender): automatisch gewähltes Profil {"profile", "reason"}
         self.automatic: dict[str, Any] | None = None
+        # Optional (Aufheizzeit lernen): verschiebt Zeitfenster des Wochenplans fürs Gerät
+        self.plan_adjust: Callable[[dict[str, list[list[float]]]], dict[str, list[list[float]]]] | None = None
+        self.preheat_info: Callable[[], dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------ Listener
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -669,7 +672,13 @@ class ProfileManager:
         profile = self.profiles.get(self.selected or "")
         if not profile:
             return out
-        plan = self._device_plan(self._ensure_week(profile), dt_util.now())
+        week = self._ensure_week(profile)
+        if self.plan_adjust is not None:
+            try:
+                week = self.plan_adjust(week)
+            except Exception:  # noqa: BLE001 - Zusatzfunktion darf die Übertragung nicht verhindern
+                _LOGGER.warning("Vorheizen für %s fehlgeschlagen, Plan unverändert", self.climate_entity, exc_info=True)
+        plan = self._device_plan(week, dt_util.now())
         return [ScheduleSlot(int(h), int(m), float(t)) for h, m, t in plan] + out[6:]
 
     @callback
@@ -999,4 +1008,6 @@ class ProfileManager:
             attrs["custom"]["plan_today"] = self._plan_day(dt_util.now().date())
         if self.automatic:
             attrs["automatic"] = dict(self.automatic)
+        if self.preheat_info is not None:
+            attrs["preheat"] = self.preheat_info()
         return attrs
