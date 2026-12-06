@@ -14,6 +14,8 @@ from .const import (
     CONF_CLIMATE_ENTITY,
     CONF_CLOSE_DELAY,
     CONF_CONTACT_SENSORS,
+    CONF_CUSTOM_DAY_TIME,
+    CONF_CUSTOM_EVENING_TIME,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_NAME,
@@ -21,6 +23,8 @@ from .const import (
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
+    DEFAULT_CUSTOM_DAY_TIME,
+    DEFAULT_CUSTOM_EVENING_TIME,
     DEFAULT_OPEN_DELAY,
     DOMAIN,
 )
@@ -137,10 +141,16 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
     """Optionen: Fenster-/Türkontakte und Boost."""
 
     async def async_step_init(self, user_input=None):
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            day = str(user_input.get(CONF_CUSTOM_DAY_TIME, DEFAULT_CUSTOM_DAY_TIME))[:5]
+            evening = str(user_input.get(CONF_CUSTOM_EVENING_TIME, DEFAULT_CUSTOM_EVENING_TIME))[:5]
+            if evening <= day:
+                errors[CONF_CUSTOM_EVENING_TIME] = "evening_before_day"
+            else:
+                return self.async_create_entry(title="", data=user_input)
 
-        options = self.config_entry.options
+        options = {**self.config_entry.options, **(user_input or {})}
         schema = vol.Schema(
             {
                 vol.Optional(
@@ -185,6 +195,14 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                vol.Optional(
+                    CONF_CUSTOM_DAY_TIME,
+                    default=options.get(CONF_CUSTOM_DAY_TIME, DEFAULT_CUSTOM_DAY_TIME),
+                ): selector.TimeSelector(),
+                vol.Optional(
+                    CONF_CUSTOM_EVENING_TIME,
+                    default=options.get(CONF_CUSTOM_EVENING_TIME, DEFAULT_CUSTOM_EVENING_TIME),
+                ): selector.TimeSelector(),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

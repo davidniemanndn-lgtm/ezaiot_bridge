@@ -19,13 +19,16 @@ const I18N = {
     },
     modes: { "5_2": "Woche+Wochenende", "6_1": "Mo.-Sa.+So.", "7": "täglich", custom: "Benutzerdefiniert" },
     cm: {
-      weekend: "Wochenende an",
       days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
-      start: "Beginnt am Vortag um",
-      end: "Endet am letzten Tag um",
-      now_week: "Jetzt: Wochentag-Plan · Wechsel {when}",
-      now_weekend: "Jetzt: Wochenend-Plan · Wechsel {when}",
-      hint: "An den markierten Tagen gelten die Zeiten „WE: Tag“ und „WE: Nacht“. 00:00 = genau um Mitternacht.",
+      days_long: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+      status: "Wochenplan · heute: {today} · Übertragung {t1} / {t2}",
+      edit_day: "Tag bearbeiten",
+      editing: "Zeitfenster für {day}",
+      copy: "Auf andere Tage kopieren",
+      copy_to: "{day} kopieren nach:",
+      copy_do: "Kopieren",
+      cancel: "Abbrechen",
+      hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Der Plan geht um {t1} und {t2} ans Thermostat, nachts nie. Was gerade gilt, wird sofort übertragen.",
     },
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
@@ -114,13 +117,16 @@ const I18N = {
     },
     modes: { "5_2": "Weekdays + weekend", "6_1": "Mon–Sat + Sun", "7": "Daily", custom: "Custom" },
     cm: {
-      weekend: "Weekend on",
       days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
-      start: "Starts the day before at",
-      end: "Ends on the last day at",
-      now_week: "Now: weekday plan · switch {when}",
-      now_weekend: "Now: weekend plan · switch {when}",
-      hint: "On the marked days the \u201cWeekend: Day\u201d and \u201cWeekend: Night\u201d slots apply. 00:00 = exactly at midnight.",
+      days_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      status: "Week plan · today: {today} · sent {t1} / {t2}",
+      edit_day: "Edit day",
+      editing: "Slots for {day}",
+      copy: "Copy to other days",
+      copy_to: "Copy {day} to:",
+      copy_do: "Copy",
+      cancel: "Cancel",
+      hint: "Every day has its own times and temperatures. The plan is sent to the thermostat at {t1} and {t2}, never at night. Changes that apply right now are sent immediately.",
     },
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
@@ -1063,6 +1069,28 @@ class EzaiotThermostatCard extends HTMLElement {
           cursor: pointer;
           padding: 0;
         }
+        .custom-box .cm-day.today {
+          box-shadow: inset 0 -3px 0 #43a047;
+        }
+        .custom-box .cm-btn {
+          height: 32px;
+          padding: 0 12px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: rgba(255, 255, 255, 0.08);
+          color: var(--primary-text-color);
+          font: inherit;
+          cursor: pointer;
+        }
+        .custom-box .cm-btn.primary {
+          background: #43a047;
+          border-color: #43a047;
+          color: #fff;
+        }
+        .custom-box .cm-editing {
+          font-weight: 600;
+          color: #ef6c00;
+        }
         .custom-box .cm-day.on {
           background: #ef6c00;
           border-color: #ef6c00;
@@ -1542,7 +1570,7 @@ class EzaiotThermostatCard extends HTMLElement {
   // Bei "täglich" (Rohwert "7") gibt es keine eigenen Wochenend-Zeiten:
   // die beiden WE-Zeilen werden dann ausgeblendet.
   _updateWeekendVisibility(scheduleMode) {
-    const isDaily = String(scheduleMode ?? "") === "7";
+    const isDaily = ["7", "custom"].includes(String(scheduleMode ?? ""));
     SLOT_META.forEach((meta, idx) => {
       if (meta.key !== "we_tag" && meta.key !== "we_nacht") return;
       const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
@@ -1659,6 +1687,17 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   // ---------------------------------------------------------------- Profile, Urlaub, Boost
+  _sendTimes(c) {
+    const t = (c && c.send_times) || ["09:00", "18:00"];
+    const short = (v) => String(v).replace(/^0(\d):/, "$1:");
+    return { t1: short(t[0]), t2: short(t[1]) };
+  }
+
+  _customState() {
+    const c = this._bridgeState?.custom;
+    return c && c.active && c.week ? c : null;
+  }
+
   _renderCustomBox(hass, bridge) {
     const box = this.shadowRoot.querySelector("#custom-box");
     if (!box) return;
@@ -1669,36 +1708,53 @@ class EzaiotThermostatCard extends HTMLElement {
       return;
     }
     const tr = t(hass).cm;
-    const sig = JSON.stringify([c, detectLang(hass)]);
+    if (this._customDay === undefined || this._customDay === null) this._customDay = c.today ?? 0;
+    const day = this._customDay;
+    const sig = JSON.stringify([day, c.today, c.send_times, detectLang(hass), !!this._copyOpen]);
     box.hidden = false;
-    if (sig === this._customSig || box.contains(this.shadowRoot.activeElement)) return;
+    if (sig === this._customSig) return;
     this._customSig = sig;
-    const days = new Set(c.weekend_days || []);
-    const when = c.next_switch ? this._formatDate(c.next_switch, true) : "–";
+    const copyPanel = this._copyOpen
+      ? `<div class="cm-label">${escapeHtml(fmt(tr.copy_to, { day: tr.days_long[day] }))}</div>
+         <div class="cm-days cm-targets">${tr.days
+           .map((d, i) => (i === day ? `<button type="button" class="cm-day" disabled style="opacity:.35">${escapeHtml(d)}</button>` : `<button type="button" class="cm-day" data-target="${i}">${escapeHtml(d)}</button>`))
+           .join("")}</div>
+         <div class="cm-row" style="justify-content:flex-end;gap:8px"><button type="button" class="cm-btn" data-a="copy-cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="cm-btn primary" data-a="copy-do">${escapeHtml(tr.copy_do)}</button></div>`
+      : `<div class="cm-row" style="justify-content:flex-end"><button type="button" class="cm-btn" data-a="copy-open">${escapeHtml(tr.copy)}</button></div>`;
     box.innerHTML = `
-      <div class="cm-status">${escapeHtml(fmt(c.current === "weekend" ? tr.now_weekend : tr.now_week, { when }))}</div>
-      <div class="cm-label">${escapeHtml(tr.weekend)}</div>
+      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}</div>
+      <div class="cm-label">${escapeHtml(tr.edit_day)}</div>
       <div class="cm-days">${tr.days
-        .map((d, i) => `<button type="button" class="cm-day ${days.has(i) ? "on" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
+        .map((d, i) => `<button type="button" class="cm-day ${i === day ? "on" : ""} ${i === c.today ? "today" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
         .join("")}</div>
-      <div class="cm-row"><span class="cm-label">${escapeHtml(tr.start)}</span><input type="time" data-f="start" value="${escapeHtml(c.start || "00:00")}"></div>
-      <div class="cm-row"><span class="cm-label">${escapeHtml(tr.end)}</span><input type="time" data-f="end" value="${escapeHtml(c.end || "00:00")}"></div>
-      <div class="cm-hint">${escapeHtml(tr.hint)}</div>`;
-    const send = (weekend_days) => {
-      const start = box.querySelector('input[data-f="start"]').value || "00:00";
-      const end = box.querySelector('input[data-f="end"]').value || "00:00";
-      this._hass.callService("ezaiot_bridge", "set_custom_mode", { entity_id: bridge.id, weekend_days, start, end });
-    };
-    box.querySelectorAll(".cm-day").forEach((b) =>
+      ${copyPanel}
+      <div class="cm-editing">${escapeHtml(fmt(tr.editing, { day: tr.days_long[day] }))}</div>
+      <div class="cm-hint">${escapeHtml(fmt(tr.hint, this._sendTimes(c)))}</div>`;
+    box.querySelectorAll(".cm-day[data-day]").forEach((b) =>
       b.addEventListener("click", () => {
-        b.classList.toggle("on");
-        send([...box.querySelectorAll(".cm-day.on")].map((x) => Number(x.dataset.day)));
+        this._customDay = Number(b.dataset.day);
+        this._copyOpen = false;
+        if (this._hass) this.hass = this._hass;
       })
     );
-    box.querySelectorAll('input[type="time"]').forEach((inp) =>
-      inp.addEventListener("change", () => {
-        send([...box.querySelectorAll(".cm-day.on")].map((x) => Number(x.dataset.day)));
-        inp.blur();
+    box.querySelectorAll(".cm-day[data-target]").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
+    box.querySelectorAll(".cm-btn").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const a = b.dataset.a;
+        if (a === "copy-open" || a === "copy-cancel") {
+          this._copyOpen = a === "copy-open";
+          this._customSig = null;
+          return this._renderCustomBox(this._hass, this._bridgeState);
+        }
+        if (a === "copy-do") {
+          const targets = [...box.querySelectorAll(".cm-day[data-target].on")].map((x) => Number(x.dataset.target));
+          if (targets.length) {
+            await this._hass.callService("ezaiot_bridge", "copy_custom_day", { entity_id: bridge.id, source: day, targets });
+          }
+          this._copyOpen = false;
+          this._customSig = null;
+          this._renderCustomBox(this._hass, this._bridgeState);
+        }
       })
     );
   }
@@ -2083,10 +2139,22 @@ class EzaiotThermostatCard extends HTMLElement {
       const hh = box.querySelector(".hh");
       const mm = box.querySelector(".mm");
       const commitTime = () => {
-        const entityId = hh.dataset.entity;
-        if (!entityId) return;
         const hVal = Math.min(23, Math.max(0, parseInt(hh.value, 10) || 0));
         const mVal = Math.min(59, Math.max(0, parseInt(mm.value, 10) || 0));
+        const slotIdx = Number(box.closest(".slot-row")?.dataset.slot);
+        const cw = this._customState();
+        if (cw && box.closest(".slot-row") && slotIdx < 6) {
+          // Wochenplan: Zeitfenster des gewählten Tages
+          this._hass.callService("ezaiot_bridge", "set_custom_slot", {
+            entity_id: this._bridgeState.id,
+            day: this._customDay ?? cw.today ?? 0,
+            slot: slotIdx + 1,
+            time: `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}`,
+          });
+          return;
+        }
+        const entityId = hh.dataset.entity;
+        if (!entityId) return;
         const formatted = `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}:00`;
         this._hass.callService("time", "set_value", {
           entity_id: entityId,
@@ -2100,6 +2168,21 @@ class EzaiotThermostatCard extends HTMLElement {
     this.shadowRoot.querySelectorAll(".stepper").forEach((stepper) => {
       const entityId = stepper.dataset.tempEntity;
       const updateStep = (delta) => {
+        const slotRow = stepper.closest(".slot-row");
+        const cw = this._customState();
+        if (cw && slotRow && Number(slotRow.dataset.slot) < 6) {
+          const d = this._customDay ?? cw.today ?? 0;
+          const idx = Number(slotRow.dataset.slot);
+          const cur = Number(cw.week[String(d)][idx][2]);
+          const next = Math.min(35, Math.max(5, +(cur + delta * 0.5).toFixed(1)));
+          this._hass.callService("ezaiot_bridge", "set_custom_slot", {
+            entity_id: this._bridgeState.id,
+            day: d,
+            slot: idx + 1,
+            temperature: next,
+          });
+          return;
+        }
         if (!entityId || !this._hass.states[entityId]) return;
         const st = this._hass.states[entityId];
         const cur = parseFloat(st.state);
@@ -2280,10 +2363,15 @@ class EzaiotThermostatCard extends HTMLElement {
         this._renderCustomBox(hass, null);
       }
 
+      const customWeek = this._customState();
+      const dayPlan = customWeek ? customWeek.week[String(this._customDay ?? customWeek.today ?? 0)] : null;
       resolved.slots.forEach((s, idx) => {
         const row = this.shadowRoot.querySelector(`.slot-row[data-slot="${idx}"]`);
         if (!row) return;
-        const tState = s.timeId ? hass.states[s.timeId]?.state : null;
+        const planEntry = dayPlan && idx < 6 ? dayPlan[idx] : null;
+        const tState = planEntry
+          ? `${String(planEntry[0]).padStart(2, "0")}:${String(planEntry[1]).padStart(2, "0")}:00`
+          : s.timeId ? hass.states[s.timeId]?.state : null;
         const hh = row.querySelector(".hh");
         const mm = row.querySelector(".mm");
         if (
@@ -2297,7 +2385,7 @@ class EzaiotThermostatCard extends HTMLElement {
           mm.value = m.padStart(2, "0");
         }
 
-        const nState = s.tempId ? hass.states[s.tempId]?.state : null;
+        const nState = planEntry ? String(planEntry[2]) : s.tempId ? hass.states[s.tempId]?.state : null;
         const valEl = row.querySelector(".val");
         if (nState && !isNaN(parseFloat(nState))) {
           valEl.textContent = `${parseFloat(nState).toLocaleString(detectLang(hass), {
