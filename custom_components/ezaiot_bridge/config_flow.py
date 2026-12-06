@@ -32,6 +32,8 @@ from .const import (
     CONF_NOTIFY_SERVICE,
     CONF_NOTIFY_WINDOW_MINUTES,
     CONF_OPEN_DELAY,
+    CONF_PREHEAT_LEARN,
+    CONF_PREHEAT_MAX_MINUTES,
     CONF_REPAIR_HINTS,
     CONF_TRACK_HEATING,
     DEFAULT_AWAY_DELAY,
@@ -45,6 +47,7 @@ from .const import (
     DEFAULT_NOTIFY_OFFLINE_MINUTES,
     DEFAULT_NOTIFY_WINDOW_MINUTES,
     DEFAULT_OPEN_DELAY,
+    DEFAULT_PREHEAT_MAX_MINUTES,
     DOMAIN,
 )
 
@@ -53,6 +56,7 @@ from .const import (
 SECTION_NOTIFICATIONS = "notifications"
 SECTION_AUTOMATION = "automation"
 SECTION_ENERGY = "energy"
+SECTION_PREHEAT = "preheat"
 SECTIONS = {
     SECTION_NOTIFICATIONS: (
         CONF_NOTIFY_SERVICE,
@@ -72,6 +76,10 @@ SECTIONS = {
     SECTION_ENERGY: (
         CONF_TRACK_HEATING,
         CONF_HEATER_POWER,
+    ),
+    SECTION_PREHEAT: (
+        CONF_PREHEAT_LEARN,
+        CONF_PREHEAT_MAX_MINUTES,
     ),
 }
 
@@ -385,6 +393,26 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                             ): selector.NumberSelector(
                                 selector.NumberSelectorConfig(
                                     min=0, max=10000, step=10, unit_of_measurement="W",
+                                    mode=selector.NumberSelectorMode.BOX,
+                                )
+                            ),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+                vol.Optional(SECTION_PREHEAT): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(
+                                CONF_PREHEAT_LEARN,
+                                default=options.get(CONF_PREHEAT_LEARN, False),
+                            ): selector.BooleanSelector(),
+                            vol.Optional(
+                                CONF_PREHEAT_MAX_MINUTES,
+                                default=options.get(CONF_PREHEAT_MAX_MINUTES, DEFAULT_PREHEAT_MAX_MINUTES),
+                            ): selector.NumberSelector(
+                                selector.NumberSelectorConfig(
+                                    min=15, max=240, step=5, unit_of_measurement="min",
                                     mode=selector.NumberSelectorMode.BOX,
                                 )
                             ),

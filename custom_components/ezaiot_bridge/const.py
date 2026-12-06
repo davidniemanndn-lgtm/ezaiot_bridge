@@ -64,3 +64,8 @@ CONF_CALENDAR_ENTITY = "calendar_entity"
 CONF_TRACK_HEATING = "track_heating"
 CONF_HEATER_POWER = "heater_power"
 DEFAULT_HEATER_POWER = 0
+
+# Aufheizzeit lernen (Optionen, standardmäßig aus)
+CONF_PREHEAT_LEARN = "preheat_learn"
+CONF_PREHEAT_MAX_MINUTES = "preheat_max_minutes"
+DEFAULT_PREHEAT_MAX_MINUTES = 120

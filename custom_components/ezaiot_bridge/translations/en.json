@@ -89,6 +89,18 @@
               "track_heating": "Counts how long the thermostat has been heating today (from \"hvac_action\"). Reset to 0 at midnight.",
               "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
             }
+          },
+          "preheat": {
+            "name": "Learn heat-up time (optional)",
+            "description": "Off by default. Only affects the custom week plan.",
+            "data": {
+              "preheat_learn": "Learn heat-up time and start earlier",
+              "preheat_max_minutes": "At most this much earlier"
+            },
+            "data_description": {
+              "preheat_learn": "Measures how fast the room warms up (°C per hour) whenever the target temperature rises. After two measurements, warmer slots of the custom week plan start early enough to reach the temperature at the set time. The saved plan stays unchanged.",
+              "preheat_max_minutes": "Upper limit for the head start in minutes."
+            }
           }
         }
       }
