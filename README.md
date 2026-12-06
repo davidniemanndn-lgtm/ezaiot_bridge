@@ -290,8 +290,8 @@ Edit a dashboard → **Add card** → **EZAIoT Rooms (profiles & plans)**. The c
 
 1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
 2. **Profiles:** all profiles of the selected rooms are listed with the number of rooms that have them (e.g. *2/3*). A green profile is active in all selected rooms, a green edge means it is active in some of them.
-   - **Tap** a profile: all selected rooms that have it switch to it. Rooms without it are skipped and listed below the card.
-   - **Long press** a profile: set or remove a **period** (e.g. vacation), **rename** or **delete** it in the selected rooms.
+   - **Tap** a profile: all selected rooms that have it switch to it. Rooms without it are skipped and listed below the card. If it is already active everywhere, nothing is sent to the thermostats.
+   - **Long press** a profile: set or remove a **period** (e.g. vacation), **rename** or **delete** it in the selected rooms. Rooms where it is the base profile are skipped for periods.
    - **+ New profile in selected rooms:** creates the profile in every selected room that doesn't have it yet (each room starts with its current schedule).
 3. **Schedule mode:** set *Weekdays + weekend*, *Mon–Sat + Sun*, *Daily* or *Custom* for all selected rooms.
 4. **Week plan:**
