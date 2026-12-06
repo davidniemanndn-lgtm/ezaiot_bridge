@@ -50,7 +50,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
-- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, and holiday plans in *Custom* mode.
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time and energy sensors, and a profile backup (export/import).
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -142,6 +142,13 @@ The collapsible section **Automation (optional)** is off by default as well. See
 | **Holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
 | **Holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
 | **Calendar** | `calendar` entity. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
+
+The collapsible section **Heating time and energy (optional)** is off by default too:
+
+| Option | Description |
+|---|---|
+| **Sensor "Heating time today"** | Creates a sensor that counts how long the thermostat has been heating today (from its `hvac_action`). Reset at midnight, survives restarts. |
+| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. 0 = off. |
 
 How it behaves:
 
@@ -297,6 +304,8 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.copy_custom_week` | `source` (profile select of another thermostat), optional `activate` (switch to *Custom*, default `true`) |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
+| `ezaiot_bridge.export_profiles` | – (returns all profiles as a response) |
+| `ezaiot_bridge.import_profiles` | `data` (the export), optional `mode`: `merge` (default, profiles with the same name are replaced, others kept) or `replace` (all existing profiles removed). Expired or overlapping periods are dropped. |
 
 ```yaml
 # Example: home office profile for next week
@@ -321,6 +330,22 @@ target:
        | map(attribute='entity_id') | list }}
 data:
   option: Vacation
+```
+
+Copy all profiles from one thermostat to another (script):
+
+```yaml
+sequence:
+  - action: ezaiot_bridge.export_profiles
+    target:
+      entity_id: select.living_room_heating_schedule_schedule_profile
+    response_variable: backup
+  - action: ezaiot_bridge.import_profiles
+    target:
+      entity_id: select.bathroom_heating_schedule_schedule_profile
+    data:
+      data: "{{ backup }}"
+      mode: merge
 ```
 
 ---
@@ -356,7 +381,14 @@ preselect: all                # all (default) or none
 show_mode: true
 show_week: true
 show_boost: true
+show_backup: false            # export/import buttons
 ```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-backup.png" alt="Backup section of the rooms card" width="420">
+</p>
+
+**Backup (optional, `show_backup: true`):** **Export** saves the profiles of the selected rooms to a JSON file. **Import** reads such a file: every room gets its own profiles back. If the file contains only one room, all selected rooms get its profiles, which is a quick way to copy profiles from one room to others. By default profiles are merged (same name = replaced, including the base profile); tick *Replace existing profiles* to remove all others first.
 
 ---
 
@@ -416,6 +448,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state
+- **Heating time today** and **Heating energy (estimated)** sensors, if switched on in the options
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.

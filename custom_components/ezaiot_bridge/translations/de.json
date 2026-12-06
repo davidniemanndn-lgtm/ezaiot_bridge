@@ -77,6 +77,18 @@
               "holiday_plan_day": "Dieser Wochentag-Plan gilt an Feiertagen.",
               "calendar_entity": "Heißt ein laufender Termin genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
             }
+          },
+          "energy": {
+            "name": "Heizdauer und Energie (optional)",
+            "description": "Alles hier ist standardmäßig aus.",
+            "data": {
+              "track_heating": "Sensor „Heizdauer heute“",
+              "heater_power": "Leistung der Heizung"
+            },
+            "data_description": {
+              "track_heating": "Zählt, wie lange das Thermostat heute geheizt hat (aus „hvac_action“). Wird um Mitternacht auf 0 gesetzt.",
+              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. 0 = aus."
+            }
           }
         }
       }
@@ -169,6 +181,14 @@
     "select": {
       "profile": {
         "name": "Zeitplan-Profil"
+      }
+    },
+    "sensor": {
+      "heating_time_today": {
+        "name": "Heizdauer heute"
+      },
+      "heating_energy": {
+        "name": "Heizenergie (geschätzt)"
       }
     }
   },
@@ -327,6 +347,24 @@
           "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
         }
       }
+    },
+    "export_profiles": {
+      "name": "Profile exportieren",
+      "description": "Gibt alle Profile des Thermostats als Antwort zurück (zum Sichern oder für ein anderes Thermostat)."
+    },
+    "import_profiles": {
+      "name": "Profile importieren",
+      "description": "Übernimmt Profile aus einem Export. Abgelaufene oder überschneidende Zeiträume werden entfernt.",
+      "fields": {
+        "data": {
+          "name": "Daten",
+          "description": "Antwort von „Profile exportieren“."
+        },
+        "mode": {
+          "name": "Art",
+          "description": "Zusammenführen: gleichnamige Profile ersetzen, andere behalten. Ersetzen: alle bisherigen Profile entfernen."
+        }
+      }
     }
   },
   "issues": {
@@ -345,6 +383,12 @@
         "4": "Freitag",
         "5": "Samstag",
         "6": "Sonntag"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Zusammenführen",
+        "replace": "Ersetzen"
       }
     }
   }

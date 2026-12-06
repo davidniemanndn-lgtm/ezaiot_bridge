@@ -39,7 +39,7 @@ SLOTS_META = [
     ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
 ]
 
-PLATFORMS = ["time", "number", "switch", "button", "select"]
+PLATFORMS = ["time", "number", "switch", "button", "select", "sensor"]
 
 # Hinweise (Optionen, standardmäßig aus)
 CONF_NOTIFY_SERVICE = "notify_service"
@@ -59,3 +59,8 @@ CONF_HOLIDAY_SENSOR = "holiday_sensor"
 CONF_HOLIDAY_PLAN_DAY = "holiday_plan_day"
 DEFAULT_HOLIDAY_PLAN_DAY = "6"
 CONF_CALENDAR_ENTITY = "calendar_entity"
+
+# Heizdauer und Energie (Optionen, standardmäßig aus)
+CONF_TRACK_HEATING = "track_heating"
+CONF_HEATER_POWER = "heater_power"
+DEFAULT_HEATER_POWER = 0

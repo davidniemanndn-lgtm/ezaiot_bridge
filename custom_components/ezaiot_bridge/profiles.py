@@ -777,6 +777,105 @@ class ProfileManager:
         if running.get("prev_hvac") == "heat" and climate and climate.state == "auto" and not self.boost:
             await self._async_set_hvac("heat")
 
+    # ------------------------------------------------------------------ Sichern
+    EXPORT_VERSION = 1
+
+    def export_data(self) -> dict[str, Any]:
+        """Alle Profile als Daten (für Sicherung oder zum Übertragen auf ein anderes Thermostat)."""
+        return {
+            "version": self.EXPORT_VERSION,
+            "climate_entity": self.climate_entity,
+            "selected": self.selected,
+            "profiles": copy.deepcopy(list(self.profiles.values())),
+        }
+
+    @staticmethod
+    def _clean_slot(value: Any) -> list[float]:
+        h, m, t = (float(x) for x in value)
+        if not (0 <= h <= 23 and 0 <= m <= 59 and 5 <= t <= 35):
+            raise ValueError(value)
+        return [int(h), int(m), round(t * 2) / 2]
+
+    def _clean_profile(self, raw: Any) -> dict[str, Any]:
+        if not isinstance(raw, dict):
+            raise ServiceValidationError("Ungültiges Profil in den Daten")
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            raise ServiceValidationError("Ein Profil in den Daten hat keinen Namen")
+        try:
+            slots = [self._clean_slot(x) for x in raw["slots"]]
+            if len(slots) != 8:
+                raise ValueError("slots")
+            week = None
+            if raw.get("week"):
+                week = {str(d): [self._clean_slot(x) for x in raw["week"][str(d)]] for d in range(7)}
+                if any(len(plan) != 6 for plan in week.values()):
+                    raise ValueError("week")
+        except (KeyError, TypeError, ValueError) as err:
+            raise ServiceValidationError(f"Profil '{name}': ungültige Zeitfenster") from err
+        mode = raw.get("mode")
+        profile: dict[str, Any] = {
+            "name": name,
+            "icon": str(raw["icon"]) if raw.get("icon") else "mdi:calendar-clock",
+            "slots": slots,
+            "mode": mode if mode in ALL_MODES else None,
+            "period": None,
+        }
+        per = raw.get("period")
+        if isinstance(per, dict) and per.get("start") and per.get("end"):
+            try:
+                start, end = _as_date(per["start"]), _as_date(per["end"])
+                if start <= end:
+                    profile["period"] = {"start": start.isoformat(), "end": end.isoformat()}
+            except (TypeError, ValueError):
+                pass
+        if week:
+            profile["week"] = week
+        return profile
+
+    async def async_import(self, data: dict[str, Any], mode: str = "merge") -> dict[str, Any]:
+        """Profile aus export_data übernehmen. merge: gleichnamige ersetzen, andere behalten. replace: alles ersetzen."""
+        if isinstance(data, dict) and "profiles" not in data and len(data) == 1:
+            inner = next(iter(data.values()))  # Antwort des Dienstes {entity_id: {...}}
+            if isinstance(inner, dict) and "profiles" in inner:
+                data = inner
+        raw_profiles = data.get("profiles") if isinstance(data, dict) else None
+        if not isinstance(raw_profiles, list) or not raw_profiles:
+            raise ServiceValidationError("Keine Profile in den Daten")
+        imported = [self._clean_profile(p) for p in raw_profiles]
+        new = {} if mode == "replace" else copy.deepcopy(self.profiles)
+        for profile in imported:
+            new[profile["name"]] = profile
+        if len(new) > MAX_PROFILES:
+            raise ServiceValidationError(f"Maximal {MAX_PROFILES} Profile")
+        # Zeiträume: Grundprofil ohne, abgelaufene und überschneidende entfernen
+        today = dt_util.now().date()
+        default = next(iter(new))
+        taken: list[tuple[date, date]] = []
+        for profile in new.values():
+            per = profile.get("period")
+            if not per:
+                continue
+            start, end = _as_date(per["start"]), _as_date(per["end"])
+            if profile["name"] == default or end < today or any(start <= e and s <= end for s, e in taken):
+                profile["period"] = None
+            else:
+                taken.append((start, end))
+
+        old_selected = copy.deepcopy(self.profiles.get(self.selected or ""))
+        self.profiles = new
+        if self.running and self.running.get("profile") not in new:
+            self.running = None
+        if self.running and self.running.get("return") not in new:
+            self.running["return"] = default
+        selected = self.selected if self.selected in new else default
+        self.selected = selected
+        self._save()
+        if new[selected] != old_selected:
+            await self.async_select_profile(selected)
+        await self._async_evaluate_periods()
+        return {"imported": [p["name"] for p in imported], "profiles": list(new), "selected": self.selected}
+
     # ------------------------------------------------------------------ Boost
     async def async_start_boost(self, duration: int | None = None, temperature: float | None = None) -> None:
         climate = self._climate()

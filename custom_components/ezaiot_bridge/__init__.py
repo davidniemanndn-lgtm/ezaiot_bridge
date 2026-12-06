@@ -32,6 +32,7 @@ from .const import (
 from .auto_profiles import AutoProfiles
 from .contact_guard import ContactGuard
 from .health import HealthCheck
+from .heating import HeatingTracker
 from .holidays import HolidayPlans
 from .notifier import Notifier
 from .profiles import ProfileManager
@@ -67,6 +68,7 @@ class EzaiotBridgeCoordinator:
         self.health = HealthCheck(hass, entry)
         self.holidays = HolidayPlans(hass, entry, self.profiles)
         self.auto_profiles = AutoProfiles(hass, entry, self.profiles)
+        self.heating = HeatingTracker(hass, entry, self.climate_entity)
         self._listeners: list[Callable[[], None]] = []
         self._schedule_listeners: list[Callable[[str], None]] = []
         # Benutzerdefinierter Modus: wandelt den echten Zeitplan in den Tagesplan fürs
@@ -207,6 +209,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(coordinator.profiles.async_stop)
     await coordinator.auto_profiles.async_start()
     entry.async_on_unload(coordinator.auto_profiles.async_stop)
+    await coordinator.heating.async_start()
+    entry.async_on_unload(coordinator.heating.async_stop)
     await coordinator.notifier.async_start()
     entry.async_on_unload(coordinator.notifier.async_stop)
     await coordinator.health.async_start()
