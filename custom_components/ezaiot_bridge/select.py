@@ -7,7 +7,7 @@ import voluptuous as vol
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_platform, service
 from homeassistant.helpers import entity_registry as er
@@ -68,6 +68,18 @@ SERVICES: dict[str, tuple[dict, str]] = {
         },
         "async_service_copy_custom_week",
     ),
+    "import_profiles": (
+        {
+            vol.Required("data"): dict,
+            vol.Optional("mode", default="merge"): vol.In(["merge", "replace"]),
+        },
+        "async_service_import_profiles",
+    ),
+}
+
+# Dienste mit Antwort: Name -> (Schema, Methode, SupportsResponse)
+RESPONSE_SERVICES: dict[str, tuple[dict, str, SupportsResponse]] = {
+    "export_profiles": ({}, "async_service_export_profiles", SupportsResponse.ONLY),
 }
 
 
@@ -78,6 +90,11 @@ def async_register_services(hass: HomeAssistant) -> bool:
     for name, (schema, func) in SERVICES.items():
         service.async_register_platform_entity_service(
             hass, DOMAIN, name, entity_domain="select", schema=schema, func=func
+        )
+    for name, (schema, func, response) in RESPONSE_SERVICES.items():
+        service.async_register_platform_entity_service(
+            hass, DOMAIN, name, entity_domain="select", schema=schema, func=func,
+            supports_response=response,
         )
     return True
 
@@ -94,6 +111,8 @@ async def async_setup_entry(
         platform = entity_platform.async_get_current_platform()
         for name, (schema, func) in SERVICES.items():
             platform.async_register_entity_service(name, schema, func)
+        for name, (schema, func, response) in RESPONSE_SERVICES.items():
+            platform.async_register_entity_service(name, schema, func, supports_response=response)
 
 
 def _manager_for_entity(hass: HomeAssistant, entity_id: str):
@@ -182,3 +201,10 @@ class EzaiotProfileSelect(SelectEntity):
             return
         source_manager = _manager_for_entity(self.hass, source)
         await self.manager.async_set_custom_week(source_manager.custom_week_copy(), activate)
+
+    async def async_service_export_profiles(self) -> dict[str, Any]:
+        """Alle Profile dieses Thermostats als Antwort (zum Sichern oder Übertragen)."""
+        return self.manager.export_data()
+
+    async def async_service_import_profiles(self, data: dict, mode: str = "merge") -> None:
+        await self.manager.async_import(data, mode)

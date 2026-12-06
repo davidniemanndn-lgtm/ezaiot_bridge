@@ -24,6 +24,7 @@ from .const import (
     CONF_CUSTOM_EVENING_TIME,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
+    CONF_HEATER_POWER,
     CONF_HOLIDAY_PLAN_DAY,
     CONF_HOLIDAY_SENSOR,
     CONF_NAME,
@@ -32,12 +33,14 @@ from .const import (
     CONF_NOTIFY_WINDOW_MINUTES,
     CONF_OPEN_DELAY,
     CONF_REPAIR_HINTS,
+    CONF_TRACK_HEATING,
     DEFAULT_AWAY_DELAY,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_CUSTOM_DAY_TIME,
     DEFAULT_CUSTOM_EVENING_TIME,
+    DEFAULT_HEATER_POWER,
     DEFAULT_HOLIDAY_PLAN_DAY,
     DEFAULT_NOTIFY_OFFLINE_MINUTES,
     DEFAULT_NOTIFY_WINDOW_MINUTES,
@@ -49,6 +52,7 @@ from .const import (
 # Werte trotzdem flach in den Optionen, wie die bisherigen.
 SECTION_NOTIFICATIONS = "notifications"
 SECTION_AUTOMATION = "automation"
+SECTION_ENERGY = "energy"
 SECTIONS = {
     SECTION_NOTIFICATIONS: (
         CONF_NOTIFY_SERVICE,
@@ -64,6 +68,10 @@ SECTIONS = {
         CONF_HOLIDAY_SENSOR,
         CONF_HOLIDAY_PLAN_DAY,
         CONF_CALENDAR_ENTITY,
+    ),
+    SECTION_ENERGY: (
+        CONF_TRACK_HEATING,
+        CONF_HEATER_POWER,
     ),
 }
 
@@ -360,6 +368,26 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                             vol.Optional(
                                 CONF_CALENDAR_ENTITY, description=_suggested(options, CONF_CALENDAR_ENTITY)
                             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar")),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
+                vol.Optional(SECTION_ENERGY): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(
+                                CONF_TRACK_HEATING,
+                                default=options.get(CONF_TRACK_HEATING, False),
+                            ): selector.BooleanSelector(),
+                            vol.Optional(
+                                CONF_HEATER_POWER,
+                                default=options.get(CONF_HEATER_POWER, DEFAULT_HEATER_POWER),
+                            ): selector.NumberSelector(
+                                selector.NumberSelectorConfig(
+                                    min=0, max=10000, step=10, unit_of_measurement="W",
+                                    mode=selector.NumberSelectorMode.BOX,
+                                )
+                            ),
                         }
                     ),
                     {"collapsed": True},

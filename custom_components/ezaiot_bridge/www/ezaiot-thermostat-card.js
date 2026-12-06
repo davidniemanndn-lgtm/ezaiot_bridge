@@ -2965,6 +2965,14 @@ const RC_I18N = {
     e_show_mode: "Zeitplan-Modus anzeigen",
     e_show_week: "Wochenplan anzeigen",
     e_show_boost: "Boost anzeigen",
+    e_show_backup: "Sicherung anzeigen (Export/Import)",
+    backup: "Sicherung",
+    export: "Exportieren",
+    import: "Importieren",
+    import_replace: "Vorhandene Profile ersetzen (sonst zusammenführen)",
+    backup_hint: "Exportiert die Profile der gewählten Räume als Datei. Beim Importieren bekommt jeder Raum seine Profile aus der Datei. Enthält sie nur einen Raum, bekommen alle gewählten Räume diese Profile.",
+    exported: "{n} {rooms} exportiert",
+    import_bad: "Die Datei enthält keine EZAIoT-Profile.",
   },
   en: {
     name: "EZAIoT Rooms (profiles & plans)",
@@ -3028,6 +3036,14 @@ const RC_I18N = {
     e_show_mode: "Show schedule mode",
     e_show_week: "Show week plan",
     e_show_boost: "Show boost",
+    e_show_backup: "Show backup (export/import)",
+    backup: "Backup",
+    export: "Export",
+    import: "Import",
+    import_replace: "Replace existing profiles (otherwise merge)",
+    backup_hint: "Exports the profiles of the selected rooms to a file. On import, every room gets its own profiles from the file. If it contains only one room, all selected rooms get these profiles.",
+    exported: "{n} {rooms} exported",
+    import_bad: "The file contains no EZAIoT profiles.",
   },
 };
 const rcT = (hass) => RC_I18N[detectLang(hass)];
@@ -3314,6 +3330,14 @@ class EzaiotRoomsCard extends HTMLElement {
           ${anyBoost ? `<button type="button" data-a="boost-stop">${esc(tr.boost_stop)}</button>` : ""}</div></div>`
       : "";
 
+    const backupSection = this.config.show_backup === true
+      ? `<div class="section"><div class="stitle">${esc(tr.backup)}</div><div class="actions left">
+          <button type="button" data-a="export"><ha-icon icon="mdi:download"></ha-icon> ${esc(tr.export)}</button>
+          <button type="button" data-a="import"><ha-icon icon="mdi:upload"></ha-icon> ${esc(tr.import)}</button></div>
+          <label class="check"><input type="checkbox" data-f="replace" ${ui.replace ? "checked" : ""}> ${esc(tr.import_replace)}</label>
+          <div class="hint">${esc(tr.backup_hint)}</div></div>`
+      : "";
+
     const body = list.length
       ? `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span>
           <span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span></div>
@@ -3324,7 +3348,7 @@ class EzaiotRoomsCard extends HTMLElement {
         <div class="section"><div class="stitle">${esc(tr.profiles)}</div>
           <div class="plist">${profileItems}${adding}</div>
           <div class="hint">${esc(tr.profiles_hint)}</div></div>
-        ${modeSection}${weekSection}${boostSection}
+        ${modeSection}${weekSection}${boostSection}${backupSection}
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
       : `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span></div><div class="hint">${esc(tr.no_rooms)}</div>`;
 
@@ -3497,8 +3521,114 @@ class EzaiotRoomsCard extends HTMLElement {
         }
         if (a === "boost-start") return this._run(tr.boost, chosen, "start_boost");
         if (a === "boost-stop") return this._run(tr.boost_stop, chosen.filter((r) => r.boost), "stop_boost");
+        if (a === "export") return this._export(chosen);
+        if (a === "import") return this._pickImport(chosen);
       })
     );
+    const replace = root.querySelector('input[data-f="replace"]');
+    if (replace) replace.addEventListener("change", () => (ui.replace = replace.checked));
+  }
+
+  // ---------------------------------------------------------------- Sicherung
+  async _export(chosen) {
+    const tr = rcT(this._hass);
+    this._ui.msg = "";
+    this._ui.ok = "";
+    if (!chosen.length) {
+      this._ui.msg = tr.no_selection;
+      return this._render(true);
+    }
+    const done = () => fmt(tr.exported, { n: chosen.length, rooms: chosen.length === 1 ? tr.room_one : tr.room_many });
+    if (this._demo) {
+      this._ui.ok = done();
+      return this._render(true);
+    }
+    this._busy = true;
+    this._render(true);
+    const rooms = [];
+    const failed = [];
+    for (const r of chosen) {
+      try {
+        const res = await this._hass.callWS({
+          type: "call_service",
+          domain: "ezaiot_bridge",
+          service: "export_profiles",
+          target: { entity_id: r.id },
+          return_response: true,
+        });
+        rooms.push({ entity_id: r.id, climate: r.climate, name: r.name, data: res?.response?.[r.id] });
+      } catch (err) {
+        failed.push(`${r.name} (${err?.message || err})`);
+      }
+    }
+    this._busy = false;
+    if (rooms.length) {
+      const file = { ezaiot_profiles: 1, exported: new Date().toISOString(), rooms };
+      const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ezaiot-profiles-${this._isoDate(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 1000);
+      this._ui.ok = fmt(tr.exported, { n: rooms.length, rooms: rooms.length === 1 ? tr.room_one : tr.room_many });
+    }
+    this._ui.msg = failed.length ? fmt(tr.failed, { list: failed.join(", ") }) : "";
+    this._render(true);
+  }
+
+  _pickImport(chosen) {
+    const tr = rcT(this._hass);
+    this._ui.msg = "";
+    this._ui.ok = "";
+    if (!chosen.length) {
+      this._ui.msg = tr.no_selection;
+      return this._render(true);
+    }
+    // Eigenes Eingabefeld außerhalb der Karte: übersteht ein Neuzeichnen, während die Dateiauswahl offen ist
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.addEventListener("change", async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(await f.text());
+      } catch (e) {
+        parsed = null;
+      }
+      this._import(chosen, parsed);
+    });
+    input.click();
+  }
+
+  _import(chosen, parsed) {
+    const tr = rcT(this._hass);
+    // Einträge aus der Datei: Raum-Liste, einzelnes Thermostat oder Dienst-Antwort {entity_id: {...}}
+    let entries = [];
+    if (parsed && Array.isArray(parsed.rooms)) entries = parsed.rooms.filter((e) => e && e.data && Array.isArray(e.data.profiles));
+    else if (parsed && Array.isArray(parsed.profiles)) entries = [{ data: parsed }];
+    else if (parsed && typeof parsed === "object")
+      entries = Object.entries(parsed)
+        .filter(([, v]) => v && Array.isArray(v.profiles))
+        .map(([k, v]) => ({ entity_id: k, climate: v.climate_entity, data: v }));
+    if (!entries.length) {
+      this._ui.msg = tr.import_bad;
+      return this._render(true);
+    }
+    const single = entries.length === 1 ? entries[0] : null;
+    const pick = (r) =>
+      entries.find((e) => e.entity_id === r.id) ||
+      entries.find((e) => (e.climate || e.data?.climate_entity) === r.climate) ||
+      single;
+    const targets = chosen.filter((r) => pick(r));
+    const missing = chosen.filter((r) => !pick(r)).map((r) => r.name);
+    const mode = this._ui.replace ? "replace" : "merge";
+    return this._run(tr.import, targets, "import_profiles", (r) => ({ data: pick(r).data, mode }), missing);
   }
 
   static get styles() {
@@ -3508,6 +3638,8 @@ class EzaiotRoomsCard extends HTMLElement {
       .head { display: flex; align-items: baseline; gap: 8px; }
       .title { font-size: 20px; font-weight: 500; flex: 1 1 auto; }
       .count, .hint, .sub { color: var(--secondary-text-color); font-size: 12px; }
+      .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 6px; }
+      .check input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; accent-color: var(--primary-color); }
       .sub { margin-top: 4px; }
       .demo { font-size: 12px; color: #fff; background: #3b7ddd; border-radius: 10px; padding: 2px 10px; align-self: flex-start; }
       .stitle { font-weight: 600; }
@@ -3604,6 +3736,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "show_mode", selector: { boolean: {} } },
       { name: "show_week", selector: { boolean: {} } },
       { name: "show_boost", selector: { boolean: {} } },
+      { name: "show_backup", selector: { boolean: {} } },
     ];
     this._form.data = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...this._config };
   }

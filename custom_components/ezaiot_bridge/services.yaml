@@ -206,3 +206,29 @@ copy_custom_week:
       default: true
       selector:
         boolean:
+
+export_profiles:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+
+import_profiles:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    data:
+      required: true
+      selector:
+        object:
+    mode:
+      required: false
+      default: merge
+      selector:
+        select:
+          options:
+            - merge
+            - replace
+          translation_key: import_mode

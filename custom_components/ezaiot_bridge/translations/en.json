@@ -77,6 +77,18 @@
               "holiday_plan_day": "This weekday's plan is used on holidays.",
               "calendar_entity": "When a running event is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off."
             }
+          },
+          "energy": {
+            "name": "Heating time and energy (optional)",
+            "description": "Everything here is off by default.",
+            "data": {
+              "track_heating": "Sensor \"Heating time today\"",
+              "heater_power": "Heater power"
+            },
+            "data_description": {
+              "track_heating": "Counts how long the thermostat has been heating today (from \"hvac_action\"). Reset to 0 at midnight.",
+              "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
+            }
           }
         }
       }
@@ -169,6 +181,14 @@
     "select": {
       "profile": {
         "name": "Schedule profile"
+      }
+    },
+    "sensor": {
+      "heating_time_today": {
+        "name": "Heating time today"
+      },
+      "heating_energy": {
+        "name": "Heating energy (estimated)"
       }
     }
   },
@@ -327,6 +347,24 @@
           "description": "Switches the targets to the 'Custom' schedule mode."
         }
       }
+    },
+    "export_profiles": {
+      "name": "Export profiles",
+      "description": "Returns all profiles of the thermostat as a response (for a backup or another thermostat)."
+    },
+    "import_profiles": {
+      "name": "Import profiles",
+      "description": "Takes over profiles from an export. Expired or overlapping periods are removed.",
+      "fields": {
+        "data": {
+          "name": "Data",
+          "description": "Response of \"Export profiles\"."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Merge: replace profiles with the same name, keep the others. Replace: remove all existing profiles."
+        }
+      }
     }
   },
   "issues": {
@@ -345,6 +383,12 @@
         "4": "Friday",
         "5": "Saturday",
         "6": "Sunday"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Merge",
+        "replace": "Replace"
       }
     }
   }
