@@ -302,9 +302,17 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    const climates = Object.keys(hass?.states || {}).filter((id) => id.startsWith("climate."));
+    // Erstes Thermostat, das über die EZAIoT Bridge eingerichtet ist (Profil-Auswahl kennt es)
+    const states = hass?.states || {};
+    const entities = hass?.entities || {};
+    const bridged = Object.keys(states)
+      .filter((id) => id.startsWith("select.") && entities[id]?.platform === "ezaiot_bridge")
+      .map((id) => states[id]?.attributes?.climate_entity)
+      .filter((id) => id && states[id])
+      .sort();
+    const climates = Object.keys(states).filter((id) => id.startsWith("climate.")).sort();
     return {
-      entity: climates[0] || "climate.wohnzimmer_heizung",
+      entity: bridged[0] || climates[0] || "climate.wohnzimmer_heizung",
     };
   }
 
