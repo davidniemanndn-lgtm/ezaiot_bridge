@@ -272,7 +272,7 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (config && config.demo) {
+    if (config && config.demo && !config.entity) {
       // Vorschau in der Kartenauswahl, wenn noch kein Thermostat mit Bridge existiert
       this.config = { demo: true };
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -304,7 +304,9 @@ class EzaiotThermostatCard extends HTMLElement {
       lock_switch: config.lock_switch || "",
       lock_entity: config.lock_entity || "",
     };
+    delete this.config.demo;
     this._built = false;
+    this._demoBuilt = false;
   }
 
   static getStubConfig(hass) {
@@ -2657,6 +2659,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     for (const key of ["door_sensors", "window_sensors", "profile_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
+    if (value.entity) delete value.demo;
     this._config = value;
     this.dispatchEvent(
       new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true })
@@ -2727,6 +2730,8 @@ const RC_I18N = {
     skipped: "übersprungen: {list}",
     failed: "Fehler: {list}",
     no_selection: "Bitte zuerst Räume auswählen.",
+    already: "{what}: schon in allen Räumen aktiv",
+    base_skip: "Grundprofil in: {list} – dort wird kein Zeitraum gesetzt.",
     no_profile: "kein Profil",
     custom_badge: "Benutzerdefiniert",
     boost_badge: "Boost",
@@ -2789,6 +2794,8 @@ const RC_I18N = {
     skipped: "skipped: {list}",
     failed: "errors: {list}",
     no_selection: "Please select rooms first.",
+    already: "{what}: already active in all rooms",
+    base_skip: "Base profile in: {list} – no period is set there.",
     no_profile: "no profile",
     custom_badge: "Custom",
     boost_badge: "Boost",
@@ -2931,12 +2938,12 @@ class EzaiotRoomsCard extends HTMLElement {
     const map = new Map();
     for (const r of chosen) {
       for (const p of r.profiles) {
-        if (!map.has(p.name)) map.set(p.name, { name: p.name, icon: p.icon, rooms: [], active: [], periods: new Set() });
+        if (!map.has(p.name)) map.set(p.name, { name: p.name, icon: p.icon, rooms: [], active: [], base: [], periods: new Set() });
         const e = map.get(p.name);
         e.rooms.push(r);
         if (r.selected === p.name) e.active.push(r);
         if (p.period) e.periods.add(JSON.stringify(p.period));
-        if (p.default) e.default = (e.default || 0) + 1;
+        if (p.default) e.base.push(r);
       }
     }
     return [...map.values()];
@@ -2946,16 +2953,19 @@ class EzaiotRoomsCard extends HTMLElement {
   /** Dienst für mehrere Räume nacheinander aufrufen, Ergebnis als Text. */
   async _run(what, rooms, service, dataFor, skipped = []) {
     const tr = rcT(this._hass);
+    if (this._busy) return;
     this._ui.msg = "";
     this._ui.ok = "";
+    if (!this._sel.size) {
+      this._ui.msg = tr.no_selection;
+      return this._render(true);
+    }
     if (this._demo) {
       this._ui.ok = fmt(tr.done, { what, ok: rooms.length, rooms: rooms.length === 1 ? tr.room_one : tr.room_many });
       return this._render(true);
     }
-    if (!rooms.length && !skipped.length) {
-      this._ui.msg = tr.no_selection;
-      return this._render(true);
-    }
+    this._busy = true;
+    this._render(true);
     let ok = 0;
     const failed = [];
     for (const r of rooms) {
@@ -2966,6 +2976,7 @@ class EzaiotRoomsCard extends HTMLElement {
         failed.push(`${r.name} (${err?.message || err})`);
       }
     }
+    this._busy = false;
     const parts = [fmt(tr.done, { what, ok, rooms: ok === 1 ? tr.room_one : tr.room_many })];
     if (skipped.length) parts.push(fmt(tr.skipped, { list: skipped.join(", ") }));
     this._ui.ok = parts.join(" · ");
@@ -2989,7 +3000,7 @@ class EzaiotRoomsCard extends HTMLElement {
     if (!this.shadowRoot || !this._hass || !this.config) return;
     const { list, demo, chosen } = this._data();
     this._demo = demo;
-    const sig = JSON.stringify([list, [...this._sel], this._ui, detectLang(this._hass), this.config]);
+    const sig = JSON.stringify([list, [...this._sel], this._ui, !!this._busy, detectLang(this._hass), this.config]);
     if (!force && sig === this._sig) return;
     // Eingaben nicht zerstören, solange getippt wird
     const active = this.shadowRoot.activeElement;
@@ -3029,13 +3040,17 @@ class EzaiotRoomsCard extends HTMLElement {
         if (ui.editing === p.name) {
           const today = new Date();
           const first = p.periods.size ? JSON.parse([...p.periods][0]) : null;
-          const start = first?.start || this._isoDate(today);
-          const end = first?.end || this._isoDate(new Date(today.getTime() + 7 * 864e5));
+          const ed = ui.edit || {};
+          const start = ed.start || first?.start || this._isoDate(today);
+          const end = ed.end || first?.end || this._isoDate(new Date(today.getTime() + 7 * 864e5));
+          const rename = esc(ed.rename ?? p.name);
+          const baseHint = p.base.length ? `<div class="hint">${esc(fmt(tr.base_skip, { list: p.base.map((r) => r.name).join(", ") }))}</div>` : "";
           html += `<div class="pedit">
             <div class="row"><label>${esc(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
             <div class="row"><label>${esc(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
             <div class="actions">${p.periods.size ? `<button type="button" data-a="period-clear" data-name="${name}">${esc(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${esc(tr.period_save)}</button></div>
-            <div class="row"><label>${esc(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${name}"><button type="button" class="icon primary" data-a="rename" data-name="${name}" title="${esc(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+            ${baseHint}
+            <div class="row"><label>${esc(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${rename}"><button type="button" class="icon primary" data-a="rename" data-name="${name}" title="${esc(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
             <div class="actions"><button type="button" data-a="edit-close">${esc(tr.cancel)}</button><button type="button" data-a="delete" data-name="${name}"><ha-icon icon="mdi:trash-can-outline"></ha-icon> ${esc(tr.delete)}</button></div>
           </div>`;
         }
@@ -3043,7 +3058,7 @@ class EzaiotRoomsCard extends HTMLElement {
       })
       .join("");
     const adding = ui.adding
-      ? `<div class="pedit"><div class="row"><input type="text" maxlength="24" data-f="new" placeholder="${esc(tr.name_placeholder)}">
+      ? `<div class="pedit"><div class="row"><input type="text" maxlength="24" data-f="new" value="${esc(ui.newName || "")}" placeholder="${esc(tr.name_placeholder)}">
           <button type="button" class="icon" data-a="add-cancel" title="${esc(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
           <button type="button" class="icon primary" data-a="add-save" title="${esc(tr.new_profile)}"><ha-icon icon="mdi:check"></ha-icon></button></div></div>`
       : `<button type="button" class="pitem add" data-a="add"><ha-icon icon="mdi:plus"></ha-icon><span class="pname">${esc(tr.new_profile)}</span></button>`;
@@ -3094,7 +3109,7 @@ class EzaiotRoomsCard extends HTMLElement {
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
       : `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span></div><div class="hint">${esc(tr.no_rooms)}</div>`;
 
-    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap">${body}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""}">${body}</div></ha-card>`;
     this._bind(list, chosen, profiles);
   }
 
@@ -3116,6 +3131,7 @@ class EzaiotRoomsCard extends HTMLElement {
     root.querySelectorAll(".pitem[data-a=select]").forEach((b) =>
       rcLongPress(b, () => {
         ui.editing = ui.editing === b.dataset.name ? null : b.dataset.name;
+        ui.edit = {};
         ui.adding = false;
         this._render(true);
       })
@@ -3134,7 +3150,17 @@ class EzaiotRoomsCard extends HTMLElement {
       })
     );
     // Eingaben merken, damit ein neues Zeichnen sie nicht verliert
-    const keep = { mode: (v) => (ui.mode = v), source: (v) => (ui.week.source = v), slot: (v) => (ui.week.slot = Number(v)), time: (v) => (ui.week.time = v), temp: (v) => (ui.week.temp = v) };
+    const keep = {
+      mode: (v) => (ui.mode = v),
+      source: (v) => (ui.week.source = v),
+      slot: (v) => (ui.week.slot = Number(v)),
+      time: (v) => (ui.week.time = v),
+      temp: (v) => (ui.week.temp = v),
+      new: (v) => (ui.newName = v),
+      start: (v) => (ui.edit = { ...(ui.edit || {}), start: v }),
+      end: (v) => (ui.edit = { ...(ui.edit || {}), end: v }),
+      rename: (v) => (ui.edit = { ...(ui.edit || {}), rename: v }),
+    };
     root.querySelectorAll("[data-f]").forEach((inp) => {
       const f = keep[inp.dataset.f];
       if (f) {
@@ -3155,6 +3181,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
     root.querySelectorAll("[data-a]").forEach((b) =>
       b.addEventListener("click", async () => {
+        if (this._busy) return;
         const a = b.dataset.a;
         const name = b.dataset.name;
         const p = name ? byName(name) : null;
@@ -3174,9 +3201,16 @@ class EzaiotRoomsCard extends HTMLElement {
           }
           const targets = p.rooms.filter((r) => r.selected !== name);
           const skipped = without(p.rooms);
+          if (!targets.length && chosen.length) {
+            // schon überall aktiv: nichts schreiben (Display bleibt dunkel)
+            ui.msg = "";
+            ui.ok = [fmt(tr.already, { what: name }), skipped.length ? fmt(tr.skipped, { list: skipped.join(", ") }) : ""].filter(Boolean).join(" · ");
+            return this._render(true);
+          }
           return this._run(name, targets, "select_profile", () => ({ name }), skipped);
         }
         if (a === "add") {
+          ui.newName = "";
           ui.adding = true;
           ui.editing = null;
           return this._render(true);
@@ -3191,17 +3225,21 @@ class EzaiotRoomsCard extends HTMLElement {
           if (!value.trim()) return;
           const has = chosen.filter((r) => r.profiles.some((x) => x.name === value.trim()));
           ui.adding = false;
+          ui.newName = "";
           return this._run(value.trim(), chosen.filter((r) => !has.includes(r)), "create_profile", () => ({ name: value.trim() }), has.map((r) => r.name));
         }
         if (a === "period-save") {
           const start = root.querySelector("input[data-f=start]")?.value;
           const end = root.querySelector("input[data-f=end]")?.value;
           ui.editing = null;
-          return this._run(`${name} ${this._formatPeriod({ start, end })}`, p.rooms, "set_profile_period", () => ({ name, start, end }), without(p.rooms));
+          // im Grundprofil gibt es keinen Zeitraum: diese Räume überspringen
+          const targets = p.rooms.filter((r) => !p.base.includes(r));
+          return this._run(`${name} ${this._formatPeriod({ start, end })}`, targets, "set_profile_period", () => ({ name, start, end }), [...without(p.rooms), ...p.base.map((r) => r.name)]);
         }
         if (a === "period-clear") {
           ui.editing = null;
-          return this._run(name, p.rooms, "clear_profile_period", () => ({ name }), without(p.rooms));
+          const targets = p.rooms.filter((r) => !p.base.includes(r));
+          return this._run(name, targets, "clear_profile_period", () => ({ name }), [...without(p.rooms), ...p.base.map((r) => r.name)]);
         }
         if (a === "rename") {
           const nn = root.querySelector("input[data-f=rename]")?.value || "";
@@ -3305,6 +3343,7 @@ class EzaiotRoomsCard extends HTMLElement {
       .ok { color: #66bb6a; font-size: 12px; }
       .err { color: #ef5350; font-size: 12px; }
       .ok:empty, .err:empty { display: none; }
+      .wrap.busy button { opacity: 0.6; pointer-events: none; }
     `;
   }
 }

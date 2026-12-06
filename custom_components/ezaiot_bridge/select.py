@@ -100,9 +100,10 @@ def _manager_for_entity(hass: HomeAssistant, entity_id: str):
     """ProfileManager zur Profil-Auswahl-Entität eines (anderen) Thermostats."""
     entry = er.async_get(hass).async_get(entity_id)
     coordinator = hass.data.get(DOMAIN, {}).get(entry.config_entry_id) if entry else None
-    if entry is None or entry.platform != DOMAIN or coordinator is None:
+    manager = getattr(coordinator, "profiles", None)
+    if entry is None or entry.platform != DOMAIN or manager is None:
         raise ServiceValidationError(f"{entity_id} ist keine Profil-Auswahl der EZAIoT Bridge")
-    return coordinator.profiles
+    return manager
 
 
 class EzaiotProfileSelect(SelectEntity):
