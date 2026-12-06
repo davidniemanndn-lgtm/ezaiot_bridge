@@ -50,7 +50,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
-- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, and a repair notice when entities are missing.
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, and holiday plans in *Custom* mode.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -130,6 +130,18 @@ The collapsible section **Notifications (optional)** is off by default:
 | **Window open: notify after** | One notification when one of the contacts above has been open this long (minutes, 0 = off). It is sent once per opening. |
 | **Thermostat unavailable: notify after** | One notification when the thermostat has been unavailable this long (minutes, 0 = off), and one when it is back. |
 | **Repair notice for missing entities** | Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
+
+The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar) and [holidays](#holidays):
+
+| Option | Description |
+|---|---|
+| **Away: persons** | `person` entities. When none of them is home for the delay, the away profile is selected. Empty = off. |
+| **Away: profile** | Profile used while away, e.g. *Away* with lower temperatures. Create it in the card first. |
+| **Away: switch after** | How long everyone has to be away (default 30 min). |
+| **Away: return from zone** | Optional `zone`. As soon as someone is in it (e.g. *Almost home*), the previous profile is restored, so the rooms are warm on arrival. |
+| **Holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
+| **Holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
+| **Calendar** | `calendar` entity. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
 
 How it behaves:
 
@@ -220,6 +232,8 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
+<a id="holidays"></a>**Holidays:** with a Workday sensor set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). The bridge asks Workday about yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+
 **Multiple custom plans:** the week plan is stored in the selected **profile**. Create one profile per plan (e.g. *Normal*, *Shift work*, *Home office*), set each to *Custom* and switch between them, or give them a period (see below).
 
 How it works: the thermostat runs in *daily* mode (6 slots) and the bridge writes the plan it needs until the next transfer. If the evening plan would need more than 6 slots, slots with the same temperature are merged first, then the two closest slots. While *Custom* is active the real schedule is kept by the bridge, so changes made in the SmartLife app are overwritten at the next transfer. When you switch to *Custom* for the first time, the week plan is filled from the current schedule (Mon–Fri from the weekday slots, Sa/Su from the weekend slots; a previous custom weekend setting is taken over).
@@ -250,6 +264,16 @@ Below the mode buttons the card shows **Profile** (with the selected profile, e.
 If the thermostat was in manual mode when a period starts, it is switched to auto (so the profile schedule applies) and back to manual afterwards.
 
 The long-press menu is also where you **rename** and **delete** a profile. The last remaining profile cannot be deleted.
+
+### Automatic profiles (away, calendar)
+
+Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-shut-off-optional)):
+
+- **Away:** when none of the selected persons is home for the delay, the bridge selects the away profile. When someone comes home (or enters the *return zone*), the previous profile is selected again.
+- **Calendar:** while an event is running whose title is a profile name (e.g. *Home office*, upper/lower case doesn't matter), this profile is selected. Afterwards the previous profile comes back. Events with other titles are ignored.
+- **Priority:** a [period](#periods-vacation-home-office-) from the card wins, then a calendar event, then away. Example: if you leave during a vacation period, nothing changes; when the period ends while you are still away, the away profile follows.
+- **You stay in control:** if you select a profile yourself while an automatic profile is active, the bridge doesn't switch back and doesn't force the automatic profile again until the reason has ended (e.g. you came home).
+- The card shows an automatically selected profile with its own icon on the Profile button (🏠 away, 📅 calendar). The state survives restarts.
 
 ### Boost
 
@@ -422,6 +446,7 @@ The card finds the bridge entities through the entity registry, so it works with
   - Contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
   - A contact shown in red as *unknown entity* under *Configure* doesn't exist (anymore), e.g. after renaming. Remove it and select the correct one.
   - Check the *Window/door shut-off* switch: it must be on, and its attributes show the configured and currently open contacts.
+- **The away profile is not selected:** a running period has priority. Also check that every selected person has a known state (not *unknown*), that the profile name exists, and that the delay has passed.
 - **No notification arrives:** check the service name under *Configure → Notifications* (e.g. `notify.mobile_app_my_phone`, see *Developer tools → Actions*). The window notification is sent only once per opening and only for contacts selected in the integration options.
 
 ---
