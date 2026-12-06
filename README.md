@@ -55,24 +55,12 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 
 ## Supported devices
 
-| Device | Status |
+Tested with the **EZAIoT** underfloor heating thermostat (electric heating, 16 A, Tuya product ID `dq6nlukkifyawj9n`), sold as **R9Lite** and **V8W**:
+
+| Model | Where to buy |
 |---|---|
-| **EZAIoT R9Lite / V8W**, electric underfloor heating, 16 A (product ID `dq6nlukkifyawj9n`) | ✅ tested |
-| Other versions of the same thermostat, e.g. **water heating** or **gas/water boiler** (dry contact) | ⚠️ should work, not tested yet (see below) |
-
-Where to buy (AliExpress, listings may change):
-[EZAIoT thermostat – listing 1](https://www.aliexpress.com/item/1005006020556081.html) ·
-[EZAIoT thermostat – listing 2](https://www.aliexpress.com/item/1005007003776782.html)
-
-### Other versions (boiler, water heating)
-
-The thermostat is sold in several versions with the same display and app. They are expected to use the same weekly schedule format (`DP 30`) and display dimming (`DP 106`), so the bridge and the card should work as well. Things to check:
-
-- **Product ID:** each version has its own Tuya product ID. If Tuya Local does not detect your device, the ID has to be added to the device definition.
-- **Floor temperature:** versions without an external floor sensor do not report `DP 115`. Simply leave the *Floor sensor* empty in the card.
-- **Load / relay:** boiler versions switch a dry contact instead of a heating mat. This does not matter for the bridge.
-
-If you own another version, please [open an issue](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/issues) with your product ID and the list of data points (e.g. from the Tuya Local debug log), so it can be added here.
+| **EZAIoT R9Lite** | [AliExpress](https://www.aliexpress.com/item/1005006020556081.html) |
+| **EZAIoT V8W** | [AliExpress](https://www.aliexpress.com/item/1005007003776782.html) |
 
 ---
 
