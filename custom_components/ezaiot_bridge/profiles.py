@@ -525,24 +525,47 @@ class ProfileManager:
         return dt_util.now().weekday()
 
     async def async_set_custom_slot(
-        self, day: int, slot: int, time_value: Any = None, temperature: float | None = None
+        self, day: Any, slot: int, time_value: Any = None, temperature: float | None = None
     ) -> None:
-        """Ein Zeitfenster (1–6) eines Wochentags (0=Mo … 6=So) im ausgewählten Profil ändern."""
+        """Ein Zeitfenster (1–6) eines oder mehrerer Wochentage (0=Mo … 6=So) im ausgewählten Profil ändern."""
         profile = self.profiles.get(self.selected or "")
         if profile is None:
             raise ServiceValidationError("Kein Profil ausgewählt")
-        if not 0 <= int(day) <= 6 or not 1 <= int(slot) <= 6:
+        days = sorted({int(d) for d in (day if isinstance(day, (list, tuple, set)) else [day])})
+        if not days or any(not 0 <= d <= 6 for d in days) or not 1 <= int(slot) <= 6:
             raise ServiceValidationError("Ungültiger Tag oder ungültiges Zeitfenster")
         week = self._ensure_week(profile)
-        entry = week[str(int(day))][int(slot) - 1]
-        if time_value is not None:
-            hh, mm = self._fmt_time(time_value).split(":")
-            entry[0], entry[1] = int(hh), int(mm)
-        if temperature is not None:
-            entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
+        hm = self._fmt_time(time_value).split(":") if time_value is not None else None
+        for d in days:
+            entry = week[str(d)][int(slot) - 1]
+            if hm is not None:
+                entry[0], entry[1] = int(hm[0]), int(hm[1])
+            if temperature is not None:
+                entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
         self._save()
         if self.custom_active:
             # wird nur geschrieben, wenn sich der aktuelle Geräteplan dadurch ändert
+            await self.coordinator.async_push_dp30()
+        self._notify()
+
+    def custom_week_copy(self) -> dict[str, list[list[float]]]:
+        """Kopie des Wochenplans des ausgewählten Profils (für andere Thermostate)."""
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        return copy.deepcopy(self._ensure_week(profile))
+
+    async def async_set_custom_week(self, week: dict[str, list[list[float]]], activate: bool = True) -> None:
+        """Ganzen Wochenplan ins ausgewählte Profil übernehmen, optional 'Benutzerdefiniert' einschalten."""
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        profile["week"] = {str(d): [list(s) for s in week[str(d)]] for d in range(7)}
+        self._save()
+        if activate and not self.custom_active:
+            await self.async_set_schedule_mode(CUSTOM)
+            return
+        if self.custom_active:
             await self.coordinator.async_push_dp30()
         self._notify()
 
