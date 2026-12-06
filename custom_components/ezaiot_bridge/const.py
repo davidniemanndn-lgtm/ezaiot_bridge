@@ -40,3 +40,11 @@ SLOTS_META = [
 ]
 
 PLATFORMS = ["time", "number", "switch", "button", "select"]
+
+# Hinweise (Optionen, standardmäßig aus)
+CONF_NOTIFY_SERVICE = "notify_service"
+CONF_NOTIFY_WINDOW_MINUTES = "notify_window_minutes"
+CONF_NOTIFY_OFFLINE_MINUTES = "notify_offline_minutes"
+CONF_REPAIR_HINTS = "repair_hints"
+DEFAULT_NOTIFY_WINDOW_MINUTES = 0
+DEFAULT_NOTIFY_OFFLINE_MINUTES = 0

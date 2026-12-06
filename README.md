@@ -50,6 +50,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, and a repair notice when entities are missing.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -121,6 +122,15 @@ Select the `climate` entity of your thermostat. The schedule (`DP 30`) and displ
 | **Boost temperature** | Target temperature during a boost (default 24 °C). |
 | **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
+The collapsible section **Notifications (optional)** is off by default:
+
+| Option | Description |
+|---|---|
+| **Notification service** | e.g. `notify.mobile_app_my_phone` (a `notify` entity such as `notify.telegram` works too). Empty = no notifications. |
+| **Window open: notify after** | One notification when one of the contacts above has been open this long (minutes, 0 = off). It is sent once per opening. |
+| **Thermostat unavailable: notify after** | One notification when the thermostat has been unavailable this long (minutes, 0 = off), and one when it is back. |
+| **Repair notice for missing entities** | Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
+
 How it behaves:
 
 - If you switch the heating back on yourself while a window is open, the bridge leaves it on.
@@ -177,6 +187,17 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | another part of the dial center | details of the thermostat |
 | the floor temperature in the dial | details and history of the floor sensor |
 | the **Auto** button | collapses / expands the schedule section |
+
+### Window countdown and week overview (optional)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/week-overview.png" alt="Window shut-off countdown chip and coloured week overview" width="480">
+</p>
+
+Both are off by default and can be switched on in the card editor:
+
+- **Window shut-off countdown** (`show_countdown`): while the bridge's [window shut-off](#2-window--door-shut-off-optional) is waiting, a chip shows *Off in 25 s* or *On in 8 s*. While the heating is paused it shows *Heating paused*. Needs contacts configured in the integration options.
+- **Week overview** (`show_week_graph`): a Mon–Sun timeline coloured by temperature (blue = cool, red = warm) with a marker for *now*. It follows the schedule mode (5+2, 6+1, daily or custom). In *Custom* mode, tap a day to open it in the schedule below.
 
 ### Custom schedule mode (week plan)
 
@@ -335,6 +356,8 @@ show_profiles: true                          # Profile + Boost buttons (default 
 profile_users:                               # optional: users for the profile row
   - 1234567890abcdef1234567890abcdef
 profile_users_mode: include                  # include = only these users see it, exclude = hidden for them
+show_countdown: true                         # optional: window shut-off countdown chip
+show_week_graph: true                        # optional: coloured week overview
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -353,6 +376,8 @@ lock_entity: lock.living_room_heating_child_lock
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account). |
 | `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. |
+| `show_countdown` | `false` | Chip with the countdown of the window shut-off (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
+| `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. In *Custom* mode a tap on a day opens it. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---
@@ -367,7 +392,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state
-- **Window/door shut-off** switch, if contacts are configured
+- **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.
 
@@ -397,6 +422,7 @@ The card finds the bridge entities through the entity registry, so it works with
   - Contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
   - A contact shown in red as *unknown entity* under *Configure* doesn't exist (anymore), e.g. after renaming. Remove it and select the correct one.
   - Check the *Window/door shut-off* switch: it must be on, and its attributes show the configured and currently open contacts.
+- **No notification arrives:** check the service name under *Configure → Notifications* (e.g. `notify.mobile_app_my_phone`, see *Developer tools → Actions*). The window notification is sent only once per opening and only for contacts selected in the integration options.
 
 ---
 

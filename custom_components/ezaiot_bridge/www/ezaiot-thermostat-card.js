@@ -30,6 +30,8 @@ const I18N = {
       cancel: "Abbrechen",
       hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Der Plan geht um {t1} und {t2} ans Thermostat, nachts nie. Was gerade gilt, wird sofort übertragen.",
     },
+    cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
+    wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten" },
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
     display_dimming: "Display-<br/>dimmung",
@@ -83,6 +85,8 @@ const I18N = {
         show_profiles: "Profil-Reihe anzeigen",
         profile_users: "Benutzer",
         profile_users_mode: "Profil-Reihe pro Benutzer",
+        show_countdown: "Countdown der Fensterabschaltung",
+        show_week_graph: "Wochenübersicht als Grafik",
       },
       helpers: {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
@@ -100,6 +104,10 @@ const I18N = {
         profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
+        show_countdown:
+          "Zeigt ein Schildchen „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
+        show_week_graph:
+          "Zeigt über dem Zeitplan eine farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
@@ -128,6 +136,8 @@ const I18N = {
       cancel: "Cancel",
       hint: "Every day has its own times and temperatures. The plan is sent to the thermostat at {t1} and {t2}, never at night. Changes that apply right now are sent immediately.",
     },
+    cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
+    wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it" },
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
     display_dimming: "Display<br/>dimming",
@@ -181,6 +191,8 @@ const I18N = {
         show_profiles: "Show profile row",
         profile_users: "Users",
         profile_users_mode: "Profile row per user",
+        show_countdown: "Window shut-off countdown",
+        show_week_graph: "Week overview graph",
       },
       helpers: {
         entity: "The climate entity of your EZAIoT thermostat.",
@@ -198,6 +210,10 @@ const I18N = {
         profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
+        show_countdown:
+          "Shows a chip \"Off in 25 s\" / \"On in 8 s\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
+        show_week_graph:
+          "Shows a coloured Mon–Sun timeline with the temperatures and a now marker above the schedule.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
@@ -227,6 +243,13 @@ const t = (hass) => I18N[detectLang(hass)];
 
 // Genaue Sprachvariante für Datums-/Zahlenformate (z. B. "en-GB" statt nur "en")
 const fmtLocale = (hass) => hass?.locale?.language || hass?.language || detectLang(hass);
+
+// "Aus in {t}" + ISO-Zeitpunkt -> "Aus in 25 s" / "Aus in 4:30"
+const fmtCountdown = (tpl, iso) => {
+  const left = Math.max(0, Math.round((new Date(iso) - Date.now()) / 1000));
+  const txt = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : `${left} s`;
+  return String(tpl).replace("{t}", txt);
+};
 
 const fmt = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
 
@@ -428,6 +451,8 @@ class EzaiotThermostatCard extends HTMLElement {
         },
         { name: "show_profiles", selector: { boolean: {} } },
         { name: "schedule_collapsed", selector: { boolean: {} } },
+        { name: "show_countdown", selector: { boolean: {} } },
+        { name: "show_week_graph", selector: { boolean: {} } },
       ],
       computeLabel: (schema) => tr().labels[schema.name],
       computeHelper: (schema) => tr().helpers[schema.name],
@@ -668,6 +693,7 @@ class EzaiotThermostatCard extends HTMLElement {
       brightnessId,
       sendScheduleBtn,
       sendDisplayBtn,
+      guardSwitch: byBridgeKey("contact_guard"),
     };
   }
 
@@ -1111,6 +1137,30 @@ class EzaiotThermostatCard extends HTMLElement {
           font-size: 16px;
           font-weight: 500;
         }
+        .week-graph {
+          margin: -6px 0 14px;
+        }
+        .week-graph[hidden] {
+          display: none;
+        }
+        .week-graph .wg-head {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12px;
+          opacity: 0.7;
+          margin-bottom: 4px;
+        }
+        .week-graph svg {
+          display: block;
+          width: 100%;
+          height: auto;
+        }
+        .week-graph .wg-row.tap {
+          cursor: pointer;
+        }
+        .week-graph .wg-row.tap:hover .wg-day {
+          fill: var(--primary-color, #03a9f4);
+        }
         .custom-box {
           display: flex;
           flex-direction: column;
@@ -1414,6 +1464,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="profile-row" id="profile-row"></div>
         <div class="profile-panel" id="profile-panel" hidden></div>
+        <div class="week-graph" id="week-graph" hidden></div>
 
         <div class="schedule-panel" id="schedule-panel">
         <div class="schedule-panel-inner">
@@ -1555,6 +1606,7 @@ class EzaiotThermostatCard extends HTMLElement {
   // Wird aufgerufen, wenn die Karte (wieder) im Dashboard angezeigt wird,
   // z. B. nach dem Zurückwechseln in die Ansicht.
   connectedCallback() {
+    this._tickCountdown();
     if (this.config?.schedule_collapsed === true) {
       this._scheduleCollapsed = true;
       this._applyScheduleCollapsed(true);
@@ -1829,6 +1881,124 @@ class EzaiotThermostatCard extends HTMLElement {
     );
   }
 
+  // ---------------------------------------------------------------- Wochenübersicht
+  // Liefert pro Wochentag (0 = Mo) die Zeitfenster [Minute, Temperatur], sortiert.
+  _weekPlan(hass, resolved, mode) {
+    const custom = this._customState();
+    if (String(mode) === "custom") {
+      if (!custom) return null;
+      return [0, 1, 2, 3, 4, 5, 6].map((d) =>
+        (custom.week[String(d)] || [])
+          .map((s) => [Number(s[0]) * 60 + Number(s[1]), Number(s[2])])
+          .filter((s) => !isNaN(s[0]) && !isNaN(s[1]))
+          .sort((a, b) => a[0] - b[0])
+      );
+    }
+    const read = (idx) => {
+      const s = resolved.slots[idx];
+      if (!s) return null;
+      const tm = s.timeId ? hass.states[s.timeId]?.state : null;
+      const tp = s.tempId ? parseFloat(hass.states[s.tempId]?.state) : NaN;
+      if (!tm || !tm.includes(":") || isNaN(tp)) return null;
+      const [h, m] = tm.split(":").map(Number);
+      return [h * 60 + m, tp];
+    };
+    const group = (idxs) => idxs.map(read).filter(Boolean).sort((a, b) => a[0] - b[0]);
+    const work = group([0, 1, 2, 3, 4, 5]);
+    const we = group([6, 7]);
+    const m = String(mode);
+    if (m === "7") return Array(7).fill(work);
+    if (m === "6_1") return [work, work, work, work, work, work, we];
+    if (m === "5_2") return [work, work, work, work, work, we, we];
+    return null;
+  }
+
+  _renderWeekGraph(hass, resolved, mode) {
+    const box = this.shadowRoot.querySelector("#week-graph");
+    if (!box) return;
+    const plan = this.config.show_week_graph === true ? this._weekPlan(hass, resolved, mode) : null;
+    if (!plan || !plan.some((d) => d.length)) {
+      box.hidden = true;
+      this._wgSig = null;
+      return;
+    }
+    const tr = t(hass);
+    const custom = String(mode) === "custom" ? this._customState() : null;
+    const now = new Date();
+    const today = custom ? custom.today ?? (now.getDay() + 6) % 7 : (now.getDay() + 6) % 7;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const sel = custom ? this._customDay ?? today : null;
+    const sig = JSON.stringify([plan, today, nowMin, sel, detectLang(hass)]);
+    box.hidden = false;
+    if (sig === this._wgSig) return;
+    this._wgSig = sig;
+
+    const L = 24, W = 336, H = 14, G = 4, TOP = 12;
+    const x = (min) => L + (min / 1440) * W;
+    const temps = plan.flat().map((s) => s[1]);
+    const color = (tp) => {
+      // 15 °C blau … 20 °C grün … 25 °C rot
+      const hue = Math.max(0, Math.min(220, 220 - ((tp - 15) / 10) * 220));
+      return `hsl(${Math.round(hue)}, 70%, 50%)`;
+    };
+    const fmtT = (tp) => tp.toLocaleString(fmtLocale(hass), { maximumFractionDigits: 1 });
+    const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+    let svg = "";
+    [0, 6, 12, 18, 24].forEach((h) => {
+      const xx = x(h * 60);
+      const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
+      svg += `<text x="${xx}" y="9" font-size="8" fill="currentColor" opacity="0.6" text-anchor="${anchor}">${h}</text>`;
+      svg += `<line x1="${xx}" x2="${xx}" y1="${TOP - 1}" y2="${TOP + 7 * (H + G) - G}" stroke="currentColor" stroke-opacity="0.12" stroke-width="0.5"/>`;
+    });
+    plan.forEach((day, d) => {
+      const y = TOP + d * (H + G);
+      // Vor dem ersten Zeitfenster gilt das letzte des Vortags
+      const prev = plan[(d + 6) % 7];
+      const carry = prev.length ? prev[prev.length - 1][1] : day.length ? day[day.length - 1][1] : null;
+      const segs = [];
+      if (day.length && day[0][0] > 0 && carry !== null) segs.push([0, day[0][0], carry]);
+      day.forEach((s, i) => segs.push([s[0], i + 1 < day.length ? day[i + 1][0] : 1440, s[1]]));
+      // Nebeneinanderliegende Abschnitte mit gleicher Temperatur zusammenfassen
+      for (let i = segs.length - 1; i > 0; i--) {
+        if (segs[i][2] === segs[i - 1][2]) {
+          segs[i - 1][1] = segs[i][1];
+          segs.splice(i, 1);
+        }
+      }
+      const tap = custom ? " tap" : "";
+      svg += `<g class="wg-row${tap}" data-day="${d}">`;
+      svg += `<text class="wg-day" x="0" y="${y + H - 3.5}" font-size="9" fill="currentColor" font-weight="${d === today ? 700 : 400}" opacity="${d === today ? 1 : 0.75}">${escapeHtml(tr.cm.days[d])}</text>`;
+      segs.forEach(([a, b, tp]) => {
+        if (b <= a) return;
+        const x1 = x(a), w = x(b) - x1;
+        svg += `<rect x="${x1}" y="${y}" width="${w}" height="${H}" fill="${color(tp)}" fill-opacity="0.85"><title>${escapeHtml(`${tr.cm.days_long[d]} ${hhmm(a)}–${hhmm(b)} · ${fmtT(tp)} °C`)}</title></rect>`;
+        if (w > 20) svg += `<text x="${x1 + w / 2}" y="${y + H - 4}" font-size="8" fill="#fff" text-anchor="middle" pointer-events="none">${fmtT(tp)}°</text>`;
+      });
+      if (sel === d) svg += `<rect x="${L - 1}" y="${y - 1}" width="${W + 2}" height="${H + 2}" fill="none" stroke="var(--primary-color, #03a9f4)" stroke-width="1.5" rx="2"/>`;
+      // unsichtbare Fläche, damit der ganze Tag antippbar ist
+      svg += `<rect x="0" y="${y - G / 2}" width="${L + W}" height="${H + G}" fill="transparent"/>`;
+      svg += `</g>`;
+    });
+    const ny = TOP + today * (H + G);
+    const nx = x(nowMin);
+    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="currentColor" stroke-width="1.5" pointer-events="none"><title>${escapeHtml(tr.wg.now)}</title></line>`;
+    svg += `<circle cx="${nx}" cy="${ny - 2}" r="2" fill="currentColor" pointer-events="none"/>`;
+    const height = TOP + 7 * (H + G);
+    box.innerHTML = `
+      <div class="wg-head"><span>${escapeHtml(tr.wg.title)}</span><span>${custom ? escapeHtml(tr.wg.tap) : `${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C`}</span></div>
+      <svg viewBox="0 0 ${L + W + 2} ${height}" role="img" aria-label="${escapeHtml(tr.wg.title)}">${svg}</svg>`;
+    if (custom) {
+      box.querySelectorAll(".wg-row.tap").forEach((g) =>
+        g.addEventListener("click", () => {
+          this._customDay = Number(g.dataset.day);
+          this._copyOpen = false;
+          if (this._isScheduleCollapsed()) this._toggleScheduleCollapsed();
+          if (this._hass) this.hass = this._hass;
+        })
+      );
+    }
+  }
+
   _profileState(hass, resolved) {
     const id = resolved.profileSelect;
     const st = id ? hass.states[id] : null;
@@ -1921,6 +2091,21 @@ class EzaiotThermostatCard extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._boostTimer);
+    clearInterval(this._cdTimer);
+    this._cdTimer = null;
+  }
+
+  // Aktualisiert die Countdown-Schildchen jede Sekunde, ohne die Reihe neu zu zeichnen
+  _tickCountdown() {
+    const row = this.shadowRoot?.querySelector("#chip-row");
+    const spans = row ? [...row.querySelectorAll("span[data-until]")] : [];
+    if (!spans.length) {
+      clearInterval(this._cdTimer);
+      this._cdTimer = null;
+      return;
+    }
+    spans.forEach((sp) => (sp.textContent = fmtCountdown(sp.dataset.tpl, sp.dataset.until)));
+    if (!this._cdTimer) this._cdTimer = setInterval(() => this._tickCountdown(), 1000);
   }
 
   _bindProfileButton(btn) {
@@ -2363,6 +2548,20 @@ class EzaiotThermostatCard extends HTMLElement {
             : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
         chips.push({ entity: id, icon, label, open: isOpen });
       }
+      // Countdown der Fensterabschaltung (Bridge-Schalter liefert off_at/restore_at)
+      if (this.config.show_countdown === true && resolved.guardSwitch) {
+        const gs = hass.states[resolved.guardSwitch];
+        const ga = gs?.attributes || {};
+        if (gs?.state === "on") {
+          if (ga.restore_at) {
+            chips.push({ entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.on_in, until: ga.restore_at, open: false });
+          } else if (ga.heizung_pausiert) {
+            chips.push({ entity: resolved.guardSwitch, icon: "mdi:radiator-off", label: t(hass).cd.paused, open: true });
+          } else if (ga.off_at) {
+            chips.push({ entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.off_in, until: ga.off_at, open: true });
+          }
+        }
+      }
       // Nur neu zeichnen, wenn sich etwas geändert hat (sonst bricht ein langer Druck ab)
       const chipSig = JSON.stringify(chips);
       if (chipSig !== this._chipSig) {
@@ -2370,13 +2569,14 @@ class EzaiotThermostatCard extends HTMLElement {
       chipRow.innerHTML = chips
         .map(
           (c) => `
-        <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.label)}">
+        <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.until ? c.label.replace("{t}", "") : c.label)}">
           <ha-icon icon="${c.icon}"></ha-icon>
-          <span>${escapeHtml(c.label)}</span>
+          <span${c.until ? ` data-until="${escapeHtml(c.until)}" data-tpl="${escapeHtml(c.label)}"` : ""}>${escapeHtml(c.until ? fmtCountdown(c.label, c.until) : c.label)}</span>
         </div>
       `
         )
         .join("");
+      this._tickCountdown();
       // Details erst bei langem Druck öffnen; kurzes Antippen tut nichts
       chipRow.querySelectorAll(".info-chip").forEach((el) => {
         this._bindLongPress(el, () => {
@@ -2431,10 +2631,12 @@ class EzaiotThermostatCard extends HTMLElement {
         if (this.shadowRoot.activeElement !== sel) sel.value = mode;
         this._updateWeekendVisibility(mode);
         this._renderCustomBox(hass, bridge);
+        this._renderWeekGraph(hass, resolved, mode);
       } else {
         selRow.style.display = "none";
         this._updateWeekendVisibility(null);
         this._renderCustomBox(hass, null);
+        this._renderWeekGraph(hass, resolved, null);
       }
 
       const customWeek = this._customState();

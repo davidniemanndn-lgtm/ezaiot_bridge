@@ -38,11 +38,30 @@
           "boost_temperature": "Target temperature during the boost.",
           "custom_day_time": "Only for the Custom mode: at this time the thermostat receives today's day plan. The display lights up briefly while writing, so not at midnight.",
           "custom_evening_time": "At this time the thermostat receives the rest of today and tomorrow morning (until the daytime transfer). Must be after the daytime transfer."
+        },
+        "sections": {
+          "notifications": {
+            "name": "Notifications (optional)",
+            "description": "Everything here is off by default.",
+            "data": {
+              "notify_service": "Notification service",
+              "notify_window_minutes": "Window open: notify after",
+              "notify_offline_minutes": "Thermostat unavailable: notify after",
+              "repair_hints": "Repair notice for missing entities"
+            },
+            "data_description": {
+              "notify_service": "For example notify.mobile_app_my_phone. Leave empty = no notifications.",
+              "notify_window_minutes": "One notification when one of the contacts above has been open this long. 0 = off.",
+              "notify_offline_minutes": "One notification when the thermostat has been unavailable this long, and one when it is back. 0 = off.",
+              "repair_hints": "Shows a notice under Settings → Repairs when the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted)."
+            }
+          }
         }
       }
     },
     "error": {
-      "evening_before_day": "The evening time must be after the daytime time."
+      "evening_before_day": "The evening time must be after the daytime time.",
+      "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone"
     }
   },
   "entity": {
@@ -284,6 +303,12 @@
           "description": "Switches the targets to the 'Custom' schedule mode."
         }
       }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "EZAIoT {name}: entities missing",
+      "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
     }
   }
 }
