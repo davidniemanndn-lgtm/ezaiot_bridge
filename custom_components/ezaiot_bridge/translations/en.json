@@ -19,23 +19,30 @@
   "options": {
     "step": {
       "init": {
-        "title": "Window & door contacts, boost",
+        "title": "Window & door contacts, boost, week plan",
         "description": "Select the contacts that should turn the heating off. If any of them is open, the thermostat is switched off. When all are closed again, the previous mode (auto or manual) is restored. Do not select contacts that should only be shown on the card.",
         "data": {
           "contact_sensors": "Contacts that turn the heating off",
           "open_delay": "Delay when opening",
           "close_delay": "Delay when closing",
           "boost_duration": "Boost duration",
-          "boost_temperature": "Boost temperature"
+          "boost_temperature": "Boost temperature",
+          "custom_day_time": "Week plan: daytime transfer",
+          "custom_evening_time": "Week plan: evening transfer"
         },
         "data_description": {
           "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
           "open_delay": "How long a contact must be open before the heating is switched off.",
           "close_delay": "How long all contacts must be closed before the heating is switched back on.",
           "boost_duration": "How long the boost heats with a higher temperature before returning to the previous mode.",
-          "boost_temperature": "Target temperature during the boost."
+          "boost_temperature": "Target temperature during the boost.",
+          "custom_day_time": "Only for the Custom mode: at this time the thermostat receives today's day plan. The display lights up briefly while writing, so not at midnight.",
+          "custom_evening_time": "At this time the thermostat receives the rest of today and tomorrow morning (until the daytime transfer). Must be after the daytime transfer."
         }
       }
+    },
+    "error": {
+      "evening_before_day": "The evening time must be after the daytime time."
     }
   },
   "entity": {
@@ -220,7 +227,7 @@
     },
     "set_schedule_mode": {
       "name": "Set schedule mode",
-      "description": "Sets the schedule mode of the selected profile: 5_2 (Mon–Fri + Sat–Sun), 6_1 (Mon–Sat + Sun), 7 (daily) or custom (custom weekend days).",
+      "description": "Sets the schedule mode of the selected profile: 5_2 (Mon–Fri + Sat–Sun), 6_1 (Mon–Sat + Sun), 7 (daily) or custom (own plan for every weekday).",
       "fields": {
         "mode": {
           "name": "Mode",
@@ -228,21 +235,39 @@
         }
       }
     },
-    "set_custom_mode": {
-      "name": "Configure custom mode",
-      "description": "Defines on which days the weekend slots apply and when to switch.",
+    "set_custom_slot": {
+      "name": "Set week plan slot",
+      "description": "Changes one slot of a weekday in the week plan ('Custom' mode) of the selected profile.",
       "fields": {
-        "weekend_days": {
-          "name": "Weekend days",
-          "description": "0 = Monday … 6 = Sunday, e.g. 4, 5, 6 for Fri–Sun."
+        "day": {
+          "name": "Day",
+          "description": "0 = Monday … 6 = Sunday."
         },
-        "start": {
-          "name": "Starts the day before at",
-          "description": "Time on the day before the first weekend day (00:00 = at midnight on the first day)."
+        "slot": {
+          "name": "Slot",
+          "description": "1–6."
         },
-        "end": {
-          "name": "Ends on the last day at",
-          "description": "Time on the last weekend day (00:00 = at midnight after the last day)."
+        "time": {
+          "name": "Time",
+          "description": "Start of the slot."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature from this time."
+        }
+      }
+    },
+    "copy_custom_day": {
+      "name": "Copy day plan",
+      "description": "Copies the 6 slots of one weekday to other days.",
+      "fields": {
+        "source": {
+          "name": "From day",
+          "description": "0 = Monday … 6 = Sunday."
+        },
+        "targets": {
+          "name": "To days",
+          "description": "List, e.g. [1, 2, 3] for Tue–Thu."
         }
       }
     }

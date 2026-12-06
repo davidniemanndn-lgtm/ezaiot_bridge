@@ -43,13 +43,21 @@ SERVICES: dict[str, tuple[dict, str]] = {
         {vol.Required("mode"): vol.In(["5_2", "6_1", "7", "custom"])},
         "async_service_set_schedule_mode",
     ),
-    "set_custom_mode": (
+    "set_custom_slot": (
         {
-            vol.Required("weekend_days"): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))]),
-            vol.Optional("start", default="00:00"): cv.time,
-            vol.Optional("end", default="00:00"): cv.time,
+            vol.Required("day"): vol.All(vol.Coerce(int), vol.Range(min=0, max=6)),
+            vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1, max=6)),
+            vol.Optional("time"): cv.time,
+            vol.Optional("temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=35)),
         },
-        "async_service_set_custom_mode",
+        "async_service_set_custom_slot",
+    ),
+    "copy_custom_day": (
+        {
+            vol.Required("source"): vol.All(vol.Coerce(int), vol.Range(min=0, max=6)),
+            vol.Required("targets"): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))]),
+        },
+        "async_service_copy_custom_day",
     ),
 }
 
@@ -143,5 +151,8 @@ class EzaiotProfileSelect(SelectEntity):
     async def async_service_set_schedule_mode(self, mode: str) -> None:
         await self.manager.async_set_schedule_mode(mode)
 
-    async def async_service_set_custom_mode(self, weekend_days, start, end) -> None:
-        await self.manager.async_set_custom(weekend_days, start, end)
+    async def async_service_set_custom_slot(self, day, slot, time=None, temperature=None) -> None:
+        await self.manager.async_set_custom_slot(day, slot, time, temperature)
+
+    async def async_service_copy_custom_day(self, source, targets) -> None:
+        await self.manager.async_copy_custom_day(source, targets)
