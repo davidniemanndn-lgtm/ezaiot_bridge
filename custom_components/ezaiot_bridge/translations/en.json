@@ -241,7 +241,7 @@
       "fields": {
         "day": {
           "name": "Day",
-          "description": "0 = Monday … 6 = Sunday."
+          "description": "0 = Monday … 6 = Sunday, also several days (list)."
         },
         "slot": {
           "name": "Slot",
@@ -268,6 +268,20 @@
         "targets": {
           "name": "To days",
           "description": "List, e.g. [1, 2, 3] for Tue–Thu."
+        }
+      }
+    },
+    "copy_custom_week": {
+      "name": "Copy week plan from another thermostat",
+      "description": "Copies the week plan (selected profile) of another thermostat into the selected profile of the target thermostats.",
+      "fields": {
+        "source": {
+          "name": "Source",
+          "description": "Schedule profile select of the thermostat whose week plan is copied."
+        },
+        "activate": {
+          "name": "Switch to Custom",
+          "description": "Switches the targets to the 'Custom' schedule mode."
         }
       }
     }

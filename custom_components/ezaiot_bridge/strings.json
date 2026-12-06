@@ -241,7 +241,7 @@
       "fields": {
         "day": {
           "name": "Tag",
-          "description": "0 = Montag … 6 = Sonntag."
+          "description": "0 = Montag … 6 = Sonntag, auch mehrere Tage (Liste)."
         },
         "slot": {
           "name": "Zeitfenster",
@@ -268,6 +268,20 @@
         "targets": {
           "name": "Auf Tage",
           "description": "Liste, z. B. [1, 2, 3] für Di–Do."
+        }
+      }
+    },
+    "copy_custom_week": {
+      "name": "Wochenplan von anderem Thermostat übernehmen",
+      "description": "Übernimmt den Wochenplan (ausgewähltes Profil) eines anderen Thermostats in das ausgewählte Profil der Ziel-Thermostate.",
+      "fields": {
+        "source": {
+          "name": "Quelle",
+          "description": "Profil-Auswahl des Thermostats, dessen Wochenplan übernommen wird."
+        },
+        "activate": {
+          "name": "Benutzerdefiniert einschalten",
+          "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
         }
       }
     }

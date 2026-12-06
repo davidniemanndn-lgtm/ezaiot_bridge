@@ -32,6 +32,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
   - [3. Add the dashboard card](#3-add-the-dashboard-card)
 - [Using the card](#using-the-card)
 - [Schedule profiles & boost](#schedule-profiles--boost)
+- [Rooms card (all thermostats at once)](#rooms-card-all-thermostats-at-once)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
@@ -48,6 +49,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
+- **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -142,6 +144,8 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 - **Show profile row:** shows the *Profile* and *Boost* buttons below the mode buttons.
 - **Profile row per user:** *Show only for these users* or *Hide for these users* – tick the users in the list (admins only). Everyone else sees the card without the Profile and Boost buttons.
 - **Always collapse schedule when opening:** the schedule section starts collapsed every time you open the dashboard.
+
+**Preview in the card picker:** the picker shows a live preview with your first thermostat that is set up with the bridge. Without one, an animated demo is shown.
 
 ---
 
@@ -243,8 +247,9 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.set_profile_period` | `name`, `start`, `end` (dates, inclusive) |
 | `ezaiot_bridge.clear_profile_period` | `name` |
 | `ezaiot_bridge.set_schedule_mode` | `mode`: `5_2`, `6_1`, `7` or `custom` (stored in the selected profile) |
-| `ezaiot_bridge.set_custom_slot` | `day` (0 = Mon … 6 = Sun), `slot` (1–6), optional `time`, `temperature` (week plan) |
+| `ezaiot_bridge.set_custom_slot` | `day` (0 = Mon … 6 = Sun, or a list such as `[0, 1, 2, 3, 4]`), `slot` (1–6), optional `time`, `temperature` (week plan) |
 | `ezaiot_bridge.copy_custom_day` | `source` day, `targets` (list of days) |
+| `ezaiot_bridge.copy_custom_week` | `source` (profile select of another thermostat), optional `activate` (switch to *Custom*, default `true`) |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
 
@@ -257,6 +262,55 @@ data:
   name: Home office
   start: "2026-12-07"
   end: "2026-12-11"
+```
+
+Several thermostats can be targeted at once, e.g. all thermostats that have a *Vacation* profile:
+
+```yaml
+action: select.select_option
+target:
+  entity_id: >
+    {{ states.select
+       | selectattr('entity_id', 'in', integration_entities('ezaiot_bridge'))
+       | selectattr('attributes.options', 'contains', 'Vacation')
+       | map(attribute='entity_id') | list }}
+data:
+  option: Vacation
+```
+
+---
+
+## Rooms card (all thermostats at once)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-card.png" alt="Rooms card for several thermostats" width="420">
+</p>
+
+Edit a dashboard → **Add card** → **EZAIoT Rooms (profiles & plans)**. The card finds all thermostats set up with the bridge automatically.
+
+1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
+2. **Profiles:** all profiles of the selected rooms are listed with the number of rooms that have them (e.g. *2/3*). A green profile is active in all selected rooms, a green edge means it is active in some of them.
+   - **Tap** a profile: all selected rooms that have it switch to it. Rooms without it are skipped and listed below the card.
+   - **Long press** a profile: set or remove a **period** (e.g. vacation), **rename** or **delete** it in the selected rooms.
+   - **+ New profile in selected rooms:** creates the profile in every selected room that doesn't have it yet (each room starts with its current schedule).
+3. **Schedule mode:** set *Weekdays + weekend*, *Mon–Sat + Sun*, *Daily* or *Custom* for all selected rooms.
+4. **Week plan:**
+   - **Copy week plan from:** copies the *Custom* week plan of one room (its selected profile) to all other selected rooms and switches them to *Custom*.
+   - **Set a slot for all:** choose days (or *Mon–Fri* / *Sat–Sun* / *Every day*), a slot, time and/or temperature, then tap **Set**.
+5. **Boost:** start or stop a boost in the selected rooms.
+
+The result is shown at the bottom, e.g. *Vacation: 3 rooms · skipped: Bathroom*.
+
+```yaml
+type: custom:ezaiot-rooms-card
+title: All rooms              # optional
+entities:                     # optional, default: all thermostats with the bridge
+  - climate.living_room_heating
+  - climate.bathroom_heating
+preselect: all                # all (default) or none
+show_mode: true
+show_week: true
+show_boost: true
 ```
 
 ---

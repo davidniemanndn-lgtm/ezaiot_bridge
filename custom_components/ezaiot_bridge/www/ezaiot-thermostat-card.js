@@ -272,6 +272,12 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   setConfig(config) {
+    if (config && config.demo) {
+      // Vorschau in der Kartenauswahl, wenn noch kein Thermostat mit Bridge existiert
+      this.config = { demo: true };
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      return;
+    }
     if (!config || !config.entity) {
       throw new Error(t(null).err_entity);
     }
@@ -310,10 +316,64 @@ class EzaiotThermostatCard extends HTMLElement {
       .map((id) => states[id]?.attributes?.climate_entity)
       .filter((id) => id && states[id])
       .sort();
-    const climates = Object.keys(states).filter((id) => id.startsWith("climate.")).sort();
-    return {
-      entity: bridged[0] || climates[0] || "climate.wohnzimmer_heizung",
-    };
+    // ohne Thermostat mit Bridge: animierte Demo statt einer leeren Karte
+    return bridged.length ? { entity: bridged[0] } : { demo: true };
+  }
+
+  _renderDemo(hass) {
+    if (this._demoBuilt) return;
+    this._demoBuilt = true;
+    const tr = t(hass);
+    const de = detectLang(hass) === "de";
+    const slots = [[5.5, 20.5], [7.25, 18], [10.5, 20.5], [14.5, 20.5], [17, 21.5], [19, 18]];
+    const bars = slots
+      .map(([h, temp], i) => {
+        const next = i + 1 < slots.length ? slots[i + 1][0] : 24;
+        return `<div class="bar" style="left:${(h / 24) * 100}%;width:${((next - h) / 24) * 100}%;height:${(temp - 15) * 6}px"></div>`;
+      })
+      .join("");
+    this.shadowRoot.innerHTML = `<style>
+      ha-card { padding: 16px; overflow: hidden; }
+      .title { font-size: 18px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+      .tag { font-size: 11px; color: #fff; background: #3b7ddd; border-radius: 10px; padding: 2px 8px; }
+      .dial { position: relative; width: 210px; height: 210px; margin: 8px auto 4px; }
+      svg { width: 100%; height: 100%; transform: rotate(135deg); }
+      .track { fill: none; stroke: rgba(127,127,127,.25); stroke-width: 14; stroke-linecap: round; }
+      .arc { fill: none; stroke: url(#g); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 471; animation: arc 6s ease-in-out infinite; }
+      @keyframes arc { 0%, 100% { stroke-dashoffset: 250; } 50% { stroke-dashoffset: 190; } }
+      .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .target { font-size: 48px; font-weight: 400; line-height: 1; }
+      .target small { font-size: 20px; vertical-align: top; }
+      .cur, .floor { font-size: 13px; color: var(--secondary-text-color); margin-top: 4px; }
+      .heat { color: #ff7043; display: inline-block; animation: flick 1.6s ease-in-out infinite; }
+      @keyframes flick { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .5; transform: scale(.85);} }
+      .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+      .modes div { height: 36px; border-radius: 8px; background: rgba(127,127,127,.12); display: flex; align-items: center; justify-content: center; }
+      .modes div.on { background: #43a047; color: #fff; }
+      .sched { position: relative; height: 70px; margin-top: 14px; border-bottom: 1px solid rgba(127,127,127,.3); }
+      .bar { position: absolute; bottom: 0; background: linear-gradient(#ff8a65, #ef6c00); border-radius: 4px 4px 0 0; opacity: .85; }
+      .now { position: absolute; top: 0; bottom: 0; width: 2px; background: #3b7ddd; animation: now 12s linear infinite; }
+      @keyframes now { from { left: 0; } to { left: 100%; } }
+      .hours { display: flex; justify-content: space-between; font-size: 10px; color: var(--secondary-text-color); margin-top: 2px; }
+    </style>
+    <ha-card>
+      <div class="title"><span>${de ? "Wohnzimmer" : "Living room"}</span><span class="tag">Demo</span></div>
+      <div class="dial">
+        <svg viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ffb74d"/><stop offset="1" stop-color="#ef6c00"/></linearGradient></defs>
+          <circle class="track" cx="100" cy="100" r="75" stroke-dasharray="353 471"/>
+          <circle class="arc" cx="100" cy="100" r="75"/></svg>
+        <div class="center">
+          <div class="cur"><span class="heat"><ha-icon icon="mdi:fire" style="--mdc-icon-size:16px"></ha-icon></span> ${de ? "Heizen" : "Heating"}</div>
+          <div class="target">${de ? "21,5" : "21.5"}<small> °C</small></div>
+          <div class="cur"><ha-icon icon="mdi:thermometer" style="--mdc-icon-size:14px"></ha-icon> ${de ? "20,8" : "20.8"} °C</div>
+          <div class="floor"><ha-icon icon="mdi:heating-coil" style="--mdc-icon-size:14px"></ha-icon> ${de ? "24,1" : "24.1"} °C</div>
+        </div>
+      </div>
+      <div class="modes"><div class="on"><ha-icon icon="mdi:calendar-sync"></ha-icon></div><div><ha-icon icon="mdi:hand-back-right"></ha-icon></div><div><ha-icon icon="mdi:fire"></ha-icon></div><div><ha-icon icon="mdi:power"></ha-icon></div></div>
+      <div class="sched">${bars}<div class="now"></div></div>
+      <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </ha-card>`;
+    void tr;
   }
 
   // Eigener Editor, damit pro Kontakt ein Namensfeld erscheinen kann.
@@ -2236,6 +2296,10 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!hass || !hass.states) return;
     this._hass = hass;
     currentLang = hass.locale?.language || hass.language || currentLang;
+    if (this.config?.demo) {
+      this._renderDemo(hass);
+      return;
+    }
 
     try {
       const resolved = this._resolveEntities(hass);
@@ -2609,5 +2673,688 @@ window.customCards.push({
   type: "ezaiot-thermostat-card",
   name: "EZAIoT Thermostat Card",
   description: t(null).card_description,
+  preview: true,
+});
+
+// =====================================================================
+// Raum-Karte: Profile und Wochenpläne für mehrere Thermostate gleichzeitig
+// =====================================================================
+const RC_I18N = {
+  de: {
+    name: "EZAIoT Räume (Profile & Pläne)",
+    description: "Profile und Wochenpläne für mehrere EZAIoT-Thermostate gleichzeitig einstellen.",
+    title: "Alle Räume",
+    rooms: "Räume",
+    all: "Alle",
+    none: "Keine",
+    selected: "{n} von {total} ausgewählt",
+    no_rooms: "Keine Thermostate mit EZAIoT Bridge gefunden.",
+    demo: "Vorschau mit Beispielräumen",
+    profiles: "Profile",
+    profiles_hint: "Antippen: in allen gewählten Räumen umstellen, die das Profil haben · Lang drücken: Zeitraum, Umbenennen, Löschen",
+    count: "{n}/{total}",
+    new_profile: "Neues Profil in gewählten Räumen",
+    name_placeholder: "Name, z. B. Urlaub",
+    period_from: "Von",
+    period_to: "Bis",
+    period_save: "Zeitraum setzen",
+    period_clear: "Zeitraum entfernen",
+    rename: "Umbenennen",
+    delete: "Löschen",
+    cancel: "Abbrechen",
+    mode: "Zeitplan-Modus",
+    apply: "Übernehmen",
+    week: "Wochenplan",
+    copy_from: "Wochenplan übernehmen von",
+    copy_do: "In gewählte Räume kopieren",
+    copy_hint: "Kopiert den Wochenplan (Benutzerdefiniert) des ausgewählten Profils und schaltet die Ziele auf Benutzerdefiniert.",
+    slot_title: "Zeitfenster für alle setzen",
+    days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    workdays: "Mo–Fr",
+    weekend: "Sa–So",
+    every_day: "Alle Tage",
+    slot: "Zeitfenster",
+    time: "Uhrzeit",
+    temperature: "Temperatur",
+    slot_do: "Setzen",
+    slot_hint: "Ändert den Wochenplan des ausgewählten Profils. Wirkt im Modus Benutzerdefiniert.",
+    boost: "Boost",
+    boost_start: "Boost starten",
+    boost_stop: "Boost beenden",
+    done: "{what}: {ok} {rooms}",
+    room_one: "Raum",
+    room_many: "Räume",
+    skipped: "übersprungen: {list}",
+    failed: "Fehler: {list}",
+    no_selection: "Bitte zuerst Räume auswählen.",
+    no_profile: "kein Profil",
+    custom_badge: "Benutzerdefiniert",
+    boost_badge: "Boost",
+    pick_days: "Bitte mindestens einen Tag wählen.",
+    pick_value: "Bitte Uhrzeit oder Temperatur angeben.",
+    // Editor
+    e_title: "Titel",
+    e_entities: "Thermostate (leer = alle mit EZAIoT Bridge)",
+    e_preselect: "Anfangs ausgewählt",
+    e_pre_all: "Alle Räume",
+    e_pre_none: "Keine",
+    e_show_mode: "Zeitplan-Modus anzeigen",
+    e_show_week: "Wochenplan anzeigen",
+    e_show_boost: "Boost anzeigen",
+  },
+  en: {
+    name: "EZAIoT Rooms (profiles & plans)",
+    description: "Set profiles and week plans for several EZAIoT thermostats at once.",
+    title: "All rooms",
+    rooms: "Rooms",
+    all: "All",
+    none: "None",
+    selected: "{n} of {total} selected",
+    no_rooms: "No thermostats with EZAIoT Bridge found.",
+    demo: "Preview with example rooms",
+    profiles: "Profiles",
+    profiles_hint: "Tap: switch all selected rooms that have the profile · Long press: period, rename, delete",
+    count: "{n}/{total}",
+    new_profile: "New profile in selected rooms",
+    name_placeholder: "Name, e.g. Vacation",
+    period_from: "From",
+    period_to: "To",
+    period_save: "Set period",
+    period_clear: "Remove period",
+    rename: "Rename",
+    delete: "Delete",
+    cancel: "Cancel",
+    mode: "Schedule mode",
+    apply: "Apply",
+    week: "Week plan",
+    copy_from: "Copy week plan from",
+    copy_do: "Copy to selected rooms",
+    copy_hint: "Copies the week plan (Custom) of the selected profile and switches the targets to Custom.",
+    slot_title: "Set a slot for all",
+    days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+    workdays: "Mon–Fri",
+    weekend: "Sat–Sun",
+    every_day: "Every day",
+    slot: "Slot",
+    time: "Time",
+    temperature: "Temperature",
+    slot_do: "Set",
+    slot_hint: "Changes the week plan of the selected profile. Applies in Custom mode.",
+    boost: "Boost",
+    boost_start: "Start boost",
+    boost_stop: "Stop boost",
+    done: "{what}: {ok} {rooms}",
+    room_one: "room",
+    room_many: "rooms",
+    skipped: "skipped: {list}",
+    failed: "errors: {list}",
+    no_selection: "Please select rooms first.",
+    no_profile: "no profile",
+    custom_badge: "Custom",
+    boost_badge: "Boost",
+    pick_days: "Please select at least one day.",
+    pick_value: "Please enter a time or a temperature.",
+    e_title: "Title",
+    e_entities: "Thermostats (empty = all with EZAIoT Bridge)",
+    e_preselect: "Initially selected",
+    e_pre_all: "All rooms",
+    e_pre_none: "None",
+    e_show_mode: "Show schedule mode",
+    e_show_week: "Show week plan",
+    e_show_boost: "Show boost",
+  },
+};
+const rcT = (hass) => RC_I18N[detectLang(hass)];
+
+const RC_DEMO = [
+  { id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
+  { id: "demo.bath", name: "Bad", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Normal", mode: "custom", temp: 23.4, heating: false },
+  { id: "demo.office", name: "Büro", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Homeoffice", mode: "7", temp: 20.1, heating: true, boost: true },
+  { id: "demo.kids", name: "Kinderzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Urlaub", mode: "5_2", temp: 19.6, heating: false },
+];
+
+/** Lang drücken (eigenständig für die Raum-Karte). */
+const rcLongPress = (el, fn, delay = 500) => {
+  let timer = null;
+  let sx = 0;
+  let sy = 0;
+  el._lp = false;
+  const cancel = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    el._lp = false;
+    sx = ev.clientX;
+    sy = ev.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      el._lp = true;
+      fn();
+    }, delay);
+  });
+  el.addEventListener("pointermove", (ev) => {
+    if (Math.abs(ev.clientX - sx) > 10 || Math.abs(ev.clientY - sy) > 10) cancel();
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((n) => el.addEventListener(n, cancel));
+  el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+};
+
+/** Thermostate mit EZAIoT Bridge (über die Profil-Auswahl der Bridge). */
+const rcRooms = (hass, config) => {
+  const states = hass?.states || {};
+  const entities = hass?.entities || {};
+  const wanted = Array.isArray(config?.entities) && config.entities.length ? config.entities : null;
+  const rooms = Object.keys(states)
+    .filter((id) => id.startsWith("select.") && entities[id]?.platform === "ezaiot_bridge" && states[id]?.attributes?.climate_entity)
+    .map((id) => {
+      const st = states[id];
+      const a = st.attributes;
+      const climate = states[a.climate_entity];
+      return {
+        id,
+        climate: a.climate_entity,
+        name: climate?.attributes?.friendly_name || a.climate_entity,
+        profiles: Array.isArray(a.profiles) ? a.profiles : [],
+        selected: a.selected_profile || st.state,
+        mode: a.schedule_mode,
+        boost: !!a.boost,
+        temp: climate?.attributes?.current_temperature,
+        heating: climate?.attributes?.hvac_action === "heating",
+        hvac: climate?.state,
+      };
+    })
+    .filter((r) => !wanted || wanted.includes(r.climate) || wanted.includes(r.id));
+  if (wanted) rooms.sort((a, b) => Math.max(wanted.indexOf(a.climate), wanted.indexOf(a.id)) - Math.max(wanted.indexOf(b.climate), wanted.indexOf(b.id)));
+  else rooms.sort((a, b) => a.name.localeCompare(b.name));
+  return rooms;
+};
+
+class EzaiotRoomsCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  static getConfigElement() {
+    return document.createElement("ezaiot-rooms-card-editor");
+  }
+
+  setConfig(config) {
+    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...(config || {}) };
+    this._sel = null;
+    this._sig = null;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this._hass) this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  getCardSize() {
+    return 8;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  // ---------------------------------------------------------------- Daten
+  _data() {
+    const rooms = rcRooms(this._hass, this.config);
+    const demo = !rooms.length && !Object.keys(this._hass?.entities || {}).some((id) => this._hass.entities[id]?.platform === "ezaiot_bridge");
+    const list = rooms.length ? rooms : demo ? this._demoRooms() : [];
+    if (this._sel === null && list.length) {
+      this._sel = new Set(this.config.preselect === "none" ? [] : list.map((r) => r.id));
+      if (demo) this._sel.delete("demo.kids");
+    }
+    if (!this._sel) this._sel = new Set();
+    // nicht mehr vorhandene Räume entfernen
+    for (const id of [...this._sel]) if (!list.some((r) => r.id === id)) this._sel.delete(id);
+    if (!this._ui) {
+      this._ui = { editing: null, adding: false, week: { days: [0, 1, 2, 3, 4], slot: 1, time: "", temp: "" }, msg: "", ok: "" };
+    }
+    return { list, demo, chosen: list.filter((r) => this._sel.has(r.id)) };
+  }
+
+  _demoRooms() {
+    if (detectLang(this._hass) === "de") return RC_DEMO;
+    const en = { Wohnzimmer: "Living room", Bad: "Bathroom", "Büro": "Office", Kinderzimmer: "Kids room", Urlaub: "Vacation", Homeoffice: "Home office" };
+    const tr = (v) => en[v] || v;
+    return RC_DEMO.map((r) => ({ ...r, name: tr(r.name), selected: tr(r.selected), profiles: r.profiles.map((p) => ({ ...p, name: tr(p.name) })) }));
+  }
+
+  _profiles(chosen) {
+    const map = new Map();
+    for (const r of chosen) {
+      for (const p of r.profiles) {
+        if (!map.has(p.name)) map.set(p.name, { name: p.name, icon: p.icon, rooms: [], active: [], periods: new Set() });
+        const e = map.get(p.name);
+        e.rooms.push(r);
+        if (r.selected === p.name) e.active.push(r);
+        if (p.period) e.periods.add(JSON.stringify(p.period));
+        if (p.default) e.default = (e.default || 0) + 1;
+      }
+    }
+    return [...map.values()];
+  }
+
+  // ---------------------------------------------------------------- Aktionen
+  /** Dienst für mehrere Räume nacheinander aufrufen, Ergebnis als Text. */
+  async _run(what, rooms, service, dataFor, skipped = []) {
+    const tr = rcT(this._hass);
+    this._ui.msg = "";
+    this._ui.ok = "";
+    if (this._demo) {
+      this._ui.ok = fmt(tr.done, { what, ok: rooms.length, rooms: rooms.length === 1 ? tr.room_one : tr.room_many });
+      return this._render(true);
+    }
+    if (!rooms.length && !skipped.length) {
+      this._ui.msg = tr.no_selection;
+      return this._render(true);
+    }
+    let ok = 0;
+    const failed = [];
+    for (const r of rooms) {
+      try {
+        await this._hass.callService("ezaiot_bridge", service, { entity_id: r.id, ...(dataFor ? dataFor(r) : {}) });
+        ok += 1;
+      } catch (err) {
+        failed.push(`${r.name} (${err?.message || err})`);
+      }
+    }
+    const parts = [fmt(tr.done, { what, ok, rooms: ok === 1 ? tr.room_one : tr.room_many })];
+    if (skipped.length) parts.push(fmt(tr.skipped, { list: skipped.join(", ") }));
+    this._ui.ok = parts.join(" · ");
+    this._ui.msg = failed.length ? fmt(tr.failed, { list: failed.join(", ") }) : "";
+    this._render(true);
+  }
+
+  _isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  _formatPeriod(per) {
+    if (!per?.start || !per?.end) return "";
+    const lang = fmtLocale(this._hass);
+    const f = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, { day: "numeric", month: "numeric", timeZone: "UTC" });
+    return `${f(per.start)} – ${f(per.end)}`;
+  }
+
+  // ---------------------------------------------------------------- Darstellung
+  _render(force = false) {
+    if (!this.shadowRoot || !this._hass || !this.config) return;
+    const { list, demo, chosen } = this._data();
+    this._demo = demo;
+    const sig = JSON.stringify([list, [...this._sel], this._ui, detectLang(this._hass), this.config]);
+    if (!force && sig === this._sig) return;
+    // Eingaben nicht zerstören, solange getippt wird
+    const active = this.shadowRoot.activeElement;
+    if (!force && active && (active.tagName === "INPUT" || active.tagName === "SELECT")) return;
+    this._sig = sig;
+    const tr = rcT(this._hass);
+    const tt = t(this._hass);
+    const ui = this._ui;
+    const esc = escapeHtml;
+
+    const roomChips = list
+      .map((r) => {
+        const on = this._sel.has(r.id);
+        const temp = typeof r.temp === "number" ? `${r.temp.toLocaleString(fmtLocale(this._hass), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C` : "";
+        const badges = [
+          r.mode === "custom" ? `<ha-icon class="mini" icon="mdi:calendar-week" title="${esc(tr.custom_badge)}"></ha-icon>` : "",
+          r.boost ? `<ha-icon class="mini boost" icon="mdi:rocket-launch" title="${esc(tr.boost_badge)}"></ha-icon>` : "",
+        ].join("");
+        return `<button type="button" class="room ${on ? "on" : ""}" data-room="${esc(r.id)}">
+          <ha-icon class="check" icon="${on ? "mdi:checkbox-marked-circle" : "mdi:checkbox-blank-circle-outline"}"></ha-icon>
+          <span class="room-text"><span class="room-name">${esc(r.name)}</span>
+          <span class="room-sub">${badges}${esc(r.selected || tr.no_profile)}${temp ? ` · ${esc(temp)}` : ""}${r.heating ? ' <ha-icon class="flame" icon="mdi:fire"></ha-icon>' : ""}</span></span></button>`;
+      })
+      .join("");
+
+    const profiles = this._profiles(chosen);
+    const profileItems = profiles
+      .map((p) => {
+        const name = esc(p.name);
+        const all = p.active.length && p.active.length === chosen.length;
+        const some = p.active.length && !all;
+        const per = p.periods.size === 1 ? this._formatPeriod(JSON.parse([...p.periods][0])) : "";
+        let html = `<button type="button" class="pitem ${all ? "active" : some ? "partial" : ""}" data-a="select" data-name="${name}">
+          <ha-icon icon="${esc(p.icon || "mdi:calendar-clock")}"></ha-icon>
+          <span class="pname">${name}${per ? `<span class="pper">: ${esc(per)}</span>` : ""}</span>
+          <span class="pcount" title="${esc(p.rooms.map((r) => r.name).join(", "))}">${esc(fmt(tr.count, { n: p.rooms.length, total: chosen.length }))}</span></button>`;
+        if (ui.editing === p.name) {
+          const today = new Date();
+          const first = p.periods.size ? JSON.parse([...p.periods][0]) : null;
+          const start = first?.start || this._isoDate(today);
+          const end = first?.end || this._isoDate(new Date(today.getTime() + 7 * 864e5));
+          html += `<div class="pedit">
+            <div class="row"><label>${esc(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
+            <div class="row"><label>${esc(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
+            <div class="actions">${p.periods.size ? `<button type="button" data-a="period-clear" data-name="${name}">${esc(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${esc(tr.period_save)}</button></div>
+            <div class="row"><label>${esc(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${name}"><button type="button" class="icon primary" data-a="rename" data-name="${name}" title="${esc(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
+            <div class="actions"><button type="button" data-a="edit-close">${esc(tr.cancel)}</button><button type="button" data-a="delete" data-name="${name}"><ha-icon icon="mdi:trash-can-outline"></ha-icon> ${esc(tr.delete)}</button></div>
+          </div>`;
+        }
+        return html;
+      })
+      .join("");
+    const adding = ui.adding
+      ? `<div class="pedit"><div class="row"><input type="text" maxlength="24" data-f="new" placeholder="${esc(tr.name_placeholder)}">
+          <button type="button" class="icon" data-a="add-cancel" title="${esc(tr.cancel)}"><ha-icon icon="mdi:close"></ha-icon></button>
+          <button type="button" class="icon primary" data-a="add-save" title="${esc(tr.new_profile)}"><ha-icon icon="mdi:check"></ha-icon></button></div></div>`
+      : `<button type="button" class="pitem add" data-a="add"><ha-icon icon="mdi:plus"></ha-icon><span class="pname">${esc(tr.new_profile)}</span></button>`;
+
+    const modes = ["5_2", "6_1", "7", "custom"];
+    const modeSection = this.config.show_mode
+      ? `<div class="section"><div class="stitle">${esc(tr.mode)}</div>
+          <div class="row"><select data-f="mode">${modes.map((m) => `<option value="${m}" ${ui.mode === m ? "selected" : ""}>${esc(tt.modes[m])}</option>`).join("")}</select>
+          <button type="button" data-a="mode">${esc(tr.apply)}</button></div></div>`
+      : "";
+
+    const w = ui.week;
+    const slotNames = SLOT_META.slice(0, 6).map((s, i) => `${i + 1} · ${tt.slots[s.key]}`);
+    const weekSection = this.config.show_week
+      ? `<div class="section"><div class="stitle">${esc(tr.week)}</div>
+          <div class="sub">${esc(tr.copy_from)}</div>
+          <div class="row"><select data-f="source">${list.map((r) => `<option value="${esc(r.id)}" ${w.source === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
+          <button type="button" data-a="copy">${esc(tr.copy_do)}</button></div>
+          <div class="hint">${esc(tr.copy_hint)}</div>
+          <div class="sub">${esc(tr.slot_title)}</div>
+          <div class="days">${tr.days.map((d, i) => `<button type="button" class="day ${w.days.includes(i) ? "on" : ""}" data-day="${i}">${esc(d)}</button>`).join("")}</div>
+          <div class="days presets"><button type="button" data-preset="work">${esc(tr.workdays)}</button><button type="button" data-preset="weekend">${esc(tr.weekend)}</button><button type="button" data-preset="all">${esc(tr.every_day)}</button></div>
+          <div class="row"><label>${esc(tr.slot)}</label><select data-f="slot">${slotNames.map((n, i) => `<option value="${i + 1}" ${Number(w.slot) === i + 1 ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+          <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time)}">
+          <label class="short">${esc(tr.temperature)}</label><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp)}" placeholder="°C"></div>
+          <div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>
+          <div class="hint">${esc(tr.slot_hint)}</div></div>`
+      : "";
+
+    const anyBoost = chosen.some((r) => r.boost);
+    const boostSection = this.config.show_boost
+      ? `<div class="section"><div class="stitle">${esc(tr.boost)}</div><div class="actions left">
+          <button type="button" class="boost" data-a="boost-start"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon> ${esc(tr.boost_start)}</button>
+          ${anyBoost ? `<button type="button" data-a="boost-stop">${esc(tr.boost_stop)}</button>` : ""}</div></div>`
+      : "";
+
+    const body = list.length
+      ? `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span>
+          <span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span></div>
+        ${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
+        <div class="row tight"><span class="stitle grow">${esc(tr.rooms)}</span>
+          <button type="button" class="small" data-a="sel-all">${esc(tr.all)}</button><button type="button" class="small" data-a="sel-none">${esc(tr.none)}</button></div>
+        <div class="rooms">${roomChips}</div>
+        <div class="section"><div class="stitle">${esc(tr.profiles)}</div>
+          <div class="plist">${profileItems}${adding}</div>
+          <div class="hint">${esc(tr.profiles_hint)}</div></div>
+        ${modeSection}${weekSection}${boostSection}
+        <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
+      : `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span></div><div class="hint">${esc(tr.no_rooms)}</div>`;
+
+    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap">${body}</div></ha-card>`;
+    this._bind(list, chosen, profiles);
+  }
+
+  _bind(list, chosen, profiles) {
+    const root = this.shadowRoot;
+    const tr = rcT(this._hass);
+    const ui = this._ui;
+    const byName = (n) => profiles.find((p) => p.name === n);
+
+    root.querySelectorAll(".room").forEach((b) =>
+      b.addEventListener("click", () => {
+        const id = b.dataset.room;
+        if (this._sel.has(id)) this._sel.delete(id);
+        else this._sel.add(id);
+        ui.ok = ui.msg = "";
+        this._render(true);
+      })
+    );
+    root.querySelectorAll(".pitem[data-a=select]").forEach((b) =>
+      rcLongPress(b, () => {
+        ui.editing = ui.editing === b.dataset.name ? null : b.dataset.name;
+        ui.adding = false;
+        this._render(true);
+      })
+    );
+    root.querySelectorAll(".day").forEach((b) =>
+      b.addEventListener("click", () => {
+        const d = Number(b.dataset.day);
+        ui.week.days = ui.week.days.includes(d) ? ui.week.days.filter((x) => x !== d) : [...ui.week.days, d].sort();
+        this._render(true);
+      })
+    );
+    root.querySelectorAll("[data-preset]").forEach((b) =>
+      b.addEventListener("click", () => {
+        ui.week.days = { work: [0, 1, 2, 3, 4], weekend: [5, 6], all: [0, 1, 2, 3, 4, 5, 6] }[b.dataset.preset];
+        this._render(true);
+      })
+    );
+    // Eingaben merken, damit ein neues Zeichnen sie nicht verliert
+    const keep = { mode: (v) => (ui.mode = v), source: (v) => (ui.week.source = v), slot: (v) => (ui.week.slot = Number(v)), time: (v) => (ui.week.time = v), temp: (v) => (ui.week.temp = v) };
+    root.querySelectorAll("[data-f]").forEach((inp) => {
+      const f = keep[inp.dataset.f];
+      if (f) {
+        inp.addEventListener("input", () => f(inp.value));
+        inp.addEventListener("change", () => f(inp.value));
+      }
+    });
+    if (!ui.mode) ui.mode = root.querySelector("[data-f=mode]")?.value;
+    if (!ui.week.source) ui.week.source = root.querySelector("[data-f=source]")?.value;
+    root.querySelectorAll("input[type=text]").forEach((inp) =>
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") inp.parentElement.querySelector("button.primary")?.click();
+        if (e.key === "Escape") root.querySelector("[data-a=add-cancel], [data-a=edit-close]")?.click();
+      })
+    );
+    const focus = root.querySelector("input[data-f=new]");
+    if (focus) focus.focus();
+
+    root.querySelectorAll("[data-a]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const a = b.dataset.a;
+        const name = b.dataset.name;
+        const p = name ? byName(name) : null;
+        const without = (rooms) => chosen.filter((r) => !rooms.includes(r)).map((r) => r.name);
+        if (a === "sel-all") {
+          this._sel = new Set(list.map((r) => r.id));
+          return this._render(true);
+        }
+        if (a === "sel-none") {
+          this._sel = new Set();
+          return this._render(true);
+        }
+        if (a === "select") {
+          if (b._lp) {
+            b._lp = false;
+            return;
+          }
+          const targets = p.rooms.filter((r) => r.selected !== name);
+          const skipped = without(p.rooms);
+          return this._run(name, targets, "select_profile", () => ({ name }), skipped);
+        }
+        if (a === "add") {
+          ui.adding = true;
+          ui.editing = null;
+          return this._render(true);
+        }
+        if (a === "add-cancel" || a === "edit-close") {
+          ui.adding = false;
+          ui.editing = null;
+          return this._render(true);
+        }
+        if (a === "add-save") {
+          const value = root.querySelector("input[data-f=new]")?.value || "";
+          if (!value.trim()) return;
+          const has = chosen.filter((r) => r.profiles.some((x) => x.name === value.trim()));
+          ui.adding = false;
+          return this._run(value.trim(), chosen.filter((r) => !has.includes(r)), "create_profile", () => ({ name: value.trim() }), has.map((r) => r.name));
+        }
+        if (a === "period-save") {
+          const start = root.querySelector("input[data-f=start]")?.value;
+          const end = root.querySelector("input[data-f=end]")?.value;
+          ui.editing = null;
+          return this._run(`${name} ${this._formatPeriod({ start, end })}`, p.rooms, "set_profile_period", () => ({ name, start, end }), without(p.rooms));
+        }
+        if (a === "period-clear") {
+          ui.editing = null;
+          return this._run(name, p.rooms, "clear_profile_period", () => ({ name }), without(p.rooms));
+        }
+        if (a === "rename") {
+          const nn = root.querySelector("input[data-f=rename]")?.value || "";
+          if (!nn.trim() || nn === name) return;
+          ui.editing = null;
+          return this._run(`${name} → ${nn}`, p.rooms, "rename_profile", () => ({ name, new_name: nn }), without(p.rooms));
+        }
+        if (a === "delete") {
+          ui.editing = null;
+          return this._run(`${tr.delete} ${name}`, p.rooms, "delete_profile", () => ({ name }), without(p.rooms));
+        }
+        if (a === "mode") {
+          const mode = root.querySelector("[data-f=mode]")?.value;
+          return this._run(t(this._hass).modes[mode], chosen, "set_schedule_mode", () => ({ mode }));
+        }
+        if (a === "copy") {
+          const source = root.querySelector("[data-f=source]")?.value;
+          const src = list.find((r) => r.id === source);
+          return this._run(`${tr.week} ← ${src?.name || ""}`, chosen.filter((r) => r.id !== source), "copy_custom_week", () => ({ source }));
+        }
+        if (a === "slot") {
+          const w = ui.week;
+          if (!w.days.length) {
+            ui.msg = tr.pick_days;
+            return this._render(true);
+          }
+          if (!w.time && w.temp === "") {
+            ui.msg = tr.pick_value;
+            return this._render(true);
+          }
+          const data = { day: w.days, slot: Number(w.slot) };
+          if (w.time) data.time = w.time;
+          if (w.temp !== "") data.temperature = Number(w.temp);
+          const label = `${tr.slot} ${w.slot} (${w.days.map((d) => tr.days[d]).join(", ")})`;
+          return this._run(label, chosen, "set_custom_slot", () => data);
+        }
+        if (a === "boost-start") return this._run(tr.boost, chosen, "start_boost");
+        if (a === "boost-stop") return this._run(tr.boost_stop, chosen.filter((r) => r.boost), "stop_boost");
+      })
+    );
+  }
+
+  static get styles() {
+    return `
+      ha-card { overflow: hidden; }
+      .wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+      .head { display: flex; align-items: baseline; gap: 8px; }
+      .title { font-size: 20px; font-weight: 500; flex: 1 1 auto; }
+      .count, .hint, .sub { color: var(--secondary-text-color); font-size: 12px; }
+      .sub { margin-top: 4px; }
+      .demo { font-size: 12px; color: #fff; background: #3b7ddd; border-radius: 10px; padding: 2px 10px; align-self: flex-start; }
+      .stitle { font-weight: 600; }
+      .grow { flex: 1 1 auto; }
+      .section { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
+        background: rgba(127, 127, 127, 0.08); border: 1px solid rgba(127, 127, 127, 0.15); }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .row.tight { flex-wrap: nowrap; }
+      .row label { min-width: 70px; color: var(--secondary-text-color); font-size: 13px; }
+      .row label.short { min-width: 0; }
+      .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+      button { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.25);
+        background: rgba(127, 127, 127, 0.12); color: var(--primary-text-color); font: inherit; font-size: 13px; cursor: pointer;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+      button.small { height: 30px; padding: 0 10px; }
+      button.primary { background: #43a047; border-color: #43a047; color: #fff; }
+      button.icon { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
+      button.boost { display: inline-flex; align-items: center; gap: 6px; }
+      ha-icon { --mdc-icon-size: 18px; }
+      .room { height: auto; min-height: 52px; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px;
+        transition: background 0.2s, border-color 0.2s; }
+      .room .check { color: var(--secondary-text-color); flex: none; }
+      .room.on { background: rgba(67, 160, 71, 0.18); border-color: #43a047; }
+      .room.on .check { color: #43a047; }
+      .room-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+      .room-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .room-sub { font-size: 11px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .flame { --mdc-icon-size: 12px; color: #ff7043; animation: rc-flicker 1.6s ease-in-out infinite; }
+      @keyframes rc-flicker { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
+      .mini { --mdc-icon-size: 13px; color: #64b5f6; margin-right: 3px; vertical-align: -2px; }
+      .mini.boost { color: #ff9800; animation: rc-flicker 1.6s ease-in-out infinite; }
+      .plist { display: flex; flex-direction: column; gap: 6px; }
+      .pitem { width: 100%; height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; }
+      .pitem ha-icon { --mdc-icon-size: 20px; flex: none; }
+      .pitem.active { background: #43a047; border-color: #43a047; color: #fff; }
+      .pitem.partial { border-color: #43a047; box-shadow: inset 4px 0 0 #43a047; }
+      .pitem.add { border-style: dashed; color: var(--secondary-text-color); }
+      .pname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .pper { color: var(--secondary-text-color); }
+      .pitem.active .pper { color: rgba(255, 255, 255, 0.85); }
+      .pcount { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(127, 127, 127, 0.25); }
+      .pedit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
+      .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+      .actions.left { justify-content: flex-start; }
+      input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
+        background: rgba(127, 127, 127, 0.1); color: var(--primary-text-color); font: inherit; font-size: 13px; color-scheme: light dark; }
+      input[type=number] { flex: 0 1 90px; }
+      .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .days.presets { grid-template-columns: repeat(3, 1fr); }
+      .day { padding: 0; }
+      .day.on { background: #ef6c00; border-color: #ef6c00; color: #fff; }
+      .ok { color: #66bb6a; font-size: 12px; }
+      .err { color: #ef5350; font-size: 12px; }
+      .ok:empty, .err:empty { display: none; }
+    `;
+  }
+}
+
+if (!customElements.get("ezaiot-rooms-card")) customElements.define("ezaiot-rooms-card", EzaiotRoomsCard);
+
+class EzaiotRoomsCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...(config || {}) };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    const tr = rcT(this._hass);
+    const climates = rcRooms(this._hass, {}).map((r) => r.climate);
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => tr[`e_${s.name}`] || s.name;
+      this._form.addEventListener("value-changed", (ev) => {
+        const value = { ...ev.detail.value };
+        if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
+        if (!value.title) delete value.title;
+        this._config = value;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = [
+      { name: "title", selector: { text: {} } },
+      { name: "entities", selector: { entity: { multiple: true, domain: "climate", include_entities: climates } } },
+      { name: "preselect", selector: { select: { mode: "dropdown", options: [{ value: "all", label: tr.e_pre_all }, { value: "none", label: tr.e_pre_none }] } } },
+      { name: "show_mode", selector: { boolean: {} } },
+      { name: "show_week", selector: { boolean: {} } },
+      { name: "show_boost", selector: { boolean: {} } },
+    ];
+    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...this._config };
+  }
+}
+
+if (!customElements.get("ezaiot-rooms-card-editor")) customElements.define("ezaiot-rooms-card-editor", EzaiotRoomsCardEditor);
+window.customCards.push({
+  type: "ezaiot-rooms-card",
+  name: RC_I18N[detectLang(null)].name,
+  description: RC_I18N[detectLang(null)]?.description || RC_I18N.en.description,
   preview: true,
 });
