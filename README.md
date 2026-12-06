@@ -23,6 +23,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 ## Contents
 
 - [Features](#features)
+- [Supported devices](#supported-devices)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Setup](#setup)
@@ -49,6 +50,17 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
+
+---
+
+## Supported devices
+
+Tested with the **EZAIoT** underfloor heating thermostat (electric heating, 16 A, Tuya product ID `dq6nlukkifyawj9n`), sold as **R9Lite** and **V8W**:
+
+| Model | Where to buy |
+|---|---|
+| **EZAIoT R9Lite** | [AliExpress](https://www.aliexpress.com/item/1005006020556081.html) |
+| **EZAIoT V8W** | [AliExpress](https://www.aliexpress.com/item/1005007003776782.html) |
 
 ---
 
