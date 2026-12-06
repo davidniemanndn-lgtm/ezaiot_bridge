@@ -21,14 +21,14 @@ const I18N = {
     cm: {
       days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
       days_long: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
-      status: "Wochenplan · heute: {today} · Tageswechsel um 0:00",
+      status: "Wochenplan · heute: {today} · Übertragung {t1} / {t2}",
       edit_day: "Tag bearbeiten",
       editing: "Zeitfenster für {day}",
       copy: "Auf andere Tage kopieren",
       copy_to: "{day} kopieren nach:",
       copy_do: "Kopieren",
       cancel: "Abbrechen",
-      hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Änderungen am heutigen Tag gehen sofort ans Thermostat.",
+      hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Der Plan geht um {t1} und {t2} ans Thermostat, nachts nie. Was gerade gilt, wird sofort übertragen.",
     },
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
@@ -119,14 +119,14 @@ const I18N = {
     cm: {
       days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
       days_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      status: "Week plan · today: {today} · day change at 0:00",
+      status: "Week plan · today: {today} · sent {t1} / {t2}",
       edit_day: "Edit day",
       editing: "Slots for {day}",
       copy: "Copy to other days",
       copy_to: "Copy {day} to:",
       copy_do: "Copy",
       cancel: "Cancel",
-      hint: "Every day has its own times and temperatures. Changes to today are sent to the thermostat immediately.",
+      hint: "Every day has its own times and temperatures. The plan is sent to the thermostat at {t1} and {t2}, never at night. Changes that apply right now are sent immediately.",
     },
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
@@ -1687,6 +1687,12 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   // ---------------------------------------------------------------- Profile, Urlaub, Boost
+  _sendTimes(c) {
+    const t = (c && c.send_times) || ["09:00", "18:00"];
+    const short = (v) => String(v).replace(/^0(\d):/, "$1:");
+    return { t1: short(t[0]), t2: short(t[1]) };
+  }
+
   _customState() {
     const c = this._bridgeState?.custom;
     return c && c.active && c.week ? c : null;
@@ -1704,7 +1710,7 @@ class EzaiotThermostatCard extends HTMLElement {
     const tr = t(hass).cm;
     if (this._customDay === undefined || this._customDay === null) this._customDay = c.today ?? 0;
     const day = this._customDay;
-    const sig = JSON.stringify([day, c.today, detectLang(hass), !!this._copyOpen]);
+    const sig = JSON.stringify([day, c.today, c.send_times, detectLang(hass), !!this._copyOpen]);
     box.hidden = false;
     if (sig === this._customSig) return;
     this._customSig = sig;
@@ -1716,14 +1722,14 @@ class EzaiotThermostatCard extends HTMLElement {
          <div class="cm-row" style="justify-content:flex-end;gap:8px"><button type="button" class="cm-btn" data-a="copy-cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="cm-btn primary" data-a="copy-do">${escapeHtml(tr.copy_do)}</button></div>`
       : `<div class="cm-row" style="justify-content:flex-end"><button type="button" class="cm-btn" data-a="copy-open">${escapeHtml(tr.copy)}</button></div>`;
     box.innerHTML = `
-      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0] }))}</div>
+      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}</div>
       <div class="cm-label">${escapeHtml(tr.edit_day)}</div>
       <div class="cm-days">${tr.days
         .map((d, i) => `<button type="button" class="cm-day ${i === day ? "on" : ""} ${i === c.today ? "today" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
         .join("")}</div>
       ${copyPanel}
       <div class="cm-editing">${escapeHtml(fmt(tr.editing, { day: tr.days_long[day] }))}</div>
-      <div class="cm-hint">${escapeHtml(tr.hint)}</div>`;
+      <div class="cm-hint">${escapeHtml(fmt(tr.hint, this._sendTimes(c)))}</div>`;
     box.querySelectorAll(".cm-day[data-day]").forEach((b) =>
       b.addEventListener("click", () => {
         this._customDay = Number(b.dataset.day);

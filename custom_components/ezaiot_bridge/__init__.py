@@ -38,6 +38,14 @@ URL_BASE = "/ezaiot_bridge_static"
 JS_FILENAME = "ezaiot-thermostat-card.js"
 
 
+def _same_slots(a: list, b: list) -> bool:
+    """Gleiche Zeitfenster (Uhrzeit und Temperatur)?"""
+    return len(a) == len(b) and all(
+        (x.hour, x.minute, round(float(x.temp) * 2)) == (y.hour, y.minute, round(float(y.temp) * 2))
+        for x, y in zip(a, b)
+    )
+
+
 class EzaiotBridgeCoordinator:
     """Hält die Werte eines Thermostats und synchronisiert mit den erkannten tuya_local-Entitäten."""
 
@@ -57,6 +65,8 @@ class EzaiotBridgeCoordinator:
         # Gerät um. Solange gesetzt, gehört der echte Zeitplan der Bridge und
         # Zeitfenster-Rückmeldungen vom Gerät werden nicht übernommen.
         self.dp30_transform: Callable[[list], list] | None = None
+        # Zeitfenster, wie sie das Gerät zuletzt gemeldet hat (zum Vermeiden unnötiger Schreibvorgänge)
+        self.device_slots: list | None = None
 
     def add_schedule_listener(self, cb: Callable[[str], None]) -> Callable[[], None]:
         """Wird bei jeder Änderung der 8 Zeitfenster aufgerufen ('user' oder 'device')."""
@@ -83,6 +93,7 @@ class EzaiotBridgeCoordinator:
         if dp30_state:
             decoded_30 = decode_dp30(dp30_state.state)
             if decoded_30:
+                self.device_slots = list(decoded_30[0])
                 if self.dp30_transform is None:
                     self.state.slots, self.state.dp30_prefix = decoded_30
                     self.schedule_changed("device")
@@ -105,6 +116,9 @@ class EzaiotBridgeCoordinator:
     async def async_push_dp30(self) -> None:
         """Kodiert nur den Wochenplan (DP 30) und sendet ihn an tuya_local."""
         slots = self.dp30_transform(self.state.slots) if self.dp30_transform else self.state.slots
+        if self.dp30_transform and self.device_slots and _same_slots(slots[:6], self.device_slots[:6]):
+            # Gerät hat schon genau diesen Plan: nicht schreiben (Display bliebe sonst nicht dunkel)
+            return
         b64_dp30 = encode_dp30(slots, self.state.dp30_prefix)
         await self.hass.services.async_call(
             "text",

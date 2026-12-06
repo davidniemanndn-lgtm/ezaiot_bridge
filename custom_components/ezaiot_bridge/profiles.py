@@ -23,8 +23,12 @@ from .codec import ScheduleSlot
 from .const import (
     CONF_BOOST_DURATION,
     CONF_BOOST_TEMPERATURE,
+    CONF_CUSTOM_DAY_TIME,
+    CONF_CUSTOM_EVENING_TIME,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
+    DEFAULT_CUSTOM_DAY_TIME,
+    DEFAULT_CUSTOM_EVENING_TIME,
     DOMAIN,
 )
 
@@ -68,6 +72,50 @@ def _as_date(value: Any) -> date:
     return parsed
 
 
+def _minutes(value: Any, default: str) -> int:
+    """'HH:MM[:SS]' -> Minuten ab 0:00."""
+    parsed = dt_util.parse_time(str(value)) if value else None
+    if parsed is None:
+        parsed = dt_util.parse_time(default)
+    return parsed.hour * 60 + parsed.minute
+
+
+def _fmt_minutes(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _compact(plan: list[list[float]], size: int = 6) -> list[list[float]]:
+    """Zeitlich sortierten Tagesplan auf genau ``size`` Zeitfenster bringen.
+
+    Überflüssige Zeitfenster (gleiche Temperatur wie das vorherige) fallen weg.
+    Sind es dann noch zu viele, werden die zwei am dichtesten beieinander
+    liegenden zusammengefasst (das spätere gilt). Fehlende werden mit
+    wirkungslosen Kopien des letzten Zeitfensters aufgefüllt.
+    """
+    plan = [list(s) for s in plan]
+    changed = True
+    while changed and len(plan) > 1:
+        changed = False
+        for i in range(len(plan)):
+            if plan[i][2] == plan[i - 1][2]:
+                del plan[i]
+                changed = True
+                break
+    while len(plan) > size:
+        gaps = [
+            (int(plan[i + 1][0]) * 60 + int(plan[i + 1][1])) - (int(plan[i][0]) * 60 + int(plan[i][1]))
+            for i in range(len(plan) - 1)
+        ]
+        del plan[gaps.index(min(gaps))]
+        _LOGGER.warning("Übergangsplan hat mehr als %s Zeitfenster, zwei werden zusammengefasst", size)
+    last = plan[-1]
+    last_min = int(last[0]) * 60 + int(last[1])
+    for i in range(1, size - len(plan) + 1):
+        m = min(last_min + i, 23 * 60 + 59)
+        plan.append([m // 60, m % 60, last[2]])
+    return plan
+
+
 class ProfileManager:
     """Verwaltet die Zeitplan-Profile eines Thermostats.
 
@@ -88,6 +136,13 @@ class ProfileManager:
         self.climate_entity = coordinator.climate_entity
         self.boost_duration = int(entry.options.get(CONF_BOOST_DURATION, DEFAULT_BOOST_DURATION))
         self.boost_temperature = float(entry.options.get(CONF_BOOST_TEMPERATURE, DEFAULT_BOOST_TEMPERATURE))
+        # Übertragungszeiten des Wochenplans (Minuten ab 0:00): tagsüber der Tagesplan,
+        # abends ein Übergangsplan (Rest von heute + Morgen von morgen)
+        self.send_day = _minutes(entry.options.get(CONF_CUSTOM_DAY_TIME), DEFAULT_CUSTOM_DAY_TIME)
+        self.send_evening = _minutes(entry.options.get(CONF_CUSTOM_EVENING_TIME), DEFAULT_CUSTOM_EVENING_TIME)
+        if self.send_evening <= self.send_day:
+            self.send_day = _minutes(None, DEFAULT_CUSTOM_DAY_TIME)
+            self.send_evening = _minutes(None, DEFAULT_CUSTOM_EVENING_TIME)
 
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.profiles.{entry.entry_id}")
         self.profiles: dict[str, dict[str, Any]] = {}
@@ -486,7 +541,8 @@ class ProfileManager:
         if temperature is not None:
             entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
         self._save()
-        if self.custom_active and int(day) == self._today():
+        if self.custom_active:
+            # wird nur geschrieben, wenn sich der aktuelle Geräteplan dadurch ändert
             await self.coordinator.async_push_dp30()
         self._notify()
 
@@ -501,7 +557,7 @@ class ProfileManager:
         for d in days:
             week[str(d)] = [list(s) for s in src]
         self._save()
-        if self.custom_active and self._today() in days:
+        if self.custom_active and days:
             await self.coordinator.async_push_dp30()
         self._notify()
 
@@ -514,10 +570,51 @@ class ProfileManager:
             raise ServiceValidationError(f"Ungültige Uhrzeit: {value}")
         return f"{parsed.hour:02d}:{parsed.minute:02d}"
 
-    def _next_midnight(self) -> datetime:
+    def _next_switch(self) -> datetime:
+        """Nächste Übertragungszeit (Tages- oder Abendzeit), 1 s danach."""
+        now = dt_util.now()
         tz = dt_util.get_default_time_zone()
-        tomorrow = dt_util.now().date() + timedelta(days=1)
-        return datetime.combine(tomorrow, time(0, 0, 1), tz)
+        candidates = []
+        for offset in (0, 1):
+            day = now.date() + timedelta(days=offset)
+            for minutes in (self.send_day, self.send_evening):
+                candidates.append(datetime.combine(day, time(minutes // 60, minutes % 60, 1), tz))
+        return min(c for c in candidates if c > now)
+
+    def _device_plan(self, week: dict[str, list[list[float]]], now: datetime) -> list[list[float]]:
+        """Plan, den das Thermostat (Modus 'täglich') bis zur nächsten Übertragung braucht.
+
+        Tagsüber (Tageszeit bis Abendzeit): der Tagesplan von heute.
+        Abends/nachts: Zeitfenster ab der Abendzeit von heute, eine Brücke um die
+        Abendzeit mit der dann gültigen Temperatur und die Zeitfenster von morgen
+        vor der Tageszeit. So muss um Mitternacht nichts geschrieben werden.
+        """
+        t = now.hour * 60 + now.minute
+        weekday = now.weekday()
+        if self.send_day <= t < self.send_evening:
+            return [list(s) for s in week[str(weekday)]]
+        # a = Tag, dessen Abend läuft; b = Tag, dessen Morgen folgt
+        a = weekday if t >= self.send_evening else (weekday - 1) % 7
+        b = (a + 1) % 7
+        prev = (a - 1) % 7
+
+        def key(s):
+            return int(s[0]) * 60 + int(s[1])
+
+        day_a = sorted(week[str(a)], key=key)
+        if day_a == sorted(week[str(b)], key=key):
+            # morgen gleich wie heute: der Tagesplan auf dem Gerät gilt weiter, nichts schreiben
+            return [list(s) for s in week[str(a)]]
+        before = [s for s in day_a if key(s) <= self.send_evening]
+        bridge_temp = (before[-1] if before else sorted(week[str(prev)], key=key)[-1])[2]
+        evening = self.send_evening
+        plan = [list(s) for s in sorted(week[str(b)], key=key) if key(s) < self.send_day]
+        plan.append([evening // 60, evening % 60, bridge_temp])
+        plan += [list(s) for s in day_a if key(s) > evening]
+        return _compact(plan)
+
+    def _next_midnight(self) -> datetime:  # pragma: no cover - Altname
+        return self._next_switch()
 
     def _transform(self, slots: list[ScheduleSlot]) -> list[ScheduleSlot]:
         """Tagesplan des heutigen Tages fürs Gerät (Modus 'täglich' nutzt die ersten 6 Zeitfenster)."""
@@ -525,7 +622,7 @@ class ProfileManager:
         profile = self.profiles.get(self.selected or "")
         if not profile:
             return out
-        plan = self._ensure_week(profile)[str(self._today())]
+        plan = self._device_plan(self._ensure_week(profile), dt_util.now())
         return [ScheduleSlot(int(h), int(m), float(t)) for h, m, t in plan] + out[6:]
 
     @callback
@@ -540,7 +637,7 @@ class ProfileManager:
         self._ensure_week(self.profiles[self.selected])
         self.coordinator.dp30_transform = self._transform
         self._custom_timer = async_track_point_in_utc_time(
-            self.hass, self._custom_switch_cb, dt_util.as_utc(self._next_midnight())
+            self.hass, self._custom_switch_cb, dt_util.as_utc(self._next_switch())
         )
 
     async def _custom_switch_cb(self, _now: Any = None) -> None:
@@ -742,7 +839,8 @@ class ProfileManager:
                     if self.custom_active
                     else None
                 ),
-                "next_switch": self._next_midnight().isoformat() if self.custom_active else None,
+                "next_switch": self._next_switch().isoformat() if self.custom_active else None,
+                "send_times": [_fmt_minutes(self.send_day), _fmt_minutes(self.send_evening)],
             },
             "running_period": (self.running or {}).get("profile"),
             "boost": boost,

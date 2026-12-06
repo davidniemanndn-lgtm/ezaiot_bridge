@@ -19,23 +19,30 @@
   "options": {
     "step": {
       "init": {
-        "title": "Fenster- & Türkontakte, Boost",
+        "title": "Fenster- & Türkontakte, Boost, Wochenplan",
         "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
         "data": {
           "contact_sensors": "Kontakte, die die Heizung abschalten",
           "open_delay": "Verzögerung beim Öffnen",
           "close_delay": "Verzögerung beim Schließen",
           "boost_duration": "Boost-Dauer",
-          "boost_temperature": "Boost-Temperatur"
+          "boost_temperature": "Boost-Temperatur",
+          "custom_day_time": "Wochenplan: Übertragung tagsüber",
+          "custom_evening_time": "Wochenplan: Übertragung abends"
         },
         "data_description": {
           "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
           "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
           "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird.",
           "boost_duration": "So lange heizt der Boost mit erhöhter Temperatur, danach kehrt das Thermostat in den vorherigen Modus zurück.",
-          "boost_temperature": "Solltemperatur während des Boosts."
+          "boost_temperature": "Solltemperatur während des Boosts.",
+          "custom_day_time": "Nur für den Modus „Benutzerdefiniert“: Um diese Uhrzeit bekommt das Thermostat den Tagesplan von heute. Das Display leuchtet beim Schreiben kurz auf, deshalb nicht um Mitternacht.",
+          "custom_evening_time": "Um diese Uhrzeit bekommt das Thermostat den Rest von heute und den Morgen von morgen (bis zur Tageszeit). Muss nach der Tageszeit liegen."
         }
       }
+    },
+    "error": {
+      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen."
     }
   },
   "entity": {
