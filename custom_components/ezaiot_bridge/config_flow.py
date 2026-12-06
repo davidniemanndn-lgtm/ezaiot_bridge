@@ -6,6 +6,7 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
 
 from .const import (
@@ -19,15 +20,58 @@ from .const import (
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_NAME,
+    CONF_NOTIFY_OFFLINE_MINUTES,
+    CONF_NOTIFY_SERVICE,
+    CONF_NOTIFY_WINDOW_MINUTES,
     CONF_OPEN_DELAY,
+    CONF_REPAIR_HINTS,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_CUSTOM_DAY_TIME,
     DEFAULT_CUSTOM_EVENING_TIME,
+    DEFAULT_NOTIFY_OFFLINE_MINUTES,
+    DEFAULT_NOTIFY_WINDOW_MINUTES,
     DEFAULT_OPEN_DELAY,
     DOMAIN,
 )
+
+# Zusätzliche Funktionen stehen in einklappbaren Abschnitten. Gespeichert werden die
+# Werte trotzdem flach in den Optionen, wie die bisherigen.
+SECTION_NOTIFICATIONS = "notifications"
+SECTIONS = {
+    SECTION_NOTIFICATIONS: (
+        CONF_NOTIFY_SERVICE,
+        CONF_NOTIFY_WINDOW_MINUTES,
+        CONF_NOTIFY_OFFLINE_MINUTES,
+        CONF_REPAIR_HINTS,
+    ),
+}
+
+
+def _flatten(user_input: dict, previous: dict) -> dict:
+    """Abschnitte auflösen. Fehlt ein Abschnitt ganz, bleiben seine bisherigen Werte erhalten."""
+    flat: dict = {}
+    for key, value in user_input.items():
+        if key in SECTIONS and isinstance(value, dict):
+            flat.update(value)
+        else:
+            flat[key] = value
+    for name, keys in SECTIONS.items():
+        if name not in user_input:
+            for key in keys:
+                if key in previous and key not in flat:
+                    flat[key] = previous[key]
+    return flat
+
+
+def _notify_target_exists(hass: HomeAssistant, target: str) -> bool:
+    domain, _, service = target.partition(".")
+    if not service:
+        domain, service = "notify", target
+    return hass.services.has_service(domain, service) or (
+        domain == "notify" and hass.states.get(target) is not None
+    )
 
 
 def _detect_tuya_text_entities(
@@ -143,14 +187,26 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _flatten(user_input, dict(self.config_entry.options))
             day = str(user_input.get(CONF_CUSTOM_DAY_TIME, DEFAULT_CUSTOM_DAY_TIME))[:5]
             evening = str(user_input.get(CONF_CUSTOM_EVENING_TIME, DEFAULT_CUSTOM_EVENING_TIME))[:5]
+            notify_target = str(user_input.get(CONF_NOTIFY_SERVICE) or "").strip()
+            if notify_target:
+                user_input[CONF_NOTIFY_SERVICE] = notify_target
             if evening <= day:
                 errors[CONF_CUSTOM_EVENING_TIME] = "evening_before_day"
+            elif notify_target and not _notify_target_exists(self.hass, notify_target):
+                errors["base"] = "notify_unknown"
             else:
                 return self.async_create_entry(title="", data=user_input)
 
         options = {**self.config_entry.options, **(user_input or {})}
+        minutes = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=1440, step=1, unit_of_measurement="min",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        )
         schema = vol.Schema(
             {
                 vol.Optional(
@@ -203,6 +259,33 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                     CONF_CUSTOM_EVENING_TIME,
                     default=options.get(CONF_CUSTOM_EVENING_TIME, DEFAULT_CUSTOM_EVENING_TIME),
                 ): selector.TimeSelector(),
+                vol.Optional(SECTION_NOTIFICATIONS): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(
+                                CONF_NOTIFY_SERVICE,
+                                default=options.get(CONF_NOTIFY_SERVICE, ""),
+                            ): selector.TextSelector(),
+                            vol.Optional(
+                                CONF_NOTIFY_WINDOW_MINUTES,
+                                default=options.get(
+                                    CONF_NOTIFY_WINDOW_MINUTES, DEFAULT_NOTIFY_WINDOW_MINUTES
+                                ),
+                            ): minutes,
+                            vol.Optional(
+                                CONF_NOTIFY_OFFLINE_MINUTES,
+                                default=options.get(
+                                    CONF_NOTIFY_OFFLINE_MINUTES, DEFAULT_NOTIFY_OFFLINE_MINUTES
+                                ),
+                            ): minutes,
+                            vol.Optional(
+                                CONF_REPAIR_HINTS,
+                                default=options.get(CONF_REPAIR_HINTS, False),
+                            ): selector.BooleanSelector(),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

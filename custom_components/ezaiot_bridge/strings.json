@@ -38,11 +38,30 @@
           "boost_temperature": "Solltemperatur während des Boosts.",
           "custom_day_time": "Nur für den Modus „Benutzerdefiniert“: Um diese Uhrzeit bekommt das Thermostat den Tagesplan von heute. Das Display leuchtet beim Schreiben kurz auf, deshalb nicht um Mitternacht.",
           "custom_evening_time": "Um diese Uhrzeit bekommt das Thermostat den Rest von heute und den Morgen von morgen (bis zur Tageszeit). Muss nach der Tageszeit liegen."
+        },
+        "sections": {
+          "notifications": {
+            "name": "Hinweise (optional)",
+            "description": "Alles hier ist standardmäßig aus.",
+            "data": {
+              "notify_service": "Benachrichtigungsdienst",
+              "notify_window_minutes": "Fenster offen: Nachricht nach",
+              "notify_offline_minutes": "Thermostat nicht erreichbar: Nachricht nach",
+              "repair_hints": "Reparaturhinweis bei fehlenden Entitäten"
+            },
+            "data_description": {
+              "notify_service": "Zum Beispiel notify.mobile_app_mein_handy. Leer lassen = keine Nachrichten.",
+              "notify_window_minutes": "Eine Nachricht, wenn einer der Kontakte oben so lange offen ist. 0 = aus.",
+              "notify_offline_minutes": "Eine Nachricht, wenn das Thermostat so lange nicht erreichbar ist, und eine, wenn es wieder da ist. 0 = aus.",
+              "repair_hints": "Zeigt unter Einstellungen → Reparaturen einen Hinweis, wenn das Thermostat, seine Zeitplan-Entitäten oder ein Kontakt fehlen (z. B. umbenannt oder gelöscht)."
+            }
+          }
         }
       }
     },
     "error": {
-      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen."
+      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen.",
+      "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy"
     }
   },
   "entity": {
@@ -284,6 +303,12 @@
           "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
         }
       }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "EZAIoT {name}: Entitäten fehlen",
+      "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
     }
   }
 }

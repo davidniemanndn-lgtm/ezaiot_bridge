@@ -98,6 +98,9 @@ class EzaiotContactGuardSwitch(SwitchEntity):
             "kontakte": self.guard.sensors,
             "verzoegerung_oeffnen_s": self.guard.open_delay,
             "verzoegerung_schliessen_s": self.guard.close_delay,
+            # Zeitpunkte der laufenden Timer (ISO, UTC) für den Countdown in der Karte
+            "off_at": self.guard.off_at.isoformat() if self.guard.off_at else None,
+            "restore_at": self.guard.restore_at.isoformat() if self.guard.restore_at else None,
         }
 
     async def async_turn_on(self, **kwargs) -> None:
