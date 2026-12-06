@@ -20,6 +20,13 @@ CONF_BOOST_TEMPERATURE = "boost_temperature"
 DEFAULT_BOOST_DURATION = 30
 DEFAULT_BOOST_TEMPERATURE = 24.0
 
+# Benutzerdefinierter Wochenplan: Uhrzeiten, zu denen der Plan ans Thermostat geht
+# (nicht um Mitternacht, weil das Display beim Schreiben kurz aufleuchtet)
+CONF_CUSTOM_DAY_TIME = "custom_day_time"
+CONF_CUSTOM_EVENING_TIME = "custom_evening_time"
+DEFAULT_CUSTOM_DAY_TIME = "09:00"
+DEFAULT_CUSTOM_EVENING_TIME = "18:00"
+
 # (key, Prefix-Zeit, Prefix-Temp, Anzeigename, Icon)
 SLOTS_META = [
     ("morgens", "1.1", "1.2", "Morgens", "mdi:weather-sunset-up"),

@@ -105,6 +105,7 @@ Select the `climate` entity of your thermostat. The schedule (`DP 30`) and displ
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
 | **Boost duration** | How long a boost lasts (default 30 min), see [boost](#boost). |
 | **Boost temperature** | Target temperature during a boost (default 24 °C). |
+| **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
 How it behaves:
 
@@ -171,11 +172,20 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 - **Tap a day** (Mo … Su) to edit it. The slot rows below then show this day's times and temperatures. Today is underlined in green.
 - **Copy to other days** copies the selected day to the days you tap, e.g. Monday to Tuesday–Friday.
-- Changes to today are sent to the thermostat immediately. At **0:00** the bridge writes the plan of the new day.
+- Changes that apply right now are sent to the thermostat immediately.
+
+**When is the plan sent?** Writing to the thermostat briefly lights up its display, so the bridge **never writes at night**. It sends the plan at two times (adjustable in the integration options, default **9:00** and **18:00**):
+
+| Time | What the thermostat receives |
+|---|---|
+| **Daytime** (9:00) | today's day plan |
+| **Evening** (18:00) | the rest of today **and tomorrow morning** (until 9:00), so nothing has to be written at midnight |
+
+If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
 **Multiple custom plans:** the week plan is stored in the selected **profile**. Create one profile per plan (e.g. *Normal*, *Shift work*, *Home office*), set each to *Custom* and switch between them, or give them a period (see below).
 
-How it works: the thermostat runs in *daily* mode and the bridge writes the plan of the current day. While *Custom* is active the real schedule is kept by the bridge, so changes made in the SmartLife app are overwritten at the next day change. When you switch to *Custom* for the first time, the week plan is filled from the current schedule (Mon–Fri from the weekday slots, Sa/Su from the weekend slots; a previous custom weekend setting is taken over).
+How it works: the thermostat runs in *daily* mode (6 slots) and the bridge writes the plan it needs until the next transfer. If the evening plan would need more than 6 slots, slots with the same temperature are merged first, then the two closest slots. While *Custom* is active the real schedule is kept by the bridge, so changes made in the SmartLife app are overwritten at the next transfer. When you switch to *Custom* for the first time, the week plan is filled from the current schedule (Mon–Fri from the weekday slots, Sa/Su from the weekend slots; a previous custom weekend setting is taken over).
 
 > **Note:** This assumes that the thermostat uses the first six slots in *daily* mode. Please report if your device behaves differently.
 
