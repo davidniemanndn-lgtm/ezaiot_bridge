@@ -126,18 +126,16 @@ set_schedule_mode:
             - "7"
             - custom
 
-set_custom_mode:
+set_custom_slot:
   target:
     entity:
       integration: ezaiot_bridge
       domain: select
   fields:
-    weekend_days:
+    day:
       required: true
-      example: "[4, 5, 6]"
       selector:
         select:
-          multiple: true
           options:
             - label: Mo
               value: "0"
@@ -153,13 +151,39 @@ set_custom_mode:
               value: "5"
             - label: So
               value: "6"
-    start:
+    slot:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 6
+    time:
       required: false
-      default: "00:00:00"
       selector:
         time:
-    end:
+    temperature:
       required: false
-      default: "00:00:00"
       selector:
-        time:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"
+
+copy_custom_day:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    source:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 6
+    targets:
+      required: true
+      example: "[1, 2, 3]"
+      selector:
+        object:

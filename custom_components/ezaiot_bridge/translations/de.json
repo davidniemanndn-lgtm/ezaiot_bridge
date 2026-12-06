@@ -220,7 +220,7 @@
     },
     "set_schedule_mode": {
       "name": "Zeitplan-Modus setzen",
-      "description": "Setzt den Zeitplan-Modus des ausgewählten Profils: 5_2 (Mo–Fr + Sa–So), 6_1 (Mo–Sa + So), 7 (täglich) oder custom (benutzerdefinierte Wochenendtage).",
+      "description": "Setzt den Zeitplan-Modus des ausgewählten Profils: 5_2 (Mo–Fr + Sa–So), 6_1 (Mo–Sa + So), 7 (täglich) oder custom (eigener Plan für jeden Wochentag).",
       "fields": {
         "mode": {
           "name": "Modus",
@@ -228,21 +228,39 @@
         }
       }
     },
-    "set_custom_mode": {
-      "name": "Benutzerdefinierten Modus einstellen",
-      "description": "Legt fest, an welchen Tagen die Wochenend-Zeiten gelten und wann gewechselt wird.",
+    "set_custom_slot": {
+      "name": "Zeitfenster im Wochenplan setzen",
+      "description": "Ändert ein Zeitfenster eines Wochentags im Wochenplan (Modus 'Benutzerdefiniert') des ausgewählten Profils.",
       "fields": {
-        "weekend_days": {
-          "name": "Wochenendtage",
-          "description": "0 = Montag … 6 = Sonntag, z. B. 4, 5, 6 für Fr–So."
+        "day": {
+          "name": "Tag",
+          "description": "0 = Montag … 6 = Sonntag."
         },
-        "start": {
-          "name": "Beginnt am Vortag um",
-          "description": "Uhrzeit am Tag vor dem ersten Wochenendtag (00:00 = um Mitternacht am ersten Tag)."
+        "slot": {
+          "name": "Zeitfenster",
+          "description": "1–6."
         },
-        "end": {
-          "name": "Endet am letzten Tag um",
-          "description": "Uhrzeit am letzten Wochenendtag (00:00 = um Mitternacht nach dem letzten Tag)."
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Beginn des Zeitfensters."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Solltemperatur ab dieser Uhrzeit."
+        }
+      }
+    },
+    "copy_custom_day": {
+      "name": "Tagesplan kopieren",
+      "description": "Kopiert die 6 Zeitfenster eines Wochentags auf andere Tage.",
+      "fields": {
+        "source": {
+          "name": "Von Tag",
+          "description": "0 = Montag … 6 = Sonntag."
+        },
+        "targets": {
+          "name": "Auf Tage",
+          "description": "Liste, z. B. [1, 2, 3] für Di–Do."
         }
       }
     }

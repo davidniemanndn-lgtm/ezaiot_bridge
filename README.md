@@ -42,7 +42,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 ## Features
 
 - **Weekly schedule (`DP 30`):** 6 weekday slots (*Morning, Late morning, Midday, Afternoon, Evening, Night*) and 2 weekend slots, each with time and target temperature (5–30 °C). Changes made in the SmartLife app or on the thermostat are synced back automatically.
-- **Schedule mode:** *Weekdays + weekend* (5+2), *Mon–Sat + Sun* (6+1), *Daily*, or **Custom**: choose your own weekend days (e.g. Fri–Sun) and switching times (e.g. Thursday 18:00 to Sunday 22:00). In *Daily* mode, the card hides the weekend slots.
+- **Schedule mode:** *Weekdays + weekend* (5+2), *Mon–Sat + Sun* (6+1), *Daily*, or **Custom**: a week plan with its own six slots (time and temperature) for every day. In *Daily* mode, the card hides the weekend slots.
 - **Display dimming (`DP 106`):** dimming start/end, auto dimming and brightness (1–100 %).
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
@@ -161,22 +161,21 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | the floor temperature in the dial | details and history of the floor sensor |
 | the **Auto** button | collapses / expands the schedule section |
 
-### Custom schedule mode
+### Custom schedule mode (week plan)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/custom-mode.png" alt="Custom schedule mode with weekend days and switching times" width="480">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/custom-mode.png" alt="Custom schedule mode: week plan with its own slots for every day" width="480">
 </p>
 
-The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Schedule mode* to define your own weekend:
+The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Schedule mode* to give **every weekday its own six slots** (time and temperature):
 
-- **Weekend on:** tap the days that use the weekend slots (*Weekend: Day* / *Weekend: Night*), e.g. **Fri, Sa, Su** for a three-day weekend. All other days use the six weekday slots.
-- **Starts the day before at:** e.g. **18:00** – the weekend plan starts on **Thursday at 18:00**, so the room is warm when you arrive. Underfloor heating needs a few hours, so an earlier time (e.g. 15:00) can make sense.
-- **Ends on the last day at:** e.g. **22:00** – back to the weekday plan on **Sunday at 22:00**.
-- `00:00` means exactly at midnight (start of the first / end of the last weekend day).
+- **Tap a day** (Mo … Su) to edit it. The slot rows below then show this day's times and temperatures. Today is underlined in green.
+- **Copy to other days** copies the selected day to the days you tap, e.g. Monday to Tuesday–Friday.
+- Changes to today are sent to the thermostat immediately. At **0:00** the bridge writes the plan of the new day.
 
-The card shows which plan is active and when the next switch happens. The mode is stored in the profile like the other modes, so e.g. *Normal* can use *Custom (Fri–Sun)* while *Vacation* uses *Daily*.
+**Multiple custom plans:** the week plan is stored in the selected **profile**. Create one profile per plan (e.g. *Normal*, *Shift work*, *Home office*), set each to *Custom* and switch between them, or give them a period (see below).
 
-How it works: the thermostat runs in *daily* mode and the bridge writes the matching day plan at each switching time (weekday slots, or a day plan built from the weekend slots). While *Custom* is active, the real schedule is kept by the bridge. Changes made in the SmartLife app during that time are overwritten at the next switch.
+How it works: the thermostat runs in *daily* mode and the bridge writes the plan of the current day. While *Custom* is active the real schedule is kept by the bridge, so changes made in the SmartLife app are overwritten at the next day change. When you switch to *Custom* for the first time, the week plan is filled from the current schedule (Mon–Fri from the weekday slots, Sa/Su from the weekend slots; a previous custom weekend setting is taken over).
 
 > **Note:** This assumes that the thermostat uses the first six slots in *daily* mode. Please report if your device behaves differently.
 
@@ -222,7 +221,8 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.set_profile_period` | `name`, `start`, `end` (dates, inclusive) |
 | `ezaiot_bridge.clear_profile_period` | `name` |
 | `ezaiot_bridge.set_schedule_mode` | `mode`: `5_2`, `6_1`, `7` or `custom` (stored in the selected profile) |
-| `ezaiot_bridge.set_custom_mode` | `weekend_days` (0 = Mon … 6 = Sun), `start`, `end` |
+| `ezaiot_bridge.set_custom_slot` | `day` (0 = Mon … 6 = Sun), `slot` (1–6), optional `time`, `temperature` (week plan) |
+| `ezaiot_bridge.copy_custom_day` | `source` day, `targets` (list of days) |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
 
