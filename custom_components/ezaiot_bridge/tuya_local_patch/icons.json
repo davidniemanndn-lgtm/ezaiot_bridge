@@ -1,0 +1,33 @@
+{
+    "entity": {
+        "number": {
+            "hysteresis": {
+                "default": "mdi:thermometer-lines"
+            }
+        },
+        "select": {
+            "schedule": {
+                "default": "mdi:calendar-clock"
+            }
+        },
+        "sensor": {
+            "minimum_temperature": {
+                "default": "mdi:thermometer-chevron-down"
+            },
+            "maximum_temperature": {
+                "default": "mdi:thermometer-chevron-up"
+            },
+            "floor_temperature": {
+                "default": "mdi:thermometer-lines"
+            }
+        },
+        "text": {
+            "schedule_base64": {
+                "default": "mdi:calendar-clock"
+            },
+            "backlight_base64": {
+                "default": "mdi:brightness-4"
+            }
+        }
+    }
+}

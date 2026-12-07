@@ -1,0 +1,38 @@
+{
+    "entity": {
+        "number": {
+            "hysteresis": {
+                "name": "Schalthysterese"
+            }
+        },
+        "select": {
+            "schedule": {
+                "name": "Zeitplan",
+                "state": {
+                    "5_2": "Woche+Wochenende",
+                    "6_1": "Mo.-Sa.+So.",
+                    "7": "täglich"
+                }
+            }
+        },
+        "sensor": {
+            "minimum_temperature": {
+                "name": "Minimale Temperatur"
+            },
+            "maximum_temperature": {
+                "name": "Maximale Temperatur"
+            },
+            "floor_temperature": {
+                "name": "Bodentemperatur"
+            }
+        },
+        "text": {
+            "schedule_base64": {
+                "name": "Zeitplan (Base64)"
+            },
+            "backlight_base64": {
+                "name": "Hintergrundbeleuchtung (Base64)"
+            }
+        }
+    }
+}

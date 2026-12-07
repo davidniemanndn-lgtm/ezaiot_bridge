@@ -33,6 +33,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - [Using the card](#using-the-card)
 - [Schedule profiles & boost](#schedule-profiles--boost)
 - [Heating plan hub (all thermostats at once)](#heating-plan-hub-all-thermostats-at-once)
+- [Tuya Local device definition](#tuya-local-device-definition)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
@@ -75,7 +76,7 @@ Tested with the **EZAIoT** underfloor heating thermostat (electric heating, 16 A
    - `backlight_base64` (`DP 106`, `text` entity)
    - plus the usual climate, schedule mode (`select`), anti-frost (`switch`), child lock (`lock`) and floor temperature (`sensor`) entities.
 
-> **Tip:** A ready-to-use device definition (`ezaiot_r9lite_thermostat.yaml`) with full `DP 30` and `DP 106` support is available in the [`ezaiot-r9lite-thermostat`](https://github.com/davidniemanndn-lgtm/tuya-local/tree/ezaiot-r9lite-thermostat) branch.
+> **Good to know:** You don't need a modified Tuya Local. The bridge ships the EZAIoT device definition (`ezaiot_r9lite_thermostat.yaml` with full `DP 30` and `DP 106` support, plus names and icons) and puts it into Tuya Local by itself, also after every Tuya Local update. See [Tuya Local device definition](#tuya-local-device-definition). The same definition is also available in the [`ezaiot-r9lite-thermostat`](https://github.com/davidniemanndn-lgtm/tuya-local/tree/ezaiot-r9lite-thermostat) branch.
 
 ---
 
@@ -104,6 +105,8 @@ The dashboard card is included in the integration and is loaded automatically. Y
 **Settings → Devices & services → Add integration → EZAIoT Thermostat (Tuya Local)**
 
 Select the `climate` entity of your thermostat. The schedule (`DP 30`) and display (`DP 106`) entities of the same device are detected automatically. Repeat this for every thermostat.
+
+> **First installation:** when you add the integration for the first time, the bridge puts its device definition into Tuya Local (see [Tuya Local device definition](#tuya-local-device-definition)). If the setup then says the schedule entity (`DP 30`) is missing, restart Home Assistant once (*Settings → Repairs* offers it) and add the thermostat again.
 
 ### 2. Window & door shut-off (optional)
 
@@ -433,6 +436,34 @@ show_backup: false            # export/import buttons
 
 ---
 
+## Tuya Local device definition
+
+A Tuya Local update through HACS replaces the whole `custom_components/tuya_local` folder, so changes made there are lost. The bridge therefore keeps the EZAIoT changes itself and puts them back:
+
+| File in `tuya_local` | What the bridge does |
+|---|---|
+| `devices/ezaiot_r9lite_thermostat.yaml` | Replaced by the bridge's version if it differs. |
+| `icons.json`, `translations/de.json`, `translations/en.json` | Merged: only missing entries are added (e.g. `schedule_base64`, `hysteresis`). Everything else stays as Tuya Local ships it, including entries Tuya Local already has itself. |
+
+**When it happens** (only after a Tuya Local update, otherwise nothing is touched):
+
+1. **Right after the update:** the bridge checks the version of Tuya Local every 5 minutes and applies the changes as soon as it changes, before you restart.
+2. **When Home Assistant shuts down:** one last check before the restart, in case you restarted right after the update.
+3. **On startup:** as a safety net, e.g. after a power cut. Only then a second restart is needed; *Settings → Repairs* offers it.
+
+So the one restart Tuya Local asks for after an update is enough.
+
+**Backup:** before the first change to a Tuya Local version, the bridge copies the original files to `ezaiot_bridge_backup/tuya_local/<version>/` in your configuration folder (outside `custom_components`, so HACS updates don't remove it). Each file is backed up only once per version, so the backup always holds the files exactly as Tuya Local shipped them.
+
+**Settings:** *Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure*
+
+- *Settings → Tuya Local (device definition) → Apply changes automatically*: on by default. Applies to all thermostats: changing it for one changes it for all.
+- *Restore Tuya Local* (shown once a backup exists): puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
+
+**If something goes wrong**, e.g. a file can't be written or is damaged, a notification appears (you can dismiss it). Downloading Tuya Local again in HACS and restarting usually fixes it; the bridge tries again on every start and after every Tuya Local update, and the notification disappears once it works.
+
+---
+
 ## Card options (YAML)
 
 ```yaml
@@ -520,6 +551,7 @@ The card finds the bridge entities through the entity registry, so it works with
 ## Troubleshooting
 
 - **The card doesn't show up or still looks old after an update:** reload the page with a cleared cache. In the companion app: *Settings → Companion app → Troubleshooting → Reset frontend cache*.
+- **Schedule or display entities are missing after a Tuya Local update:** check *Settings → Repairs* for a restart hint and *Notifications* for an error from the bridge. Make sure *Apply changes automatically* is on (see [Tuya Local device definition](#tuya-local-device-definition)).
 - **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat (Tuya Local)* and that the Tuya Local `schedule_base64` entity has a value.
 - **Floor temperature is shown as a chip although "In the dial" is selected:** the card couldn't find the dial's info area, for example after a Home Assistant frontend change. It falls back to the chip automatically. Please open an issue.
 - **A contact doesn't turn the heating off:**

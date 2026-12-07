@@ -1,0 +1,38 @@
+{
+    "entity": {
+        "number": {
+            "hysteresis": {
+                "name": "Hysteresis"
+            }
+        },
+        "select": {
+            "schedule": {
+                "name": "Schedule",
+                "state": {
+                    "5_2": "Week+Weekend",
+                    "6_1": "Mon-Sat+Sun",
+                    "7": "Daily"
+                }
+            }
+        },
+        "sensor": {
+            "minimum_temperature": {
+                "name": "Minimum temperature"
+            },
+            "maximum_temperature": {
+                "name": "Maximum temperature"
+            },
+            "floor_temperature": {
+                "name": "Floor temperature"
+            }
+        },
+        "text": {
+            "schedule_base64": {
+                "name": "Schedule (Base64)"
+            },
+            "backlight_base64": {
+                "name": "Backlight (Base64)"
+            }
+        }
+    }
+}
