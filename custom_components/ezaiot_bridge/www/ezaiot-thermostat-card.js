@@ -123,7 +123,7 @@ const I18N = {
         show_countdown:
           "Zeigt ein Schildchen „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
-          "Zeigt über dem Zeitplan eine farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung.",
+          "Farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung. „Immer anzeigen“: über dem Zeitplan, auch wenn er eingeklappt ist. „Mit dem Zeitplan“: im Zeitplan-Bereich, klappt mit ihm ein und aus.",
         restrict_users:
           "Leer lassen = keine Einschränkung. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
         restrict_mode:
@@ -134,6 +134,9 @@ const I18N = {
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
       users_include: "Nur für diese Benutzer anzeigen",
       users_exclude: "Für diese Benutzer ausblenden",
+      wg_off: "Aus",
+      wg_always: "Immer anzeigen",
+      wg_schedule: "Mit dem Zeitplan ein- und ausklappen",
       restrict: "Einschränkung pro Benutzer (Kindersicherung)",
       restrict_opt_range: "Temperatur ändern, aber begrenzt",
       restrict_opt_profile: "Nur das Profil wechseln",
@@ -254,7 +257,7 @@ const I18N = {
         show_countdown:
           "Shows a chip \"Off in 25 s\" / \"On in 8 s\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
-          "Shows a coloured Mon–Sun timeline with the temperatures and a now marker above the schedule.",
+          "Coloured Mon–Sun timeline with the temperatures and a now marker. \"Always show\": above the schedule, even when it is collapsed. \"With the schedule\": inside the schedule section, collapses with it.",
         restrict_users:
           "Leave empty = no restriction. Applies to this card only, not to other dashboards or the entities themselves.",
         restrict_mode:
@@ -265,6 +268,9 @@ const I18N = {
       floor_dial: "In the dial (below the room temperature)",
       users_include: "Show only for these users",
       users_exclude: "Hide for these users",
+      wg_off: "Off",
+      wg_always: "Always show",
+      wg_schedule: "Collapse with the schedule",
       restrict: "Restriction per user (child lock)",
       restrict_opt_range: "Change the temperature, within limits",
       restrict_opt_profile: "Only switch the profile",
@@ -305,6 +311,43 @@ const fmt = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] 
 const fmtNum = (n, hass) => Number(n).toLocaleString(detectLang(hass), { maximumFractionDigits: 1 });
 // Markiert die geprüfte hass-Kopie für eingeschränkte Benutzer (zeigt auf das Original)
 const GUARD_RAW = Symbol("ezaiotGuardRaw");
+
+// Farben der Wochenübersicht: kühl pastellblau, ab 18 °C hellgelb über Orange bis Rot.
+// Zwischen Blau und Gelb wird nicht gemischt (das ergäbe grau-grünliche Töne).
+const WG_STOPS = [
+  [15, [96, 165, 250]],
+  [17.5, [191, 219, 254]],
+  [18, [254, 240, 138], true],
+  [20, [252, 211, 77]],
+  [21, [251, 146, 60]],
+  [22.5, [239, 68, 68]],
+  [25, [153, 27, 27]],
+];
+// show_week_graph: false/fehlt = aus, true oder "always" = immer, "schedule" = mit dem Zeitplan
+const weekGraphMode = (value) =>
+  value === true || value === "always" ? "always" : value === "schedule" ? "schedule" : "off";
+const wgRgb = (tp) => {
+  if (!(tp > WG_STOPS[0][0])) return WG_STOPS[0][1];
+  for (let i = 1; i < WG_STOPS.length; i++) {
+    const [t1, c1, hard] = WG_STOPS[i];
+    const [t0, c0] = WG_STOPS[i - 1];
+    if (tp <= t1) {
+      if (hard) return tp < t1 ? c0 : c1;
+      const f = (tp - t0) / (t1 - t0);
+      return c0.map((v, k) => Math.round(v + (c1[k] - v) * f));
+    }
+  }
+  return WG_STOPS[WG_STOPS.length - 1][1];
+};
+// Schrift schwarz oder weiß, je nachdem was auf der Farbe besser lesbar ist
+const wgInk = (rgb) => {
+  const lin = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const lum = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  return lum > 0.179 ? "#111" : "#fff";
+};
 
 // Fallback-Bezeichnungen für die Rohwerte des Zeitplan-Modus (tuya_local DP 31),
 // falls die HA-Übersetzung (translation_key "schedule") nicht verfügbar ist.
@@ -514,7 +557,19 @@ class EzaiotThermostatCard extends HTMLElement {
         { name: "show_profiles", selector: { boolean: {} } },
         { name: "schedule_collapsed", selector: { boolean: {} } },
         { name: "show_countdown", selector: { boolean: {} } },
-        { name: "show_week_graph", selector: { boolean: {} } },
+        {
+          name: "show_week_graph",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "off", label: t(null).editor.wg_off },
+                { value: "always", label: t(null).editor.wg_always },
+                { value: "schedule", label: t(null).editor.wg_schedule },
+              ],
+            },
+          },
+        },
       ],
       computeLabel: (schema) => tr().labels[schema.name],
       computeHelper: (schema) => tr().helpers[schema.name],
@@ -1318,6 +1373,9 @@ class EzaiotThermostatCard extends HTMLElement {
         .week-graph[hidden] {
           display: none;
         }
+        .week-graph.in-schedule {
+          margin: 0 0 16px;
+        }
         .week-graph .wg-head {
           display: flex;
           flex-wrap: wrap;
@@ -1649,7 +1707,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="profile-row" id="profile-row"></div>
         <div class="profile-panel" id="profile-panel" hidden></div>
-        <div class="week-graph" id="week-graph" hidden></div>
+        ${weekGraphMode(this.config.show_week_graph) === "always" ? '<div class="week-graph" id="week-graph" hidden></div>' : ""}
 
         <div class="schedule-panel" id="schedule-panel">
         <div class="schedule-panel-inner">
@@ -1665,6 +1723,7 @@ class EzaiotThermostatCard extends HTMLElement {
           <span>${tr.schedule_used}</span>
           <select id="schedule-select"></select>
         </div>
+        ${weekGraphMode(this.config.show_week_graph) === "schedule" ? '<div class="week-graph in-schedule" id="week-graph" hidden></div>' : ""}
         <div class="custom-box" id="custom-box" hidden></div>
 
         <div id="slots-container">
@@ -2107,7 +2166,7 @@ class EzaiotThermostatCard extends HTMLElement {
   _renderWeekGraph(hass, resolved, mode) {
     const box = this.shadowRoot.querySelector("#week-graph");
     if (!box) return;
-    const plan = this.config.show_week_graph === true ? this._weekPlan(hass, resolved, mode) : null;
+    const plan = weekGraphMode(this.config.show_week_graph) !== "off" ? this._weekPlan(hass, resolved, mode) : null;
     if (!plan || !plan.some((d) => d.length)) {
       box.hidden = true;
       this._wgSig = null;
@@ -2126,21 +2185,19 @@ class EzaiotThermostatCard extends HTMLElement {
     if (sig === this._wgSig) return;
     this._wgSig = sig;
 
-    const L = 24, W = 336, H = 14, G = 4, TOP = 12;
+    const L = 24, W = 336, H = 16, G = 4, TOP = 14;
     const x = (min) => L + (min / 1440) * W;
     const temps = plan.flat().map((s) => s[1]);
-    const color = (tp) => {
-      // 15 °C blau … 20 °C grün … 25 °C rot
-      const hue = Math.max(0, Math.min(220, 220 - ((tp - 15) / 10) * 220));
-      return `hsl(${Math.round(hue)}, 70%, 50%)`;
-    };
+    const color = (tp) => `rgb(${wgRgb(tp).join(",")})`;
     const fmtT = (tp) => tp.toLocaleString(fmtLocale(hass), { maximumFractionDigits: 1 });
     const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     let svg = "";
+    // Jetzt-Schildchen mit Uhrzeit oben auf der Zeitachse (Stundenzahlen darunter weglassen)
+    const pillX = Math.max(L + 13, Math.min(L + W - 13, x(nowMin)));
     [0, 6, 12, 18, 24].forEach((h) => {
       const xx = x(h * 60);
       const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
-      svg += `<text x="${xx}" y="9" font-size="8" fill="currentColor" opacity="0.6" text-anchor="${anchor}">${h}</text>`;
+      if (Math.abs(xx - pillX) > 18) svg += `<text x="${xx}" y="9" font-size="8" fill="currentColor" opacity="0.6" text-anchor="${anchor}">${h}</text>`;
       svg += `<line x1="${xx}" x2="${xx}" y1="${TOP - 1}" y2="${TOP + 7 * (H + G) - G}" stroke="currentColor" stroke-opacity="0.12" stroke-width="0.5"/>`;
     });
     plan.forEach((day, d) => {
@@ -2164,8 +2221,8 @@ class EzaiotThermostatCard extends HTMLElement {
       segs.forEach(([a, b, tp]) => {
         if (b <= a) return;
         const x1 = x(a), w = x(b) - x1;
-        svg += `<rect x="${x1}" y="${y}" width="${w}" height="${H}" fill="${color(tp)}" fill-opacity="0.85"><title>${escapeHtml(`${tr.cm.days_long[d]} ${hhmm(a)}–${hhmm(b)} · ${fmtT(tp)} °C`)}</title></rect>`;
-        if (w > 20) svg += `<text x="${x1 + w / 2}" y="${y + H - 4}" font-size="8" fill="#fff" text-anchor="middle" pointer-events="none">${fmtT(tp)}°</text>`;
+        svg += `<rect x="${x1}" y="${y}" width="${w}" height="${H}" fill="${color(tp)}"><title>${escapeHtml(`${tr.cm.days_long[d]} ${hhmm(a)}–${hhmm(b)} · ${fmtT(tp)} °C`)}</title></rect>`;
+        if (w > 20) svg += `<text x="${x1 + w / 2}" y="${y + H - 4.6}" font-size="9" font-weight="600" fill="${wgInk(wgRgb(tp))}" text-anchor="middle" pointer-events="none">${fmtT(tp)}°</text>`;
       });
       if (sel === d) svg += `<rect x="${L - 1}" y="${y - 1}" width="${W + 2}" height="${H + 2}" fill="none" stroke="var(--primary-color, #03a9f4)" stroke-width="1.5" rx="2"/>`;
       // unsichtbare Fläche, damit der ganze Tag antippbar ist
@@ -2174,8 +2231,19 @@ class EzaiotThermostatCard extends HTMLElement {
     });
     const ny = TOP + today * (H + G);
     const nx = x(nowMin);
-    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="currentColor" stroke-width="1.5" pointer-events="none"><title>${escapeHtml(tr.wg.now)}</title></line>`;
-    svg += `<circle cx="${nx}" cy="${ny - 2}" r="2" fill="currentColor" pointer-events="none"/>`;
+    // Vergangene Zeit von heute leicht schraffiert (einzelne Striche, ohne SVG-Muster)
+    for (let a = L - H; a < nx; a += 4) {
+      const s0 = Math.max(0, L - a);
+      const s1 = Math.min(H, nx - a);
+      if (s1 <= s0) continue;
+      svg += `<line x1="${a + s0}" y1="${ny + H - s0}" x2="${a + s1}" y2="${ny + H - s1}" stroke="var(--card-background-color, #1c1c1c)" stroke-opacity="0.55" stroke-width="1.1" pointer-events="none"/>`;
+    }
+    // gestrichelte Hilfslinie von der Uhrzeit bis zum heutigen Tag, dann Linie mit dunklem Rand
+    svg += `<line x1="${nx}" x2="${nx}" y1="${TOP - 2}" y2="${ny}" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 2" pointer-events="none"/>`;
+    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="rgba(0,0,0,0.75)" stroke-width="3.6" pointer-events="none"/>`;
+    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="#fff" stroke-width="1.8" pointer-events="none"><title>${escapeHtml(tr.wg.now)}</title></line>`;
+    svg += `<rect x="${pillX - 13}" y="0.5" width="26" height="10" rx="5" fill="var(--primary-color, #03a9f4)" pointer-events="none"/>`;
+    svg += `<text x="${pillX}" y="8.2" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" pointer-events="none">${hhmm(nowMin)}</text>`;
     const height = TOP + 7 * (H + G);
     box.innerHTML = `
       <div class="wg-head"><span>${escapeHtml(tr.wg.title)}${preheat ? ` · ${escapeHtml(preheat)}` : ""}</span><span>${custom ? escapeHtml(tr.wg.tap) : `${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C`}</span></div>
@@ -2982,6 +3050,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
       profile_users_mode: cfg.profile_users_mode === "exclude" ? "exclude" : "include",
+      show_week_graph: weekGraphMode(cfg.show_week_graph),
       ...(Array.isArray(cfg.restrict_users) && cfg.restrict_users.length
         ? {
             restrict_mode: ["range", "profile", "view"].includes(cfg.restrict_mode) ? cfg.restrict_mode : "range",
@@ -3119,6 +3188,11 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     for (const key of ["door_sensors", "window_sensors", "profile_users", "restrict_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
+    // Wochenübersicht: true = immer (wie bisher), "schedule" = mit dem Zeitplan, sonst weglassen
+    const wg = weekGraphMode(value.show_week_graph);
+    if (wg === "always") value.show_week_graph = true;
+    else if (wg === "schedule") value.show_week_graph = "schedule";
+    else delete value.show_week_graph;
     // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
     if (!value.restrict_users) {
       delete value.restrict_mode;
