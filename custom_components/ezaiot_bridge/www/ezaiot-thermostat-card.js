@@ -3488,6 +3488,7 @@ const RC_I18N = {
     skipped: "übersprungen: {list}",
     failed: "Fehler: {list}",
     no_selection: "Bitte zuerst Räume auswählen.",
+    pick_rooms: "Tippe oben auf einen oder mehrere Räume. Dann kannst du für sie Profile, Zeitplan-Modus, Wochenplan, Display und Boost einstellen.",
     already: "{what}: schon in allen Räumen aktiv",
     base_skip: "Grundprofil in: {list} – dort wird kein Zeitraum gesetzt.",
     no_profile: "kein Profil",
@@ -3582,6 +3583,7 @@ const RC_I18N = {
     skipped: "skipped: {list}",
     failed: "errors: {list}",
     no_selection: "Please select rooms first.",
+    pick_rooms: "Tap one or more rooms above. Then you can set profiles, schedule mode, week plan, display and boost for them.",
     already: "{what}: already active in all rooms",
     base_skip: "Base profile in: {list} – no period is set there.",
     no_profile: "no profile",
@@ -4202,10 +4204,12 @@ class EzaiotRoomsCard extends HTMLElement {
         <div class="row tight"><span class="stitle grow">${esc(tr.rooms)}</span>
           <button type="button" class="small" data-a="sel-all">${esc(tr.all)}</button><button type="button" class="small" data-a="sel-none">${esc(tr.none)}</button></div>
         <div class="rooms">${roomChips}</div>
-        <div class="section"><div class="stitle">${esc(tr.profiles)}</div>
+        ${chosen.length
+          ? `<div class="section"><div class="stitle">${esc(tr.profiles)}</div>
           <div class="plist">${profileItems}${adding}</div>
           <div class="hint">${esc(tr.profiles_hint)}</div></div>
-        ${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}
+        ${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}`
+          : `<div class="pick-rooms"><ha-icon icon="mdi:gesture-tap"></ha-icon><span>${esc(tr.pick_rooms)}</span></div>`}
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
       : `<div class="hint">${esc(tr.no_rooms)}</div>`;
     const body = `${head}<div class="panel ${collapsed ? "collapsed" : ""}"><div class="panel-inner">${inner}</div></div>`;
@@ -4649,6 +4653,9 @@ class EzaiotRoomsCard extends HTMLElement {
       .pedit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
       .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
       .actions.left { justify-content: flex-start; }
+      .pick-rooms { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px;
+        border: 1px dashed rgba(127, 127, 127, 0.45); color: var(--secondary-text-color); font-size: 13px; line-height: 1.4; }
+      .pick-rooms ha-icon { flex: none; --mdc-icon-size: 26px; color: var(--primary-color, #03a9f4); }
       /* unter dem Eingabefeld statt unter der Beschriftung (84 px + 8 px Abstand) */
       .actions.indent { padding-left: 92px; }
       input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
