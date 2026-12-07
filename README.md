@@ -459,10 +459,19 @@ So the one restart Tuya Local asks for after an update is enough.
 
 **Backup:** before the first change to a Tuya Local version, the bridge copies the original files to `ezaiot_bridge_backup/tuya_local/<version>/` in your configuration folder (outside `custom_components`, so HACS updates don't remove it). Each file is backed up only once per version, so the backup always holds the files exactly as Tuya Local shipped them.
 
-**Settings:** *Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure*
+**Settings:** the integration creates an extra entry **EZAIoT Bridge – General** by itself (once, next to your thermostats). Its *Configure* holds the settings for the whole integration; a thermostat's *Configure* only has that thermostat's settings.
 
-- *Settings → Tuya Local (device definition) → Apply changes automatically*: on by default. Applies to all thermostats: changing it for one changes it for all.
+- *Settings → Apply changes automatically*: on by default. Applies to all thermostats.
 - *Restore Tuya Local* (shown once a backup exists): puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
+
+**Status:** the general entry has a service device **EZAIoT Bridge** with diagnostic sensors you can put on a dashboard:
+
+| Sensor | Shows |
+|---|---|
+| Tuya Local changes | *Applied*, *Error*, *Turned off*, *Tuya Local not found* or *Restored (restart needed)*. Attributes: last check, changed files, errors. |
+| Tuya Local version | Installed version, read from disk (so a HACS update shows up before the restart). |
+| Tuya Local last changed | When the bridge last applied its changes to this version. |
+| Tuya Local backup | When the backup of this version was made. Attributes: folder and files. |
 
 **If something goes wrong**, e.g. a file can't be written or is damaged, a notification appears (you can dismiss it). Downloading Tuya Local again in HACS and restarting usually fixes it; the bridge tries again on every start and after every Tuya Local update, and the notification disappears once it works.
 

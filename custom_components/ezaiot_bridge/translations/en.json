@@ -105,16 +105,6 @@
               "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
             }
           },
-          "tuya_local": {
-            "name": "Tuya Local (device definition)",
-            "description": "Updating Tuya Local through HACS removes the EZAIoT device definition and its names. The bridge puts them back on startup: the device file is replaced, icons.json and the translations only get the missing entries. The original files are backed up first. To restore, use Configure → Restore Tuya Local.\n\nBackup in the configuration folder: {tuya_backup}",
-            "data": {
-              "tuya_local_patch": "Apply changes automatically"
-            },
-            "data_description": {
-              "tuya_local_patch": "Applies to all thermostats: changing it here changes it everywhere. After applying, a restart is offered under Settings → Repairs."
-            }
-          },
           "preheat": {
             "name": "Learn heat-up time (optional)",
             "description": "Off by default. Only affects the custom week plan.",
@@ -129,17 +119,27 @@
           }
         }
       },
-      "menu": {
-        "title": "Configure EZAIoT",
-        "description": "Tuya Local backup: {tuya_backup}",
+      "general_menu": {
+        "title": "EZAIoT Bridge – General",
+        "description": "Settings for the whole integration.\n\nTuya Local backup: {tuya_backup}",
         "menu_options": {
-          "settings": "Settings",
+          "general": "Settings",
           "restore": "Restore Tuya Local"
+        }
+      },
+      "general": {
+        "title": "EZAIoT Bridge – General",
+        "description": "**Tuya Local (device definition)**\n\nUpdating Tuya Local through HACS removes the EZAIoT device definition and its names. The bridge puts them back on startup, and after an update already before the restart: the device file is replaced, icons.json and the translations only get the missing entries. The original files are backed up first. To restore, use Configure → Restore Tuya Local.\n\nBackup in the configuration folder: {tuya_backup}",
+        "data": {
+          "tuya_local_patch": "Apply changes automatically"
+        },
+        "data_description": {
+          "tuya_local_patch": "Applies to all thermostats. If the changes are applied on startup, a restart is offered under Settings → Repairs."
         }
       },
       "restore": {
         "title": "Restore Tuya Local",
-        "description": "Restores the original Tuya Local files from the backup and turns off applying the EZAIoT changes automatically for all thermostats.\n\nBackup: {tuya_backup}\n\nA restart is then offered under Settings → Repairs. Without the EZAIoT device definition, the bridge is missing the schedule and display settings after the restart until you turn the automatic option back on."
+        "description": "Restores the original Tuya Local files from the backup and turns off applying the EZAIoT changes automatically.\n\nBackup: {tuya_backup}\n\nA restart is then offered under Settings → Repairs. Without the EZAIoT device definition, the bridge is missing the schedule and display settings after the restart until you turn the automatic option back on."
       }
     },
     "error": {
@@ -244,6 +244,44 @@
       },
       "heating_energy": {
         "name": "Heating energy (estimated)"
+      },
+      "tuya_local_status": {
+        "name": "Tuya Local changes",
+        "state": {
+          "ok": "Applied",
+          "error": "Error",
+          "disabled": "Turned off",
+          "not_found": "Tuya Local not found",
+          "restored": "Restored (restart needed)"
+        },
+        "state_attributes": {
+          "last_check": {
+            "name": "Last check"
+          },
+          "changed": {
+            "name": "Changed files"
+          },
+          "errors": {
+            "name": "Errors"
+          }
+        }
+      },
+      "tuya_local_version": {
+        "name": "Tuya Local version"
+      },
+      "tuya_local_last_apply": {
+        "name": "Tuya Local last changed"
+      },
+      "tuya_local_backup": {
+        "name": "Tuya Local backup",
+        "state_attributes": {
+          "folder": {
+            "name": "Folder"
+          },
+          "files": {
+            "name": "Files"
+          }
+        }
       }
     }
   },
