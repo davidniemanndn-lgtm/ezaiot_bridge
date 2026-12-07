@@ -365,7 +365,7 @@
     },
     "copy_schedule": {
       "name": "Copy schedule from a profile",
-      "description": "Copies schedule and week plan of a profile (also from another thermostat) into the selected profile of the target thermostats and writes it to the thermostat.",
+      "description": "Copies schedule and week plan of a profile (also from another thermostat) into a profile of the target thermostats: the selected one, another one or a new one. It is only written to the thermostat for the selected profile.",
       "fields": {
         "source": {
           "name": "Source",
@@ -378,6 +378,10 @@
         "mode": {
           "name": "Mode",
           "description": "Schedule mode of the targets (5_2, 6_1, 7 or custom). Empty = mode of the source profile."
+        },
+        "to_profile": {
+          "name": "Target profile",
+          "description": "Profile of the targets to copy into. If the name does not exist there yet, the profile is created (without selecting it). Empty = selected profile."
         }
       }
     },

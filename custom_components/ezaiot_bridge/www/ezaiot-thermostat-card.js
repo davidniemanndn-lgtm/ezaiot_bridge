@@ -49,7 +49,8 @@ const I18N = {
     auto_dim: "Auto-Dimmung",
     brightness: "Helligkeit",
     display_off: "Display immer aus",
-    display_off_on: "0:00–0:00 · Werte gesperrt",
+    display_off_on: "Bleibt dunkel (0:00–0:00) · Zeiten und Helligkeit gesperrt",
+    display_off_hint: "Aus nach den Zeiten unten",
     save: "Speichern",
     btn_frost: "Frostschutz",
     btn_lock: "Kindersicherung",
@@ -185,7 +186,8 @@ const I18N = {
     auto_dim: "Auto dimming",
     brightness: "Brightness",
     display_off: "Display always off",
-    display_off_on: "0:00–0:00 · values locked",
+    display_off_on: "Stays dark (0:00–0:00) · times and brightness locked",
+    display_off_hint: "Off by the times below",
     save: "Save",
     btn_frost: "Frost protection",
     btn_lock: "Child lock",
@@ -1619,52 +1621,103 @@ class EzaiotThermostatCard extends HTMLElement {
           min-width: 0;
         }
         .dim-off {
+          position: relative;
           display: flex;
           align-items: center;
-          gap: 8px;
-          padding: 6px 10px;
-          border-radius: 8px;
+          gap: 10px;
+          padding: 8px 10px;
+          border-radius: 12px;
           border: 1px solid rgba(255, 255, 255, 0.1);
           background: rgba(255, 255, 255, 0.04);
           cursor: pointer;
-          font-size: 13px;
           user-select: none;
           -webkit-user-select: none;
+          transition: background 0.25s, border-color 0.25s;
+        }
+        .dim-off:hover {
+          background: rgba(255, 255, 255, 0.07);
         }
         .dim-off input {
-          flex: none;
-          width: 18px;
-          height: 18px;
-          margin: 0;
-          accent-color: #4da3ff;
-          cursor: pointer;
+          position: absolute;
+          opacity: 0;
+          width: 1px;
+          height: 1px;
+          pointer-events: none;
         }
-        .dim-off ha-icon {
-          --mdc-icon-size: 18px;
+        .dim-off .toggle-btn {
+          flex: none;
+        }
+        .dim-off input:checked + .toggle-btn {
+          background: #4da3ff;
+        }
+        .dim-off input:checked + .toggle-btn .toggle-knob {
+          transform: translateX(22px);
+        }
+        .dim-off-icon {
+          flex: none;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(255, 255, 255, 0.08);
           color: var(--secondary-text-color);
+          transition: background 0.25s, color 0.25s;
+          --mdc-icon-size: 18px;
         }
         .dim-off-text {
+          flex: 1;
+          min-width: 0;
           display: flex;
           flex-direction: column;
+          gap: 2px;
+        }
+        .dim-off-title {
+          font-size: 14px;
+          font-weight: 500;
         }
         .dim-off-sub {
-          display: none;
           font-size: 11px;
+          line-height: 1.3;
           color: var(--secondary-text-color);
         }
-        .dim-grid.always-off .dim-off {
-          border-color: #4da3ff;
-          background: rgba(77, 163, 255, 0.12);
+        .dim-off-sub.on,
+        .dim-grid.always-off .dim-off-sub.off {
+          display: none;
         }
-        .dim-grid.always-off .dim-off ha-icon {
-          color: #4da3ff;
-        }
-        .dim-grid.always-off .dim-off-sub {
+        .dim-grid.always-off .dim-off-sub.on {
           display: block;
         }
-        .dim-grid.always-off .dim-controls {
-          opacity: 0.45;
+        .dim-grid.always-off .dim-off {
+          border-color: rgba(77, 163, 255, 0.6);
+          background: rgba(77, 163, 255, 0.12);
+        }
+        .dim-grid.always-off .dim-off-icon {
+          background: #4da3ff;
+          color: #fff;
+        }
+        /* Zeiten und Regler klappen weg, solange das Display immer aus ist */
+        .dim-edit {
+          display: grid;
+          grid-template-rows: 1fr;
+          transition: grid-template-rows 0.3s ease, opacity 0.3s ease;
+        }
+        .dim-edit-inner {
+          min-height: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .dim-grid.always-off .dim-edit {
+          grid-template-rows: 0fr;
+          opacity: 0;
           pointer-events: none;
+          margin-top: -10px;
+        }
+        .dim-grid.always-off .dim-left ha-icon {
+          color: var(--secondary-text-color);
         }
 
         .stepper {
@@ -1886,10 +1939,18 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="dim-grid">
           <div class="dim-left">
-            <ha-icon icon="mdi:brightness-6"></ha-icon>
+            <ha-icon id="dim-icon" icon="mdi:brightness-6"></ha-icon>
             <span>${tr.display_dimming}</span>
           </div>
           <div class="dim-right">
+            ${resolved.displayOffId ? `
+            <label class="dim-off" id="dim-off">
+              <span class="dim-off-icon"><ha-icon icon="mdi:monitor-off"></ha-icon></span>
+              <span class="dim-off-text"><span class="dim-off-title">${tr.display_off}</span><span class="dim-off-sub on">${tr.display_off_on}</span><span class="dim-off-sub off">${tr.display_off_hint}</span></span>
+              <input type="checkbox" data-entity="${resolved.displayOffId}" />
+              <span class="toggle-btn"><span class="toggle-knob"></span></span>
+            </label>` : ""}
+            <div class="dim-edit"><div class="dim-edit-inner">
             <div class="dim-times">
               <div class="time-box" id="dim-start-box">
                 <input type="time" class="tm" data-entity="${resolved.dimStartId || ""}" />
@@ -1899,13 +1960,6 @@ class EzaiotThermostatCard extends HTMLElement {
                 <input type="time" class="tm" data-entity="${resolved.dimEndId || ""}" />
               </div>
             </div>
-            ${resolved.displayOffId ? `
-            <label class="dim-off" id="dim-off">
-              <input type="checkbox" data-entity="${resolved.displayOffId}" />
-              <ha-icon icon="mdi:monitor-off"></ha-icon>
-              <span class="dim-off-text">${tr.display_off}<span class="dim-off-sub">${tr.display_off_on}</span></span>
-            </label>` : ""}
-
             <div class="dim-controls">
               <div class="switch-wrap">
                 <div class="dim-sub-label">${tr.auto_dim}</div>
@@ -1922,6 +1976,7 @@ class EzaiotThermostatCard extends HTMLElement {
                 </div>
               </div>
             </div>
+            </div></div>
           </div>
         </div>
 
@@ -3112,6 +3167,7 @@ class EzaiotThermostatCard extends HTMLElement {
       const dimOffBox = this.shadowRoot.querySelector("#dim-off input");
       if (dimOffBox) dimOffBox.checked = alwaysOff;
       this.shadowRoot.querySelector(".dim-grid")?.classList.toggle("always-off", alwaysOff);
+      this.shadowRoot.querySelector("#dim-icon")?.setAttribute("icon", alwaysOff ? "mdi:monitor-off" : "mdi:brightness-6");
       updateTimeBox("#dim-start-box", resolved.dimStartId);
       updateTimeBox("#dim-end-box", resolved.dimEndId);
 
@@ -3394,6 +3450,13 @@ const RC_I18N = {
     loading: "Plan wird geladen …",
     copy_do: "In gewählte Räume kopieren",
     copy_hint: "Kopiert den angezeigten Plan ins aktive Profil der gewählten Räume und stellt dort „{mode}“ ein.",
+    copy_to: "Nach",
+    dest_active: "Aktives Profil",
+    dest_new: "Neues Profil …",
+    dest_new_name: "Name",
+    copy_hint_profile: "Kopiert den angezeigten Plan ins Profil „{name}“ der gewählten Räume (Modus „{mode}“). Fehlt es in einem Raum, wird es dort angelegt. Ans Thermostat geht er nur, wo „{name}“ aktiv ist.",
+    copy_hint_new: "Legt in den gewählten Räumen ein neues Profil mit dem angezeigten Plan an (Modus „{mode}“). Es wird nicht aktiviert.",
+    copy_need_name: "Bitte einen Namen für das neue Profil eingeben.",
     slot_title: "Zeitfenster für alle setzen",
     g_work5: "Mo–Fr",
     g_we5: "Sa–So",
@@ -3481,6 +3544,13 @@ const RC_I18N = {
     loading: "Loading plan …",
     copy_do: "Copy to selected rooms",
     copy_hint: "Copies the plan shown into the active profile of the selected rooms and sets “{mode}” there.",
+    copy_to: "To",
+    dest_active: "Active profile",
+    dest_new: "New profile …",
+    dest_new_name: "Name",
+    copy_hint_profile: "Copies the plan shown into the profile “{name}” of the selected rooms (mode “{mode}”). Rooms without it get it created. It is only sent to the thermostat where “{name}” is active.",
+    copy_hint_new: "Creates a new profile with the plan shown in the selected rooms (mode “{mode}”). It is not activated.",
+    copy_need_name: "Please enter a name for the new profile.",
     slot_title: "Set a slot for all",
     g_work5: "Mon–Fri",
     g_we5: "Sat–Sun",
@@ -4035,12 +4105,26 @@ class EzaiotRoomsCard extends HTMLElement {
           : `<div class="sub">${esc(tr.every_day)}</div>`}
           <div class="row"><label>${esc(tr.slot)}</label><select data-f="dslot">${nums.map((n) => `<option value="${n}" ${Number(w.dslot) === n ? "selected" : ""}>${esc(slotLabel(n))}</option>`).join("")}</select></div>`;
     }
+    // Ziel der Kopie: aktives Profil, ein vorhandenes Profil der gewählten Räume oder ein neues
+    const destNames = [...new Set(chosen.flatMap((r) => r.profiles.map((p) => p.name)))];
+    let dest = w.dest || "";
+    if (dest && dest !== "__new__" && !destNames.includes(dest)) dest = "";
+    const destOptions = [`<option value="" ${dest === "" ? "selected" : ""}>${esc(tr.dest_active)}</option>`,
+      ...destNames.map((n) => `<option value="${esc(n)}" ${dest === n ? "selected" : ""}>${esc(n)}</option>`),
+      `<option value="__new__" ${dest === "__new__" ? "selected" : ""}>${esc(tr.dest_new)}</option>`].join("");
+    const modeName = tt.modes[viewMode] || viewMode;
+    const copyHint = dest === "__new__" ? fmt(tr.copy_hint_new, { mode: modeName })
+      : dest ? fmt(tr.copy_hint_profile, { name: dest, mode: modeName })
+      : fmt(tr.copy_hint, { mode: modeName });
+
     const weekSection = this.config.show_week
       ? `<div class="section"><div class="stitle">${esc(tr.week)}</div>
           <div class="row"><label>${esc(tr.copy_from)}</label><select data-f="source">${srcOptions}</select></div>
           ${graph}
+          <div class="row"><label>${esc(tr.copy_to)}</label><select data-f="dest">${destOptions}</select></div>
+          ${dest === "__new__" ? `<div class="row"><label>${esc(tr.dest_new_name)}</label><input type="text" data-f="destname" maxlength="40" value="${esc(w.destName || "")}" placeholder="${esc(tr.dest_new_name)}"></div>` : ""}
           <div class="actions left"><button type="button" class="iconbtn" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon> ${esc(tr.copy_do)}</button></div>
-          <div class="hint">${esc(fmt(tr.copy_hint, { mode: tt.modes[viewMode] || viewMode }))}</div>
+          <div class="hint">${esc(copyHint)}</div>
           <div class="sub">${esc(tr.slot_title)}</div>
           ${picker}
           <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}"></div>
@@ -4163,6 +4247,7 @@ class EzaiotRoomsCard extends HTMLElement {
       time: (v) => (ui.week.time = v),
       temp: (v) => (ui.week.temp = v),
       new: (v) => (ui.newName = v),
+      destname: (v) => (ui.week.destName = v),
       start: (v) => (ui.edit = { ...(ui.edit || {}), start: v }),
       end: (v) => (ui.edit = { ...(ui.edit || {}), end: v }),
       rename: (v) => (ui.edit = { ...(ui.edit || {}), rename: v }),
@@ -4186,6 +4271,7 @@ class EzaiotRoomsCard extends HTMLElement {
       },
       slot: (v) => (ui.week.slot = Number(v)),
       dslot: (v) => (ui.week.dslot = Number(v)),
+      dest: (v) => (ui.week.dest = v),
     };
     root.querySelectorAll("select[data-f]").forEach((sel) => {
       const f = pick[sel.dataset.f];
@@ -4287,8 +4373,24 @@ class EzaiotRoomsCard extends HTMLElement {
           const src = this._source(list, chosen);
           if (!src) return;
           const mode = ui.mode || this._sourceMode(src);
-          const targets = chosen.filter((r) => !(r.id === src.room.id && r.selected === src.name));
-          return this._run(`${tr.week} ← ${src.room.name} · ${src.name}`, targets, "copy_schedule", () => ({ source: src.room.id, profile: src.name, mode }));
+          let dest = ui.week.dest || "";
+          if (dest === "__new__") {
+            dest = (root.querySelector("input[data-f=destname]")?.value || "").trim();
+            if (!dest) {
+              ui.msg = tr.copy_need_name;
+              ui.ok = "";
+              return this._render(true);
+            }
+          }
+          const into = (r) => dest || r.selected;
+          const targets = chosen.filter((r) => !(r.id === src.room.id && into(r) === src.name));
+          const label = `${dest || tr.week} ← ${src.room.name} · ${src.name}`;
+          const res = this._run(label, targets, "copy_schedule", () => ({ source: src.room.id, profile: src.name, mode, ...(dest ? { to_profile: dest } : {}) }));
+          if (ui.week.dest === "__new__") {
+            ui.week.dest = dest;
+            ui.week.destName = "";
+          }
+          return res;
         }
         if (a === "slot") {
           const w = ui.week;

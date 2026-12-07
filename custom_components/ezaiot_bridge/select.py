@@ -73,6 +73,7 @@ SERVICES: dict[str, tuple[dict, str]] = {
             vol.Required("source"): cv.entity_id,
             vol.Optional("profile"): cv.string,
             vol.Optional("mode"): vol.In(["5_2", "6_1", "7", "custom"]),
+            vol.Optional("to_profile"): cv.string,
         },
         "async_service_copy_schedule",
     ),
@@ -218,16 +219,22 @@ class EzaiotProfileSelect(SelectEntity):
         source_manager = _manager_for_entity(self.hass, source)
         await self.manager.async_set_custom_week(source_manager.custom_week_copy(), activate)
 
-    async def async_service_copy_schedule(self, source: str, profile: str | None = None, mode: str | None = None) -> None:
-        """Zeitplan eines Profils (auch eines anderen Thermostats) ins ausgewählte Profil übernehmen."""
+    async def async_service_copy_schedule(
+        self, source: str, profile: str | None = None, mode: str | None = None, to_profile: str | None = None
+    ) -> None:
+        """Zeitplan eines Profils (auch eines anderen Thermostats) in ein Profil übernehmen.
+
+        Ziel ist ``to_profile`` (vorhanden oder neu) oder sonst das ausgewählte Profil.
+        """
         source_manager = _manager_for_entity(self.hass, source)
         data = source_manager.schedule_copy(profile)
-        if source_manager is self.manager and data["name"] == self.manager.selected:
-            # Quelle ist das eigene ausgewählte Profil: höchstens den Modus umstellen
-            if mode and mode != self.manager.schedule_mode:
+        dest = (to_profile or "").strip() or self.manager.selected
+        if source_manager is self.manager and data["name"] == dest:
+            # Quelle und Ziel sind dasselbe Profil: höchstens den Modus umstellen
+            if dest == self.manager.selected and mode and mode != self.manager.schedule_mode:
                 await self.manager.async_set_schedule_mode(mode)
             return
-        await self.manager.async_apply_schedule(data, mode)
+        await self.manager.async_apply_schedule(data, mode, to_profile)
 
     async def async_service_set_schedule_slot(self, slot, time=None, temperature=None) -> None:
         await self.manager.async_set_schedule_slot(slot, time, temperature)
