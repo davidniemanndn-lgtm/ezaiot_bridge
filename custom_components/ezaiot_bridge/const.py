@@ -47,7 +47,6 @@ SLOTS_META = [
 # Tuya Local: eigene Anpassungen nach Updates automatisch einspielen (Optionen, standardmäßig an)
 CONF_TUYA_PATCH = "tuya_local_patch"
 DEFAULT_TUYA_PATCH = True
-CONF_TUYA_RESTORE = "tuya_local_restore"  # nur Aktion, wird nicht gespeichert
 
 PLATFORMS = ["time", "number", "switch", "button", "select", "sensor"]
 

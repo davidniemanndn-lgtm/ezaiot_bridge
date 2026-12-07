@@ -10,7 +10,8 @@
       }
     },
     "error": {
-      "dp30_not_found": "No valid weekly schedule entity (DP 30) was found for this thermostat."
+      "dp30_not_found": "No valid weekly schedule entity (DP 30) was found for this thermostat.",
+      "dp30_restart_needed": "The EZAIoT bridge has just added the device definition to Tuya Local. Restart Home Assistant once (Settings → Repairs), then the weekly schedule entity (DP 30) is available."
     },
     "abort": {
       "already_configured": "This thermostat is already configured."
@@ -92,14 +93,12 @@
           },
           "tuya_local": {
             "name": "Tuya Local (device definition)",
-            "description": "Updating Tuya Local through HACS removes the EZAIoT device definition and its names. The bridge puts them back on startup: the device file is replaced, icons.json and the translations only get the missing entries. The original files are backed up first.\n\nBackup in the configuration folder: {tuya_backup}",
+            "description": "Updating Tuya Local through HACS removes the EZAIoT device definition and its names. The bridge puts them back on startup: the device file is replaced, icons.json and the translations only get the missing entries. The original files are backed up first. To restore, use Configure → Restore Tuya Local.\n\nBackup in the configuration folder: {tuya_backup}",
             "data": {
-              "tuya_local_patch": "Apply changes automatically",
-              "tuya_local_restore": "Restore the Tuya Local original"
+              "tuya_local_patch": "Apply changes automatically"
             },
             "data_description": {
-              "tuya_local_patch": "Applies to all thermostats: changing it here changes it everywhere. After applying, a restart is offered under Settings → Repairs.",
-              "tuya_local_restore": "On save, restores the backup of the installed Tuya Local version and turns the automatic option off. Restart Home Assistant afterwards."
+              "tuya_local_patch": "Applies to all thermostats: changing it here changes it everywhere. After applying, a restart is offered under Settings → Repairs."
             }
           },
           "preheat": {
@@ -115,6 +114,18 @@
             }
           }
         }
+      },
+      "menu": {
+        "title": "Configure EZAIoT",
+        "description": "Tuya Local backup: {tuya_backup}",
+        "menu_options": {
+          "settings": "Settings",
+          "restore": "Restore Tuya Local"
+        }
+      },
+      "restore": {
+        "title": "Restore Tuya Local",
+        "description": "Restores the original Tuya Local files from the backup and turns off applying the EZAIoT changes automatically for all thermostats.\n\nBackup: {tuya_backup}\n\nA restart is then offered under Settings → Repairs. Without the EZAIoT device definition, the bridge is missing the schedule and display settings after the restart until you turn the automatic option back on."
       }
     },
     "error": {
