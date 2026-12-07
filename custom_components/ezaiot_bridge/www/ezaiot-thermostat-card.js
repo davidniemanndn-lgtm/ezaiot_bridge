@@ -123,7 +123,7 @@ const I18N = {
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
         show_countdown:
-          "Zeigt ein Schildchen „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
+          "Zeigt im Thermostat-Kreis statt „Leerlauf“/„Heizen“ „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
           "Farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung. „Immer anzeigen“: über dem Zeitplan, auch wenn er eingeklappt ist. „Mit dem Zeitplan“: im Zeitplan-Bereich, klappt mit ihm ein und aus.",
         restrict_users:
@@ -259,7 +259,7 @@ const I18N = {
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
         show_countdown:
-          "Shows a chip \"Off in 25 s\" / \"On in 8 s\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
+          "Shows \"Off in 25 s\" / \"On in 8 s\" in the dial instead of \"Idle\" / \"Heating\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
           "Coloured Mon–Sun timeline with the temperatures and a now marker. \"Always show\": above the schedule, even when it is collapsed. \"With the schedule\": inside the schedule section, collapses with it.",
         restrict_users:
@@ -2438,16 +2438,54 @@ class EzaiotThermostatCard extends HTMLElement {
     this._cdTimer = null;
   }
 
+  // Countdown der Fensterabschaltung im Thermostat-Kreis: ersetzt dort die Zeile
+  // „Leerlauf“/„Heizen“ (Status der eingebetteten HA-Thermostatkarte). cd = null stellt sie wieder her.
+  _renderCountdownInDial(cd) {
+    this._dialCd = cd;
+    const ctrl = this._thermostatCard?.shadowRoot?.querySelector("ha-state-control-climate-temperature");
+    const info = ctrl?.shadowRoot?.querySelector(".info");
+    if (!info) return false;
+    const action = [...info.querySelectorAll("p.label")].find(
+      (p) => !p.classList.contains("secondary") && !p.classList.contains("ezaiot-cd")
+    );
+    let row = info.querySelector(".ezaiot-cd");
+    if (!cd) {
+      if (row) row.remove();
+      if (action) action.style.display = "";
+      return true;
+    }
+    if (!row) {
+      row = document.createElement("p");
+      row.className = "label ezaiot-cd";
+      row.style.cssText = "cursor: default; font-weight: 500; white-space: nowrap;";
+      const icon = document.createElement("ha-icon");
+      icon.style.cssText = "--mdc-icon-size: 16px; position: relative; bottom: 2px; margin-right: 2px;";
+      row.append(icon, document.createElement("span"));
+    }
+    if (action) {
+      action.style.display = "none";
+      if (row.nextSibling !== action) info.insertBefore(row, action);
+    } else if (!row.isConnected) {
+      info.prepend(row);
+    }
+    row.style.color = cd.open ? "var(--warning-color, #ff9800)" : "var(--success-color, #43a047)";
+    row.firstChild.setAttribute("icon", cd.icon);
+    row.lastChild.textContent = cd.until ? fmtCountdown(cd.label, cd.until) : cd.label;
+    return true;
+  }
+
   // Aktualisiert die Countdown-Schildchen jede Sekunde, ohne die Reihe neu zu zeichnen
   _tickCountdown() {
+    if (this._dialCd) this._renderCountdownInDial(this._dialCd);
     const row = this.shadowRoot?.querySelector("#chip-row");
     const spans = row ? [...row.querySelectorAll("span[data-until]")] : [];
+    if (this._dialCd?.until) spans.push(null);
     if (!spans.length) {
       clearInterval(this._cdTimer);
       this._cdTimer = null;
       return;
     }
-    spans.forEach((sp) => (sp.textContent = fmtCountdown(sp.dataset.tpl, sp.dataset.until)));
+    spans.forEach((sp) => sp && (sp.textContent = fmtCountdown(sp.dataset.tpl, sp.dataset.until)));
     if (!this._cdTimer) this._cdTimer = setInterval(() => this._tickCountdown(), 1000);
   }
 
@@ -2917,19 +2955,32 @@ class EzaiotThermostatCard extends HTMLElement {
         chips.push({ entity: id, icon, label, open: isOpen });
       }
       // Countdown der Fensterabschaltung (Bridge-Schalter liefert off_at/restore_at)
+      // Er steht im Thermostat-Kreis statt „Leerlauf“/„Heizen“, als Schildchen nur als Rückfall.
+      let cd = null;
       if (this.config.show_countdown === true && resolved.guardSwitch) {
         const gs = hass.states[resolved.guardSwitch];
         const ga = gs?.attributes || {};
         if (gs?.state === "on") {
           if (ga.restore_at) {
-            chips.push({ entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.on_in, until: ga.restore_at, open: false });
+            cd = { entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.on_in, until: ga.restore_at, open: false };
           } else if (ga.heizung_pausiert) {
-            chips.push({ entity: resolved.guardSwitch, icon: "mdi:radiator-off", label: t(hass).cd.paused, open: true });
+            cd = { entity: resolved.guardSwitch, icon: "mdi:radiator-off", label: t(hass).cd.paused, open: true };
           } else if (ga.off_at) {
-            chips.push({ entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.off_in, until: ga.off_at, open: true });
+            cd = { entity: resolved.guardSwitch, icon: "mdi:timer-sand", label: t(hass).cd.off_in, until: ga.off_at, open: true };
           }
         }
       }
+      let cdInDial = this._renderCountdownInDial(cd);
+      if (cd && !cdInDial && Date.now() - (this._builtAt || 0) < 5000) {
+        // Kreis rendert asynchron: kurz erneut versuchen
+        cdInDial = true;
+        clearTimeout(this._cdRetry);
+        this._cdRetry = setTimeout(() => {
+          if (this._hass) this.hass = this._hass;
+        }, 250);
+      }
+      if (cd && !cdInDial) chips.push(cd);
+      if (cd?.until && cdInDial && !this._cdTimer) this._tickCountdown();
       if (this._restrict) {
         const rs = t(hass).rs;
         const r = this._restrict;
