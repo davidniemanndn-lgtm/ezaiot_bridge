@@ -360,6 +360,42 @@
         }
       }
     },
+    "copy_schedule": {
+      "name": "Copy schedule from a profile",
+      "description": "Copies schedule and week plan of a profile (also from another thermostat) into the selected profile of the target thermostats and writes it to the thermostat.",
+      "fields": {
+        "source": {
+          "name": "Source",
+          "description": "Schedule profile select of the thermostat to copy from (also the target itself, then with another profile)."
+        },
+        "profile": {
+          "name": "Profile",
+          "description": "Profile of the source. Empty = the profile selected there."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Schedule mode of the targets (5_2, 6_1, 7 or custom). Empty = mode of the source profile."
+        }
+      }
+    },
+    "set_schedule_slot": {
+      "name": "Set schedule slot",
+      "description": "Changes one slot of the thermostat schedule (modes Weekdays + weekend, Mon–Sat + Sun, Daily) in the selected profile.",
+      "fields": {
+        "slot": {
+          "name": "Slot",
+          "description": "1–6 = weekdays (daily: every day), 7 = weekend day, 8 = weekend night."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Start of the slot."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature from this time."
+        }
+      }
+    },
     "export_profiles": {
       "name": "Export profiles",
       "description": "Returns all profiles of the thermostat as a response (for a backup or another thermostat)."

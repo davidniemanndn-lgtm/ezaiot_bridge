@@ -68,6 +68,22 @@ SERVICES: dict[str, tuple[dict, str]] = {
         },
         "async_service_copy_custom_week",
     ),
+    "copy_schedule": (
+        {
+            vol.Required("source"): cv.entity_id,
+            vol.Optional("profile"): cv.string,
+            vol.Optional("mode"): vol.In(["5_2", "6_1", "7", "custom"]),
+        },
+        "async_service_copy_schedule",
+    ),
+    "set_schedule_slot": (
+        {
+            vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1, max=8)),
+            vol.Optional("time"): cv.time,
+            vol.Optional("temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=35)),
+        },
+        "async_service_set_schedule_slot",
+    ),
     "import_profiles": (
         {
             vol.Required("data"): dict,
@@ -201,6 +217,20 @@ class EzaiotProfileSelect(SelectEntity):
             return
         source_manager = _manager_for_entity(self.hass, source)
         await self.manager.async_set_custom_week(source_manager.custom_week_copy(), activate)
+
+    async def async_service_copy_schedule(self, source: str, profile: str | None = None, mode: str | None = None) -> None:
+        """Zeitplan eines Profils (auch eines anderen Thermostats) ins ausgewählte Profil übernehmen."""
+        source_manager = _manager_for_entity(self.hass, source)
+        data = source_manager.schedule_copy(profile)
+        if source_manager is self.manager and data["name"] == self.manager.selected:
+            # Quelle ist das eigene ausgewählte Profil: höchstens den Modus umstellen
+            if mode and mode != self.manager.schedule_mode:
+                await self.manager.async_set_schedule_mode(mode)
+            return
+        await self.manager.async_apply_schedule(data, mode)
+
+    async def async_service_set_schedule_slot(self, slot, time=None, temperature=None) -> None:
+        await self.manager.async_set_schedule_slot(slot, time, temperature)
 
     async def async_service_export_profiles(self) -> dict[str, Any]:
         """Alle Profile dieses Thermostats als Antwort (zum Sichern oder Übertragen)."""

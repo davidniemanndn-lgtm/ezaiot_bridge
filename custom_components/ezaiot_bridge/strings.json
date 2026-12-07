@@ -91,15 +91,15 @@
             }
           },
           "preheat": {
-            "name": "Learn heat-up time (optional)",
-            "description": "Off by default. Only affects the custom week plan.",
+            "name": "Aufheizzeit lernen (optional)",
+            "description": "Standardmäßig aus. Wirkt nur im benutzerdefinierten Wochenplan.",
             "data": {
-              "preheat_learn": "Learn heat-up time and start earlier",
-              "preheat_max_minutes": "At most this much earlier"
+              "preheat_learn": "Aufheizzeit lernen und früher anfangen",
+              "preheat_max_minutes": "Höchstens so viel früher"
             },
             "data_description": {
-              "preheat_learn": "Measures how fast the room warms up (°C per hour) whenever the target temperature rises. After two measurements, warmer slots of the custom week plan start early enough to reach the temperature at the set time. The saved plan stays unchanged.",
-              "preheat_max_minutes": "Upper limit for the head start in minutes."
+              "preheat_learn": "Misst bei jedem Anstieg der Zieltemperatur, wie schnell der Raum warm wird (°C pro Stunde). Ab zwei Messungen beginnen wärmere Zeitfenster des eigenen Wochenplans so viel früher, dass die Temperatur zur eingestellten Uhrzeit erreicht ist. Der gespeicherte Plan bleibt unverändert.",
+              "preheat_max_minutes": "Obergrenze für den Vorlauf in Minuten."
             }
           }
         }
@@ -357,6 +357,42 @@
         "activate": {
           "name": "Benutzerdefiniert einschalten",
           "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
+        }
+      }
+    },
+    "copy_schedule": {
+      "name": "Zeitplan von einem Profil übernehmen",
+      "description": "Übernimmt Zeitplan und Wochenplan eines Profils (auch von einem anderen Thermostat) in das ausgewählte Profil der Ziel-Thermostate und schreibt ihn ans Thermostat.",
+      "fields": {
+        "source": {
+          "name": "Quelle",
+          "description": "Profil-Auswahl des Thermostats, von dem übernommen wird (auch das Ziel selbst, dann mit einem anderen Profil)."
+        },
+        "profile": {
+          "name": "Profil",
+          "description": "Profil der Quelle. Leer = dort ausgewähltes Profil."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Zeitplan-Modus der Ziele (5_2, 6_1, 7 oder custom). Leer = Modus des Quell-Profils."
+        }
+      }
+    },
+    "set_schedule_slot": {
+      "name": "Zeitfenster im Zeitplan setzen",
+      "description": "Ändert ein Zeitfenster des Thermostat-Zeitplans (Modi Woche+Wochenende, Mo.–Sa.+So., täglich) im ausgewählten Profil.",
+      "fields": {
+        "slot": {
+          "name": "Zeitfenster",
+          "description": "1–6 = Werktage (täglich: alle Tage), 7 = Wochenende Tag, 8 = Wochenende Nacht."
+        },
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Beginn des Zeitfensters."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Solltemperatur ab dieser Uhrzeit."
         }
       }
     },
