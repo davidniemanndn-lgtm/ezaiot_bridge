@@ -220,6 +220,12 @@
       },
       "save_display": {
         "name": "5. Save display"
+      },
+      "tuya_local_apply": {
+        "name": "Tuya Local: apply changes now"
+      },
+      "tuya_local_restore": {
+        "name": "Restore Tuya Local"
       }
     },
     "switch": {
@@ -273,13 +279,24 @@
         "name": "Tuya Local last changed"
       },
       "tuya_local_backup": {
-        "name": "Tuya Local backup",
+        "name": "Tuya Local backup created",
         "state_attributes": {
+          "version": {
+            "name": "Version"
+          },
           "folder": {
             "name": "Folder"
           },
           "files": {
             "name": "Files"
+          }
+        }
+      },
+      "tuya_local_backup_version": {
+        "name": "Tuya Local backup version",
+        "state_attributes": {
+          "all_backups": {
+            "name": "All backups"
           }
         }
       }
@@ -560,6 +577,9 @@
     },
     "tuya_local_restore_failed": {
       "message": "Tuya Local could not be restored: {errors}"
+    },
+    "tuya_local_apply_failed": {
+      "message": "Tuya Local could not be updated: {errors}"
     }
   }
 }

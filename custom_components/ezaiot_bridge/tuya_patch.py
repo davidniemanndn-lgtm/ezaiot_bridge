@@ -49,6 +49,7 @@ JSON_FILES = ("icons.json", "translations/de.json", "translations/en.json")
 PATCH_DIR = Path(__file__).parent / "tuya_local_patch"
 BACKUP_SUBDIR = "ezaiot_bridge_backup/tuya_local"
 BACKUP_INDEX = "backup.json"
+KEEP_OLD_BACKUPS = 2  # außer dem der installierten Version, damit der Ordner nicht vollläuft
 ISSUE_PATCHED = "tuya_local_patched"
 ISSUE_RESTORED = "tuya_local_restored"
 RESTART_ISSUES = (ISSUE_PATCHED, ISSUE_RESTORED)
@@ -176,6 +177,7 @@ def apply_patch(tuya: TuyaLocal, config_dir: Path, patch_dir: Path = PATCH_DIR) 
             result.errors.append(f"{rel}: {err}")
 
     if result.changed:
+        prune_backups(config_dir, tuya.version)
         # Zeitpunkt der letzten Anpassung (übersteht Neustarts, für den Sensor)
         try:
             index = _read_index(folder)
@@ -218,10 +220,53 @@ def backup_info(config_dir: Path, version: str) -> dict | None:
         return None
     return {
         "folder": str(folder),
+        "version": index.get("version") or version,
         "created": index.get("created", ""),
         "applied": index.get("applied", ""),
         "files": list(index["files"]),
     }
+
+
+def prune_backups(config_dir: Path, current: str, keep: int = KEEP_OLD_BACKUPS) -> list[str]:
+    """Löscht Backups älterer Versionen bis auf die neuesten `keep`. Gibt die gelöschten zurück.
+
+    Wiederherstellen nutzt nur das Backup der installierten Version; ein paar ältere
+    bleiben für den Fall, dass man Tuya Local in HACS zurücksetzt.
+    """
+    root = config_dir / BACKUP_SUBDIR
+    if not root.is_dir():
+        return []
+    current_folder = backup_dir(config_dir, current).name
+    old = []
+    for folder in root.iterdir():
+        if folder.name == current_folder or not folder.is_dir():
+            continue
+        index = _read_index(folder)
+        if index.get("files"):  # nur eigene Backup-Ordner anfassen
+            old.append((str(index.get("created", "")), folder))
+    old.sort(reverse=True)
+    removed = []
+    for _created, folder in old[keep:]:
+        try:
+            shutil.rmtree(folder)
+            removed.append(folder.name)
+        except OSError as err:
+            _LOGGER.warning("Altes Backup %s nicht gelöscht: %s", folder, err)
+    if removed:
+        _LOGGER.info("Alte Tuya-Local-Backups gelöscht: %s", ", ".join(removed))
+    return removed
+
+
+def all_backups(config_dir: Path) -> list[dict]:
+    """Alle Backups (auch älterer Tuya-Local-Versionen), neueste zuerst."""
+    root = config_dir / BACKUP_SUBDIR
+    found = []
+    if root.is_dir():
+        for folder in root.iterdir():
+            index = _read_index(folder) if folder.is_dir() else {}
+            if index.get("files"):
+                found.append({"version": index.get("version") or folder.name, "created": index.get("created", "")})
+    return sorted(found, key=lambda b: b["created"], reverse=True)
 
 
 # ------------------------------------------------------------------ Home Assistant
@@ -295,7 +340,15 @@ def status(hass: HomeAssistant) -> dict:
     """Stand für die Sensoren des allgemeinen Eintrags."""
     return hass.data.setdefault(
         DATA_STATUS,
-        {"state": None, "version": None, "backup": None, "last_check": None, "changed": [], "errors": []},
+        {
+            "state": None,
+            "version": None,
+            "backup": None,
+            "backups": [],
+            "last_check": None,
+            "changed": [],
+            "errors": [],
+        },
     )
 
 
@@ -316,7 +369,8 @@ async def async_refresh_status(hass: HomeAssistant) -> dict:
         state = STATE_RESTORED if state == STATE_RESTORED else STATE_DISABLED
     elif state in (None, STATE_DISABLED, STATE_NOT_FOUND):
         state = STATE_OK if current["last_check"] else None
-    _set_status(hass, state=state, version=tuya.version if tuya else None, backup=info)
+    backups = await hass.async_add_executor_job(all_backups, Path(hass.config.config_dir))
+    _set_status(hass, state=state, version=tuya.version if tuya else None, backup=info, backups=backups)
     return status(hass)
 
 
@@ -381,7 +435,7 @@ async def async_apply(hass: HomeAssistant) -> PatchResult | None:
 
 
 async def _async_patch(hass: HomeAssistant, reason: str, tuya: TuyaLocal | None = None) -> PatchResult | None:
-    """Einspielen. reason: start, update (Tuya Local wurde gerade aktualisiert) oder stop."""
+    """Einspielen. reason: start, manual (Taste), update (Tuya Local wurde gerade aktualisiert) oder stop."""
     if tuya is None:
         tuya = await async_tuya_local(hass)
     if tuya is None:
@@ -405,11 +459,13 @@ async def _async_patch(hass: HomeAssistant, reason: str, tuya: TuyaLocal | None 
         )
         # Vor dem Neustart eingespielt (update/stop): der Neustart, den Tuya Local nach dem
         # Update ohnehin braucht, reicht. Nur beim Start war Tuya Local schon ohne geladen.
-        if reason == "start":
+        if reason in ("start", "manual"):
             _restart_issue(hass, ISSUE_PATCHED, result.changed)
     info = await hass.async_add_executor_job(backup_info, Path(hass.config.config_dir), tuya.version)
+    backups = await hass.async_add_executor_job(all_backups, Path(hass.config.config_dir))
     _set_status(
         hass,
+        backups=backups,
         state=STATE_ERROR if result.errors else STATE_OK,
         version=tuya.version,
         backup=info,
@@ -450,6 +506,27 @@ async def _async_start_watch(hass: HomeAssistant, path: Path) -> None:
         async_track_time_interval(hass, _async_on_interval, WATCH_INTERVAL, cancel_on_shutdown=True),
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_on_stop),
     )
+
+
+async def async_apply_now(hass: HomeAssistant) -> PatchResult:
+    """Taste „Anpassungen jetzt einspielen“: sofort, und die Automatik wieder an.
+
+    Wer nach dem Wiederherstellen einspielt, will die Anpassungen zurück; sonst stünde
+    die Automatik auf aus, obwohl alles eingespielt ist.
+    """
+    tuya = await async_tuya_local(hass)
+    if tuya is None:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="tuya_local_not_found")
+    result = await _async_patch(hass, "manual", tuya)
+    if not patch_enabled(hass):
+        async_set_patch_enabled(hass, True)
+    if result is not None and result.errors:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="tuya_local_apply_failed",
+            translation_placeholders={"errors": "; ".join(result.errors)},
+        )
+    return result
 
 
 async def async_backup_info(hass: HomeAssistant) -> tuple[TuyaLocal | None, dict | None]:

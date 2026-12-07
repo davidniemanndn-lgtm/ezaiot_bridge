@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
 from .const import CONF_KIND, DOMAIN, KIND_GENERAL
-from .general_sensor import async_setup_general
+from .general import async_setup_general
 
 
 async def async_setup_entry(
