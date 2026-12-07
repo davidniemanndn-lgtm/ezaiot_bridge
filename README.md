@@ -202,7 +202,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 - Choose the schedule mode.
 - Adjust times and temperatures. Times use the normal time field of your browser (tap it to pick the time, or type it).
 - Set display dimming. Default: display off from **20:00 to 8:00**.
-- **Display always off:** tick it to keep the display dark all the time (dimming 0:00–0:00). It is sent to the thermostat right away. While ticked, dimming times, auto dimming and brightness are locked; untick it to get back to 20:00–8:00.
+- **Display always off:** switch it on to keep the display dark all the time (dimming 0:00–0:00). It is sent to the thermostat right away. While it is on, dimming times, auto dimming and brightness are hidden and locked; switch it off to get back to 20:00–8:00.
 - Press **Save** to send the schedule and display settings to the thermostat. Changes are stored in the selected profile right away, but the thermostat only gets them when you press Save, so you can edit several slots first.
 
 **Long press** gestures (a short tap does nothing, so nothing opens by accident while scrolling):
@@ -334,7 +334,7 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.set_custom_slot` | `day` (0 = Mon … 6 = Sun, or a list such as `[0, 1, 2, 3, 4]`), `slot` (1–6), optional `time`, `temperature` (week plan) |
 | `ezaiot_bridge.copy_custom_day` | `source` day, `targets` (list of days) |
 | `ezaiot_bridge.copy_custom_week` | `source` (profile select of another thermostat), optional `activate` (switch to *Custom*, default `true`) |
-| `ezaiot_bridge.copy_schedule` | `source` (profile select, also the target itself), optional `profile` (default: the one selected there), optional `mode` (default: the mode of that profile). Copies schedule, week plan and mode into the selected profile. |
+| `ezaiot_bridge.copy_schedule` | `source` (profile select, also the target itself), optional `profile` (default: the one selected there), optional `mode` (default: the mode of that profile), optional `to_profile` (default: the selected profile; a new name creates the profile without selecting it). Copies schedule, week plan and mode into that profile; it is only written to the thermostat if that profile is selected. |
 | `ezaiot_bridge.set_schedule_slot` | `slot` (1–6 weekdays, 7 weekend day, 8 weekend night), optional `time`, `temperature` (thermostat schedule of the selected profile) |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
@@ -402,7 +402,8 @@ Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `cu
 3. **Schedule mode:** set *Weekdays + weekend*, *Mon–Sat + Sun*, *Daily* or *Custom* for all selected rooms. The list starts with the mode of the plan shown below; picking another mode also switches the week overview and the slots below to it.
 4. **Week plan:**
    - **Plan of:** pick a room and one of its profiles (e.g. *Living room · Vacation*). The colour week overview shows this plan in the selected schedule mode; tap a day to edit it below.
-   - **Copy to selected rooms:** copies the plan shown (schedule, week plan and mode) into the active profile of the selected rooms. A different profile of the same room works too.
+   - **To:** where the copy goes: *Active profile* (default), any profile of the selected rooms (e.g. *Vacation → Normal*) or *New profile …* with a name (e.g. *Normal → Winter*). Rooms without that profile get it created; a new profile is not activated.
+   - **Copy to selected rooms:** copies the plan shown (schedule, week plan and mode) into that profile of the selected rooms. A different profile of the same room works too. It is only sent to a thermostat where the target profile is active.
    - **Set a slot for all:** the choice follows the schedule mode: *Custom* = days Mon–Sun with slots 1–6, *Weekdays + weekend* = *Mon–Fri* (slots 1–6) or *Sat–Sun* (weekend day/night), *Mon–Sat + Sun* = *Mon–Sat* or *Sun*, *Daily* = slots 1–6. Time and temperature are prefilled from the plan shown. Change them and tap **Set**: the slot changes in the active profile of all selected rooms.
 5. **Display:** *Display always off* for the selected rooms (shown as *2/3* like the profiles). Tapping it switches the display off for good in all selected rooms, tapping again goes back to 20:00–8:00. It is sent to the thermostats right away.
 6. **Boost:** start or stop a boost in the selected rooms.

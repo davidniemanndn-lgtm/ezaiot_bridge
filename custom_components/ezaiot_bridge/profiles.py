@@ -624,18 +624,34 @@ class ProfileManager:
             "mode": profile.get("mode"),
         }
 
-    async def async_apply_schedule(self, data: dict[str, Any], mode: str | None = None) -> None:
-        """Zeitplan aus ``schedule_copy`` ins ausgewählte Profil übernehmen und ans Thermostat schreiben."""
-        profile = self.profiles.get(self.selected or "")
-        if profile is None:
+    async def async_apply_schedule(
+        self, data: dict[str, Any], mode: str | None = None, target: str | None = None
+    ) -> None:
+        """Zeitplan aus ``schedule_copy`` in ein Profil übernehmen.
+
+        Ohne ``target`` ins ausgewählte Profil. Ein Name, den es noch nicht gibt, legt ein
+        neues Profil an (es wird nicht ausgewählt). Ans Thermostat geht der Plan nur, wenn
+        das Ziel das ausgewählte Profil ist.
+        """
+        target = (target or "").strip() or self.selected
+        if not target:
             raise ServiceValidationError("Kein Profil ausgewählt")
+        profile = self.profiles.get(target)
+        if profile is None:
+            if len(self.profiles) >= MAX_PROFILES:
+                raise ServiceValidationError(f"Maximal {MAX_PROFILES} Profile")
+            profile = {"name": target, "icon": "mdi:calendar-clock", "period": None}
+            self.profiles[target] = profile
         mode = mode or data.get("mode")
         profile["slots"] = [list(s) for s in data["slots"]]
         profile["week"] = {str(d): [list(s) for s in data["week"][str(d)]] for d in range(7)}
         if mode in ALL_MODES:
             profile["mode"] = mode
+        elif "mode" not in profile:
+            profile["mode"] = "5_2"
         self._save()
-        await self._async_write_schedule(profile)
+        if target == self.selected:
+            await self._async_write_schedule(profile)
         self._notify()
 
     async def async_set_schedule_slot(
