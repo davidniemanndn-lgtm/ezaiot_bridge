@@ -44,6 +44,10 @@ SLOTS_META = [
     ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
 ]
 
+# Tuya Local: eigene Anpassungen nach Updates automatisch einspielen (Optionen, standardmäßig an)
+CONF_TUYA_PATCH = "tuya_local_patch"
+DEFAULT_TUYA_PATCH = True
+
 PLATFORMS = ["time", "number", "switch", "button", "select", "sensor"]
 
 # Hinweise (Optionen, standardmäßig aus)
