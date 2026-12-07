@@ -610,6 +610,58 @@ class ProfileManager:
             await self.coordinator.async_push_dp30()
         self._notify()
 
+    # ---- Zeitplan eines Profils übernehmen (auch von einem anderen Thermostat)
+    def schedule_copy(self, name: str | None = None) -> dict[str, Any]:
+        """Kopie von Geräte-Zeitplan, Wochenplan und Modus eines Profils (Standard: ausgewähltes)."""
+        name = name or self.selected
+        if not name:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        profile = self._require_profile(name)
+        return {
+            "name": name,
+            "slots": copy.deepcopy(profile["slots"]),
+            "week": copy.deepcopy(self._ensure_week(profile)),
+            "mode": profile.get("mode"),
+        }
+
+    async def async_apply_schedule(self, data: dict[str, Any], mode: str | None = None) -> None:
+        """Zeitplan aus ``schedule_copy`` ins ausgewählte Profil übernehmen und ans Thermostat schreiben."""
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        mode = mode or data.get("mode")
+        profile["slots"] = [list(s) for s in data["slots"]]
+        profile["week"] = {str(d): [list(s) for s in data["week"][str(d)]] for d in range(7)}
+        if mode in ALL_MODES:
+            profile["mode"] = mode
+        self._save()
+        await self._async_write_schedule(profile)
+        self._notify()
+
+    async def async_set_schedule_slot(
+        self, slot: int, time_value: Any = None, temperature: float | None = None
+    ) -> None:
+        """Ein Zeitfenster (1–8) des Geräte-Zeitplans im ausgewählten Profil ändern.
+
+        1–6 sind die Werktage, 7/8 Tag und Nacht am Wochenende (Modi Woche+Wochenende,
+        Mo–Sa+So, täglich). Im Modus 'Benutzerdefiniert' wird nur das Profil geändert.
+        """
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        if not 1 <= int(slot) <= 8:
+            raise ServiceValidationError("Ungültiges Zeitfenster")
+        entry = profile["slots"][int(slot) - 1]
+        if time_value is not None:
+            hm = self._fmt_time(time_value).split(":")
+            entry[0], entry[1] = int(hm[0]), int(hm[1])
+        if temperature is not None:
+            entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
+        self._save()
+        if not self.custom_active:
+            await self._async_write_schedule(profile)
+        self._notify()
+
     @staticmethod
     def _fmt_time(value: Any) -> str:
         if isinstance(value, time):
