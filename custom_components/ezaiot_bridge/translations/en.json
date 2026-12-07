@@ -186,6 +186,9 @@
       "auto_dim": {
         "name": "3. Auto dimming"
       },
+      "display_always_off": {
+        "name": "6. Display always off"
+      },
       "contact_guard": {
         "name": "Window/door shut-off"
       }

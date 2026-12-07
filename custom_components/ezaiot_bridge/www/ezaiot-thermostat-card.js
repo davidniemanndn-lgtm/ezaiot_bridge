@@ -48,6 +48,8 @@ const I18N = {
     display_dimming: "Display-<br/>dimmung",
     auto_dim: "Auto-Dimmung",
     brightness: "Helligkeit",
+    display_off: "Display immer aus",
+    display_off_on: "0:00–0:00 · Werte gesperrt",
     save: "Speichern",
     btn_frost: "Frostschutz",
     btn_lock: "Kindersicherung",
@@ -182,6 +184,8 @@ const I18N = {
     display_dimming: "Display<br/>dimming",
     auto_dim: "Auto dimming",
     brightness: "Brightness",
+    display_off: "Display always off",
+    display_off_on: "0:00–0:00 · values locked",
     save: "Save",
     btn_frost: "Frost protection",
     btn_lock: "Child lock",
@@ -991,6 +995,7 @@ class EzaiotThermostatCard extends HTMLElement {
       brightnessId,
       sendScheduleBtn,
       sendDisplayBtn,
+      displayOffId: byBridgeKey("display_always_off"),
       guardSwitch: byBridgeKey("contact_guard"),
     };
   }
@@ -1587,19 +1592,79 @@ class EzaiotThermostatCard extends HTMLElement {
           justify-content: center;
           gap: 4px;
         }
-        .time-box input {
-          width: 36px;
+        .time-box input[type="time"] {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 132px;
+          min-width: 0;
+          height: 34px;
+          padding: 0 8px;
           background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
+          border-radius: 8px;
           color: var(--primary-text-color);
-          text-align: center;
-          font-size: 13px;
-          padding: 6px 2px;
+          font: inherit;
+          font-size: 14px;
+          color-scheme: dark light;
           outline: none;
         }
-        .time-box input:focus {
+        .time-box input[type="time"]:focus {
           border-color: #4da3ff;
+        }
+        .time-box input[type="time"]:disabled {
+          opacity: 0.45;
+        }
+        .dim-times .time-box {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+        .dim-off {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: rgba(255, 255, 255, 0.04);
+          cursor: pointer;
+          font-size: 13px;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        .dim-off input {
+          flex: none;
+          width: 18px;
+          height: 18px;
+          margin: 0;
+          accent-color: #4da3ff;
+          cursor: pointer;
+        }
+        .dim-off ha-icon {
+          --mdc-icon-size: 18px;
+          color: var(--secondary-text-color);
+        }
+        .dim-off-text {
+          display: flex;
+          flex-direction: column;
+        }
+        .dim-off-sub {
+          display: none;
+          font-size: 11px;
+          color: var(--secondary-text-color);
+        }
+        .dim-grid.always-off .dim-off {
+          border-color: #4da3ff;
+          background: rgba(77, 163, 255, 0.12);
+        }
+        .dim-grid.always-off .dim-off ha-icon {
+          color: #4da3ff;
+        }
+        .dim-grid.always-off .dim-off-sub {
+          display: block;
+        }
+        .dim-grid.always-off .dim-controls {
+          opacity: 0.45;
+          pointer-events: none;
         }
 
         .stepper {
@@ -1804,9 +1869,7 @@ class EzaiotThermostatCard extends HTMLElement {
                 <span>${s.label}</span>
               </div>
               <div class="time-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${s.timeId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${s.timeId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${s.timeId || ""}" />
               </div>
               <div class="stepper" data-temp-entity="${s.tempId || ""}">
                 <button type="button" class="dec">−</button>
@@ -1829,17 +1892,19 @@ class EzaiotThermostatCard extends HTMLElement {
           <div class="dim-right">
             <div class="dim-times">
               <div class="time-box" id="dim-start-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${resolved.dimStartId || ""}" />
               </div>
               <span>–</span>
               <div class="time-box" id="dim-end-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${resolved.dimEndId || ""}" />
               </div>
             </div>
+            ${resolved.displayOffId ? `
+            <label class="dim-off" id="dim-off">
+              <input type="checkbox" data-entity="${resolved.displayOffId}" />
+              <ha-icon icon="mdi:monitor-off"></ha-icon>
+              <span class="dim-off-text">${tr.display_off}<span class="dim-off-sub">${tr.display_off_on}</span></span>
+            </label>` : ""}
 
             <div class="dim-controls">
               <div class="switch-wrap">
@@ -2669,11 +2734,15 @@ class EzaiotThermostatCard extends HTMLElement {
     });
 
     this.shadowRoot.querySelectorAll(".time-box").forEach((box) => {
-      const hh = box.querySelector(".hh");
-      const mm = box.querySelector(".mm");
+      const tm = box.querySelector(".tm");
+      let timer = null;
       const commitTime = () => {
-        const hVal = Math.min(23, Math.max(0, parseInt(hh.value, 10) || 0));
-        const mVal = Math.min(59, Math.max(0, parseInt(mm.value, 10) || 0));
+        if (timer) clearTimeout(timer);
+        timer = null;
+        tm._pending = false;
+        if (!tm.value || !tm.value.includes(":") || tm.value === tm._sent) return;
+        tm._sent = tm.value;
+        const [hVal, mVal] = tm.value.split(":").map((v) => parseInt(v, 10) || 0);
         const slotIdx = Number(box.closest(".slot-row")?.dataset.slot);
         const cw = this._customState();
         if (cw && box.closest(".slot-row") && slotIdx < 6) {
@@ -2686,7 +2755,7 @@ class EzaiotThermostatCard extends HTMLElement {
           });
           return;
         }
-        const entityId = hh.dataset.entity;
+        const entityId = tm.dataset.entity;
         if (!entityId) return;
         const formatted = `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}:00`;
         this._hass.callService("time", "set_value", {
@@ -2694,9 +2763,26 @@ class EzaiotThermostatCard extends HTMLElement {
           time: formatted,
         });
       };
-      hh.addEventListener("change", commitTime);
-      mm.addEventListener("change", commitTime);
+      tm.addEventListener("change", () => {
+        tm._pending = true;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(commitTime, 1200);
+      });
+      tm.addEventListener("blur", () => {
+        if (tm._pending) commitTime();
+      });
+      tm.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") commitTime();
+      });
     });
+
+    // Display immer aus: sofort an die Bridge (die schickt es ans Thermostat)
+    const dimOff = this.shadowRoot.querySelector("#dim-off input");
+    if (dimOff) {
+      dimOff.addEventListener("change", () => {
+        this._hass.callService("switch", dimOff.checked ? "turn_on" : "turn_off", { entity_id: dimOff.dataset.entity });
+      });
+    }
 
     this.shadowRoot.querySelectorAll(".stepper").forEach((stepper) => {
       const entityId = stepper.dataset.tempEntity;
@@ -2941,17 +3027,11 @@ class EzaiotThermostatCard extends HTMLElement {
         const tState = planEntry
           ? `${String(planEntry[0]).padStart(2, "0")}:${String(planEntry[1]).padStart(2, "0")}:00`
           : s.timeId ? hass.states[s.timeId]?.state : null;
-        const hh = row.querySelector(".hh");
-        const mm = row.querySelector(".mm");
-        if (
-          tState &&
-          tState.includes(":") &&
-          this.shadowRoot.activeElement !== hh &&
-          this.shadowRoot.activeElement !== mm
-        ) {
+        const tm = row.querySelector(".tm");
+        if (tState && tState.includes(":") && this.shadowRoot.activeElement !== tm && !tm._pending) {
           const [h, m] = tState.split(":");
-          hh.value = h.padStart(2, "0");
-          mm.value = m.padStart(2, "0");
+          tm.value = `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+          tm._sent = tm.value;
         }
 
         const nState = planEntry ? String(planEntry[2]) : s.tempId ? hass.states[s.tempId]?.state : null;
@@ -2968,19 +3048,19 @@ class EzaiotThermostatCard extends HTMLElement {
         const box = this.shadowRoot.querySelector(boxId);
         if (!box || !entityId) return;
         const st = hass.states[entityId]?.state;
-        const hh = box.querySelector(".hh");
-        const mm = box.querySelector(".mm");
-        if (
-          st &&
-          st.includes(":") &&
-          this.shadowRoot.activeElement !== hh &&
-          this.shadowRoot.activeElement !== mm
-        ) {
+        const tm = box.querySelector(".tm");
+        tm.disabled = alwaysOff;
+        if (st && st.includes(":") && this.shadowRoot.activeElement !== tm && !tm._pending) {
           const [h, m] = st.split(":");
-          hh.value = h.padStart(2, "0");
-          mm.value = m.padStart(2, "0");
+          tm.value = `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+          tm._sent = tm.value;
         }
       };
+      // Display immer aus: Haken setzen, Zeiten und Regler sperren
+      const alwaysOff = !!resolved.displayOffId && hass.states[resolved.displayOffId]?.state === "on";
+      const dimOffBox = this.shadowRoot.querySelector("#dim-off input");
+      if (dimOffBox) dimOffBox.checked = alwaysOff;
+      this.shadowRoot.querySelector(".dim-grid")?.classList.toggle("always-off", alwaysOff);
       updateTimeBox("#dim-start-box", resolved.dimStartId);
       updateTimeBox("#dim-end-box", resolved.dimEndId);
 
@@ -3279,6 +3359,12 @@ const RC_I18N = {
     slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil der gewählten Räume (wirkt im Modus Benutzerdefiniert).",
     slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil der gewählten Räume.",
     toggle: "Ein- oder ausklappen",
+    display: "Display",
+    display_off: "Display immer aus (0:00–0:00)",
+    display_off_hint: "Gilt für die gewählten Räume und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
+    display_on_done: "Display immer aus",
+    display_off_done: "Display aus 20:00–8:00",
+    e_show_display: "Display anzeigen (immer aus)",
     boost: "Boost",
     boost_start: "Boost starten",
     boost_stop: "Boost beenden",
@@ -3360,6 +3446,12 @@ const RC_I18N = {
     slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected rooms (applies in Custom mode).",
     slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected rooms.",
     toggle: "Collapse or expand",
+    display: "Display",
+    display_off: "Display always off (0:00–0:00)",
+    display_off_hint: "Applies to the selected rooms and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
+    display_on_done: "Display always off",
+    display_off_done: "Display off 20:00–8:00",
+    e_show_display: "Show display (always off)",
     boost: "Boost",
     boost_start: "Start boost",
     boost_stop: "Stop boost",
@@ -3398,9 +3490,9 @@ const RC_I18N = {
 const rcT = (hass) => RC_I18N[detectLang(hass)];
 
 const RC_DEMO = [
-  { id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
-  { id: "demo.bath", name: "Bad", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Normal", mode: "custom", temp: 23.4, heating: false },
-  { id: "demo.office", name: "Büro", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Homeoffice", mode: "7", temp: 20.1, heating: true, boost: true },
+  { displayOff: "demo.living_display", id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
+  { id: "demo.bath", name: "Bad", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Normal", mode: "custom", temp: 23.4, heating: false, displayOff: "demo.bath_display", displayOffOn: true },
+  { displayOff: "demo.office_display", id: "demo.office", name: "Büro", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Homeoffice", mode: "7", temp: 20.1, heating: true, boost: true },
   { id: "demo.kids", name: "Kinderzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Urlaub", mode: "5_2", temp: 19.6, heating: false },
 ];
 
@@ -3483,6 +3575,11 @@ const rcLongPress = (el, fn, delay = 500) => {
 const rcRooms = (hass, config) => {
   const states = hass?.states || {};
   const entities = hass?.entities || {};
+  // Schalter 'Display immer aus' der Bridge je Gerät
+  const displayOff = {};
+  for (const [eid, e] of Object.entries(entities)) {
+    if (e?.platform === "ezaiot_bridge" && e.translation_key === "display_always_off" && e.device_id) displayOff[e.device_id] = eid;
+  }
   const wanted = Array.isArray(config?.entities) && config.entities.length ? config.entities : null;
   const rooms = Object.keys(states)
     .filter((id) => id.startsWith("select.") && entities[id]?.platform === "ezaiot_bridge" && states[id]?.attributes?.climate_entity)
@@ -3501,6 +3598,8 @@ const rcRooms = (hass, config) => {
         temp: climate?.attributes?.current_temperature,
         heating: climate?.attributes?.hvac_action === "heating",
         hvac: climate?.state,
+        displayOff: displayOff[entities[id]?.device_id] || null,
+        displayOffOn: states[displayOff[entities[id]?.device_id]]?.state === "on",
       };
     })
     .filter((r) => !wanted || wanted.includes(r.climate) || wanted.includes(r.id));
@@ -3520,7 +3619,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
   setConfig(config) {
     const before = this.config?.start_collapsed;
-    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...(config || {}) };
+    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, show_display: true, ...(config || {}) };
     if (before !== this.config.start_collapsed) this._collapsed = undefined;
     this._sel = null;
     this._sig = null;
@@ -3622,6 +3721,7 @@ class EzaiotRoomsCard extends HTMLElement {
     }
     // nur Klassen umschalten, damit die Animation läuft
     this.shadowRoot.querySelector(".panel")?.classList.toggle("collapsed", collapsed);
+    this.shadowRoot.querySelector(".wrap")?.classList.toggle("collapsed", collapsed);
     this.shadowRoot.querySelector(".head")?.setAttribute("aria-expanded", String(!collapsed));
   }
 
@@ -3719,7 +3819,8 @@ class EzaiotRoomsCard extends HTMLElement {
     const failed = [];
     for (const r of rooms) {
       try {
-        await this._hass.callService("ezaiot_bridge", service, { entity_id: r.id, ...(dataFor ? dataFor(r) : {}) });
+        const [domain, name] = service.includes(".") ? service.split(".") : ["ezaiot_bridge", service];
+        await this._hass.callService(domain, name, { entity_id: r.id, ...(dataFor ? dataFor(r) : {}) });
         ok += 1;
       } catch (err) {
         failed.push(`${r.name} (${err?.message || err})`);
@@ -3897,6 +3998,19 @@ class EzaiotRoomsCard extends HTMLElement {
           <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
       : "";
 
+    // Display immer aus (nur Räume mit dem Schalter der Bridge)
+    const withDisp = chosen.filter((r) => r.displayOff);
+    const nOff = withDisp.filter((r) => r.displayOffOn).length;
+    const dState = withDisp.length && nOff === withDisp.length ? "all" : nOff ? "some" : "none";
+    const dIcon = { all: "mdi:checkbox-marked", some: "mdi:minus-box", none: "mdi:checkbox-blank-outline" }[dState];
+    const displaySection = this.config.show_display !== false && list.some((r) => r.displayOff)
+      ? `<div class="section"><div class="stitle">${esc(tr.display)}</div>
+          <button type="button" class="checkrow ${dState}" data-a="display-off" ${withDisp.length ? "" : "disabled"}>
+            <ha-icon icon="${dIcon}"></ha-icon><span class="pname">${esc(tr.display_off)}</span>
+            <span class="pcount">${esc(fmt(tr.count, { n: nOff, total: withDisp.length }))}</span></button>
+          <div class="hint">${esc(tr.display_off_hint)}</div></div>`
+      : "";
+
     const anyBoost = chosen.some((r) => r.boost);
     const boostSection = this.config.show_boost
       ? `<div class="section"><div class="stitle">${esc(tr.boost)}</div><div class="actions left">
@@ -3914,6 +4028,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
     const collapsed = this._isCollapsed();
     const head = `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">
+        <span class="hicon"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span>
         <span class="title">${esc(this.config.title || tr.title)}</span>
         ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}
         <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>`;
@@ -3925,12 +4040,12 @@ class EzaiotRoomsCard extends HTMLElement {
         <div class="section"><div class="stitle">${esc(tr.profiles)}</div>
           <div class="plist">${profileItems}${adding}</div>
           <div class="hint">${esc(tr.profiles_hint)}</div></div>
-        ${modeSection}${weekSection}${boostSection}${backupSection}
+        ${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
       : `<div class="hint">${esc(tr.no_rooms)}</div>`;
     const body = `${head}<div class="panel ${collapsed ? "collapsed" : ""}"><div class="panel-inner">${inner}</div></div>`;
 
-    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""}">${body}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""} ${collapsed ? "collapsed" : ""}">${body}</div></ha-card>`;
     this._bind(list, chosen, profiles);
   }
 
@@ -4150,6 +4265,14 @@ class EzaiotRoomsCard extends HTMLElement {
           w.time = w.temp = null;
           return this._run(label, chosen, custom ? "set_custom_slot" : "set_schedule_slot", () => data);
         }
+        if (a === "display-off") {
+          const withDisp = chosen.filter((r) => r.displayOff);
+          const turnOn = !withDisp.every((r) => r.displayOffOn);
+          const targets = withDisp.filter((r) => r.displayOffOn !== turnOn);
+          const skipped = chosen.filter((r) => !r.displayOff).map((r) => r.name);
+          return this._run(turnOn ? tr.display_on_done : tr.display_off_done, targets, turnOn ? "switch.turn_on" : "switch.turn_off",
+            (r) => ({ entity_id: r.displayOff }), skipped);
+        }
         if (a === "boost-start") return this._run(tr.boost, chosen, "start_boost");
         if (a === "boost-stop") return this._run(tr.boost_stop, chosen.filter((r) => r.boost), "stop_boost");
         if (a === "export") return this._export(chosen);
@@ -4265,7 +4388,8 @@ class EzaiotRoomsCard extends HTMLElement {
   static get styles() {
     return `
       ha-card { overflow: hidden; }
-      .wrap { padding: 16px; display: flex; flex-direction: column; font-size: 14px; }
+      .wrap { padding: 16px; display: flex; flex-direction: column; font-size: 14px; transition: padding 0.25s ease; }
+      .wrap.collapsed { padding: 10px; }
       .panel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.25s ease, opacity 0.25s ease; }
       .panel > .panel-inner { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
       .panel.collapsed { grid-template-rows: 0fr; opacity: 0; }
@@ -4290,12 +4414,27 @@ class EzaiotRoomsCard extends HTMLElement {
       button.primary { background: #43a047; border-color: #43a047; color: #fff; }
       button.icon { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
       button.boost, button.iconbtn { display: inline-flex; align-items: center; gap: 6px; }
-      button.head { width: 100%; height: auto; min-height: 32px; padding: 0; border: none; border-radius: 6px; background: none;
-        display: flex; align-items: center; gap: 8px; text-align: left; font-size: 14px; }
+      button.head { width: 100%; height: auto; min-height: 40px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none;
+        display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px;
+        transition: background 0.25s ease, border-color 0.25s ease, padding 0.25s ease, box-shadow 0.25s ease; }
       button.head:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 4px; }
+      .head .hicon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); --mdc-icon-size: 22px; }
       .head .count { white-space: nowrap; }
-      .head .chev { flex: none; --mdc-icon-size: 24px; color: var(--secondary-text-color); transition: transform 0.25s ease; }
-      .head[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+      .head .chev { flex: none; --mdc-icon-size: 24px; color: var(--secondary-text-color); transition: transform 0.25s ease; transform: rotate(180deg); }
+      /* eingeklappt: deutlich als Button */
+      .head[aria-expanded="false"] { padding: 10px 12px; background: rgba(127, 127, 127, 0.14); border-color: rgba(127, 127, 127, 0.35);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+      .head[aria-expanded="false"]:hover { background: rgba(127, 127, 127, 0.22); }
+      .head[aria-expanded="false"]:active { transform: scale(0.99); }
+      .head[aria-expanded="false"] .chev { transform: rotate(0deg); width: 32px; height: 32px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; background: rgba(127, 127, 127, 0.2); color: var(--primary-text-color); }
+      .checkrow { width: 100%; height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; }
+      .checkrow ha-icon { --mdc-icon-size: 22px; flex: none; color: var(--secondary-text-color); }
+      .checkrow.all { border-color: #43a047; background: rgba(67, 160, 71, 0.18); }
+      .checkrow.all ha-icon, .checkrow.some ha-icon { color: #43a047; }
+      .checkrow.some { border-color: #43a047; box-shadow: inset 4px 0 0 #43a047; }
+      .checkrow:disabled { opacity: 0.5; cursor: default; }
       .wg-head { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; font-size: 12px;
         color: var(--secondary-text-color); margin-bottom: 4px; }
       .wg svg { display: block; width: 100%; height: auto; }
@@ -4381,10 +4520,11 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "start_collapsed", selector: { boolean: {} } },
       { name: "show_mode", selector: { boolean: {} } },
       { name: "show_week", selector: { boolean: {} } },
+      { name: "show_display", selector: { boolean: {} } },
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...this._config };
+    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
   }
 }
 
