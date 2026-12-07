@@ -9,7 +9,7 @@ from typing import Callable
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
@@ -25,6 +25,10 @@ from .codec import (
     encode_dp106,
 )
 from .const import (
+    CONF_KIND,
+    CONF_TUYA_PATCH,
+    DEFAULT_TUYA_PATCH,
+    KIND_GENERAL,
     CONF_CLIMATE_ENTITY,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
@@ -220,17 +224,40 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await tuya_patch.async_restore(hass)
 
     hass.services.async_register(DOMAIN, "restore_tuya_local", _restore_tuya_local)
+
+    # Eintrag „EZAIoT Bridge – Allgemein“ einmalig anlegen (Einstellungen der ganzen
+    # Integration). Der Schalter für Tuya Local stand früher in jedem Thermostat.
+    if tuya_patch.general_entry(hass) is None:
+        hass.async_create_task(
+            hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": SOURCE_IMPORT},
+                data={CONF_TUYA_PATCH: tuya_patch.patch_enabled(hass)},
+            )
+        )
     return True
 
 
+GENERAL_PLATFORMS = ["sensor"]
+
+
+def _is_general(entry: ConfigEntry) -> bool:
+    return entry.data.get(CONF_KIND) == KIND_GENERAL
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Richtet die Integration für ein Thermostat ein."""
+    """Richtet die Integration für ein Thermostat (oder den allgemeinen Eintrag) ein."""
     hass.data.setdefault(DOMAIN, {})
     # Eigene Anpassungen nach einem Tuya-Local-Update wieder einspielen (einmal pro Start)
     try:
         await tuya_patch.async_apply(hass)
     except Exception:  # noqa: BLE001 - darf die Einrichtung nie verhindern
         _LOGGER.exception("Anpassungen für Tuya Local konnten nicht geprüft werden")
+    if _is_general(entry):
+        # Nur Status-Sensoren (Dienst-Gerät), kein Thermostat
+        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+        await hass.config_entries.async_forward_entry_setups(entry, GENERAL_PLATFORMS)
+        return True
     coordinator = EzaiotBridgeCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
@@ -283,6 +310,8 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Entlädt die Integration."""
+    if _is_general(entry):
+        return await hass.config_entries.async_unload_platforms(entry, GENERAL_PLATFORMS)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)

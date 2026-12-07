@@ -5,7 +5,7 @@ Damit gehen unsere Änderungen verloren: die Gerätedefinition ezaiot_r9lite_the
 (u. a. DP 30 und DP 106 als Text-Entitäten) sowie die Namen und Symbole in icons.json,
 translations/de.json und translations/en.json.
 
-Beim Start prüft die Bridge das einmal (abschaltbar in den Optionen):
+Beim Start prüft die Bridge das einmal (abschaltbar im Eintrag „EZAIoT Bridge – Allgemein“):
 - Die YAML wird durch unsere Fassung ersetzt, wenn sie abweicht.
 - In die JSON-Dateien werden nur fehlende Schlüssel ergänzt. Vorhandene Einträge von
   Tuya Local bleiben unverändert.
@@ -20,7 +20,7 @@ Wiederherstellen spielt das Backup der installierten Tuya-Local-Version zurück.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import timedelta
 import json
 import logging
 import os
@@ -33,10 +33,12 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.util import dt as dt_util
 
-from .const import CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH, DOMAIN
+from .const import CONF_KIND, CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH, DOMAIN, KIND_GENERAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,6 +56,16 @@ DATA_DONE = f"{DOMAIN}_tuya_patch_done"
 NOTIFICATION_ID = f"{DOMAIN}_tuya_local_error"
 DATA_WATCH = f"{DOMAIN}_tuya_patch_watch"
 WATCH_INTERVAL = timedelta(minutes=5)
+DATA_STATUS = f"{DOMAIN}_tuya_patch_status"
+SIGNAL_STATUS = f"{DOMAIN}_tuya_patch_status"
+
+# Zustände für den Status-Sensor
+STATE_OK = "ok"
+STATE_ERROR = "error"
+STATE_DISABLED = "disabled"
+STATE_NOT_FOUND = "not_found"
+STATE_RESTORED = "restored"
+STATUS_STATES = [STATE_OK, STATE_ERROR, STATE_DISABLED, STATE_NOT_FOUND, STATE_RESTORED]
 
 
 @dataclass
@@ -126,7 +138,7 @@ def _backup_original(tuya: TuyaLocal, folder: Path, rel: str) -> None:
         shutil.copy2(source, target)
     files[rel] = existed
     index["version"] = tuya.version
-    index.setdefault("created", datetime.now().isoformat(timespec="seconds"))
+    index.setdefault("created", dt_util.now().isoformat(timespec="seconds"))
     _write_atomic(folder / BACKUP_INDEX, json.dumps(index, indent=2, ensure_ascii=False) + "\n")
 
 
@@ -163,6 +175,15 @@ def apply_patch(tuya: TuyaLocal, config_dir: Path, patch_dir: Path = PATCH_DIR) 
         except (OSError, ValueError) as err:
             result.errors.append(f"{rel}: {err}")
 
+    if result.changed:
+        # Zeitpunkt der letzten Anpassung (übersteht Neustarts, für den Sensor)
+        try:
+            index = _read_index(folder)
+            if index.get("files"):
+                index["applied"] = dt_util.now().isoformat(timespec="seconds")
+                _write_atomic(folder / BACKUP_INDEX, json.dumps(index, indent=2, ensure_ascii=False) + "\n")
+        except OSError as err:
+            _LOGGER.debug("Backup-Index nicht aktualisiert: %s", err)
     return result
 
 
@@ -195,7 +216,12 @@ def backup_info(config_dir: Path, version: str) -> dict | None:
     index = _read_index(folder)
     if not index.get("files"):
         return None
-    return {"folder": str(folder), "created": index.get("created", ""), "files": list(index["files"])}
+    return {
+        "folder": str(folder),
+        "created": index.get("created", ""),
+        "applied": index.get("applied", ""),
+        "files": list(index["files"]),
+    }
 
 
 # ------------------------------------------------------------------ Home Assistant
@@ -234,24 +260,64 @@ def _watch_key(path: Path) -> tuple | None:
         return None
 
 
+def general_entry(hass: HomeAssistant):
+    """Eintrag „EZAIoT Bridge – Allgemein“ (Einstellungen der ganzen Integration) oder None."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.data.get(CONF_KIND) == KIND_GENERAL:
+            return entry
+    return None
+
+
 def patch_enabled(hass: HomeAssistant) -> bool:
-    """Automatik an? Der Schalter wird in allen Thermostaten gleich gehalten."""
-    # Noch kein Thermostat eingerichtet (Neuinstallation): Standard = an. Sonst fände die
-    # Einrichtung die Wochenplan-Entität (DP 30) gar nicht, die erst mit der Gerätedefinition kommt.
+    """Automatik an? Steht im allgemeinen Eintrag."""
+    if (general := general_entry(hass)) is not None:
+        return bool(general.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH))
+    # Allgemeiner Eintrag noch nicht angelegt (erster Start nach dem Update): früher stand der
+    # Schalter in jedem Thermostat. Ohne Thermostat (Neuinstallation) gilt der Standard = an,
+    # sonst fände die Einrichtung die Wochenplan-Entität (DP 30) nicht.
     entries = hass.config_entries.async_entries(DOMAIN)
     return all(e.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) for e in entries)
 
 
 @callback
-def async_set_patch_enabled(hass: HomeAssistant, enabled: bool, exclude: str | None = None) -> None:
-    """Schalter für alle Thermostate gleich setzen (Tuya Local gibt es nur einmal)."""
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.entry_id == exclude:
-            continue
+def async_set_patch_enabled(hass: HomeAssistant, enabled: bool) -> None:
+    """Schalter im allgemeinen Eintrag setzen (ohne ihn: in allen Einträgen, wie früher)."""
+    general = general_entry(hass)
+    entries = [general] if general is not None else hass.config_entries.async_entries(DOMAIN)
+    for entry in entries:
         if entry.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) != enabled:
             hass.config_entries.async_update_entry(
                 entry, options={**entry.options, CONF_TUYA_PATCH: enabled}
             )
+
+
+def status(hass: HomeAssistant) -> dict:
+    """Stand für die Sensoren des allgemeinen Eintrags."""
+    return hass.data.setdefault(
+        DATA_STATUS,
+        {"state": None, "version": None, "backup": None, "last_check": None, "changed": [], "errors": []},
+    )
+
+
+@callback
+def _set_status(hass: HomeAssistant, **values) -> None:
+    status(hass).update(values)
+    async_dispatcher_send(hass, SIGNAL_STATUS)
+
+
+async def async_refresh_status(hass: HomeAssistant) -> dict:
+    """Version und Backup neu lesen (z. B. beim Laden der Sensoren)."""
+    tuya, info = await async_backup_info(hass)
+    current = status(hass)
+    state = current["state"]
+    if tuya is None:
+        state = STATE_NOT_FOUND
+    elif not patch_enabled(hass):
+        state = STATE_RESTORED if state == STATE_RESTORED else STATE_DISABLED
+    elif state in (None, STATE_DISABLED, STATE_NOT_FOUND):
+        state = STATE_OK if current["last_check"] else None
+    _set_status(hass, state=state, version=tuya.version if tuya else None, backup=info)
+    return status(hass)
 
 
 def _restart_issue(hass: HomeAssistant, issue_id: str, files: list[str]) -> None:
@@ -307,6 +373,7 @@ async def async_apply(hass: HomeAssistant) -> PatchResult | None:
     tuya = await async_tuya_local(hass)
     if tuya is None:
         _LOGGER.debug("Tuya Local nicht als benutzerdefinierte Integration gefunden")
+        _set_status(hass, state=STATE_NOT_FOUND, version=None)
         return None
     result = await _async_patch(hass, "start", tuya)
     await _async_start_watch(hass, tuya.path)
@@ -340,6 +407,16 @@ async def _async_patch(hass: HomeAssistant, reason: str, tuya: TuyaLocal | None 
         # Update ohnehin braucht, reicht. Nur beim Start war Tuya Local schon ohne geladen.
         if reason == "start":
             _restart_issue(hass, ISSUE_PATCHED, result.changed)
+    info = await hass.async_add_executor_job(backup_info, Path(hass.config.config_dir), tuya.version)
+    _set_status(
+        hass,
+        state=STATE_ERROR if result.errors else STATE_OK,
+        version=tuya.version,
+        backup=info,
+        last_check=dt_util.now().isoformat(timespec="seconds"),
+        changed=list(result.changed),
+        errors=list(result.errors),
+    )
     return result
 
 
@@ -384,7 +461,7 @@ async def async_backup_info(hass: HomeAssistant) -> tuple[TuyaLocal | None, dict
 
 
 async def async_restore(hass: HomeAssistant) -> PatchResult:
-    """Backup zurückspielen, Automatik in allen Thermostaten aus, Neustart anbieten."""
+    """Backup zurückspielen, Automatik aus, Neustart anbieten."""
     tuya = await async_tuya_local(hass)
     if tuya is None:
         raise HomeAssistantError(
@@ -411,4 +488,5 @@ async def async_restore(hass: HomeAssistant) -> PatchResult:
     # Sonst spielt die Automatik beim nächsten Start alles wieder ein
     async_set_patch_enabled(hass, False)
     _restart_issue(hass, ISSUE_RESTORED, result.changed)
+    _set_status(hass, state=STATE_RESTORED, version=tuya.version, changed=list(result.changed), errors=[])
     return result
