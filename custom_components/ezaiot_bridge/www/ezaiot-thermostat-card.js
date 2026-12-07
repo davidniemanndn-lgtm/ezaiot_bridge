@@ -3608,7 +3608,37 @@ const RC_I18N = {
     import_bad: "The file contains no EZAIoT profiles.",
   },
 };
-const rcT = (hass) => RC_I18N[detectLang(hass)];
+// Einzahl, wenn nur ein Raum gewählt ist
+const RC_I18N_ONE = {
+  de: {
+    profiles_hint: "Antippen: im gewählten Raum umstellen · Lang drücken: Zeitraum, Umbenennen, Löschen",
+    new_profile: "Neues Profil im gewählten Raum",
+    copy_do: "In den gewählten Raum kopieren",
+    copy_hint: "Kopiert den angezeigten Plan ins aktive Profil des gewählten Raums und stellt dort „{mode}“ ein.",
+    copy_hint_profile: "Kopiert den angezeigten Plan ins Profil „{name}“ des gewählten Raums (Modus „{mode}“). Fehlt es dort, wird es angelegt. Ans Thermostat geht er nur, wenn „{name}“ aktiv ist.",
+    copy_hint_new: "Legt im gewählten Raum ein neues Profil mit dem angezeigten Plan an (Modus „{mode}“). Es wird nicht aktiviert.",
+    slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil des gewählten Raums (wirkt im Modus Benutzerdefiniert).",
+    slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil des gewählten Raums.",
+    display_off_hint: "Gilt für den gewählten Raum und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
+    backup_hint: "Exportiert die Profile des gewählten Raums als Datei. Beim Importieren bekommt der Raum die Profile aus der Datei.",
+  },
+  en: {
+    profiles_hint: "Tap: switch the selected room · Long press: period, rename, delete",
+    new_profile: "New profile in selected room",
+    copy_do: "Copy to the selected room",
+    copy_hint: "Copies the plan shown into the active profile of the selected room and sets “{mode}” there.",
+    copy_hint_profile: "Copies the plan shown into the profile “{name}” of the selected room (mode “{mode}”). If it doesn't exist there, it is created. It is only sent to the thermostat if “{name}” is active.",
+    copy_hint_new: "Creates a new profile with the plan shown in the selected room (mode “{mode}”). It is not activated.",
+    slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected room (applies in Custom mode).",
+    slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected room.",
+    display_off_hint: "Applies to the selected room and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
+    backup_hint: "Exports the profiles of the selected room to a file. On import, the room gets the profiles from the file.",
+  },
+};
+const rcT = (hass, n) => {
+  const lang = detectLang(hass);
+  return n === 1 ? { ...RC_I18N[lang], ...RC_I18N_ONE[lang] } : RC_I18N[lang];
+};
 
 const RC_DEMO = [
   { displayOff: "demo.living_display", id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
@@ -3740,7 +3770,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
   setConfig(config) {
     const before = this.config?.start_collapsed;
-    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, show_display: true, ...(config || {}) };
+    this.config = { preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_boost: true, show_display: true, ...(config || {}) };
     if (before !== this.config.start_collapsed) this._collapsed = undefined;
     this._sel = null;
     this._sig = null;
@@ -3815,7 +3845,7 @@ class EzaiotRoomsCard extends HTMLElement {
     return `ezaiot-rooms-collapsed:${this.config.title || ""}:${(this.config.entities || []).join(",")}`;
   }
 
-  // start_collapsed: true -> beim Öffnen immer eingeklappt, sonst wird der letzte Zustand gemerkt
+  // start_collapsed (Standard an): beim Öffnen immer eingeklappt; false: der letzte Zustand wird gemerkt
   _isCollapsed() {
     if (this._collapsed === undefined) {
       if (this.config.start_collapsed === true) this._collapsed = true;
@@ -3989,7 +4019,7 @@ class EzaiotRoomsCard extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     if (!force && active && (active.tagName === "INPUT" || active.tagName === "SELECT")) return;
     this._sig = sig;
-    const tr = rcT(this._hass);
+    const tr = rcT(this._hass, chosen.length);
     const tt = t(this._hass);
     const ui = this._ui;
     const esc = escapeHtml;
@@ -4123,12 +4153,12 @@ class EzaiotRoomsCard extends HTMLElement {
           ${graph}
           <div class="row"><label>${esc(tr.copy_to)}</label><select data-f="dest">${destOptions}</select></div>
           ${dest === "__new__" ? `<div class="row"><label>${esc(tr.dest_new_name)}</label><input type="text" data-f="destname" maxlength="40" value="${esc(w.destName || "")}" placeholder="${esc(tr.dest_new_name)}"></div>` : ""}
-          <div class="actions left"><button type="button" class="iconbtn" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon> ${esc(tr.copy_do)}</button></div>
+          <div class="actions left indent"><button type="button" class="iconbtn" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon> ${esc(tr.copy_do)}</button></div>
           <div class="hint">${esc(copyHint)}</div>
           <div class="sub">${esc(tr.slot_title)}</div>
           ${picker}
           <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}"></div>
-          <div class="row"><label>${esc(tr.temperature)}</label><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}" placeholder="°C"></div>
+          <div class="row"><label>${esc(tr.temperature)}</label><span class="unit-wrap"><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}"><span class="unit">°C</span></span></div>
           <div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>
           <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
       : "";
@@ -4186,7 +4216,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
   _bind(list, chosen, profiles) {
     const root = this.shadowRoot;
-    const tr = rcT(this._hass);
+    const tr = rcT(this._hass, chosen.length);
     const ui = this._ui;
     const byName = (n) => profiles.find((p) => p.name === n);
 
@@ -4619,9 +4649,15 @@ class EzaiotRoomsCard extends HTMLElement {
       .pedit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
       .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
       .actions.left { justify-content: flex-start; }
+      /* unter dem Eingabefeld statt unter der Beschriftung (84 px + 8 px Abstand) */
+      .actions.indent { padding-left: 92px; }
       input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
         background: rgba(127, 127, 127, 0.1); color: var(--primary-text-color); font: inherit; font-size: 13px; color-scheme: light dark; }
       input[type=number] { flex: 0 1 90px; }
+      .unit-wrap { position: relative; flex: 0 1 110px; display: flex; min-width: 0; }
+      .unit-wrap input { flex: 1 1 auto; width: 100%; padding-right: 34px; }
+      .unit-wrap .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
+        color: var(--secondary-text-color); font-size: 14px; }
       .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
       .days.presets { grid-template-columns: repeat(3, 1fr); }
       .days.groups { grid-template-columns: repeat(2, 1fr); }
@@ -4659,7 +4695,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
         const value = { ...ev.detail.value };
         if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
         if (!value.title) delete value.title;
-        if (value.start_collapsed !== true) delete value.start_collapsed;
+        if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
         this._config = value;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
       });
@@ -4677,7 +4713,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
+    this._form.data = { preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
   }
 }
 
