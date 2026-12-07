@@ -365,7 +365,7 @@
     },
     "copy_schedule": {
       "name": "Zeitplan von einem Profil übernehmen",
-      "description": "Übernimmt Zeitplan und Wochenplan eines Profils (auch von einem anderen Thermostat) in das ausgewählte Profil der Ziel-Thermostate und schreibt ihn ans Thermostat.",
+      "description": "Übernimmt Zeitplan und Wochenplan eines Profils (auch von einem anderen Thermostat) in ein Profil der Ziel-Thermostate: das ausgewählte, ein anderes oder ein neues. Ans Thermostat geht er nur beim ausgewählten Profil.",
       "fields": {
         "source": {
           "name": "Quelle",
@@ -378,6 +378,10 @@
         "mode": {
           "name": "Modus",
           "description": "Zeitplan-Modus der Ziele (5_2, 6_1, 7 oder custom). Leer = Modus des Quell-Profils."
+        },
+        "to_profile": {
+          "name": "Ziel-Profil",
+          "description": "Profil der Ziele, in das kopiert wird. Gibt es den Namen dort noch nicht, wird das Profil neu angelegt (ohne es auszuwählen). Leer = ausgewähltes Profil."
         }
       }
     },
