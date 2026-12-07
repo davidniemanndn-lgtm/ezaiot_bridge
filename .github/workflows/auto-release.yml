@@ -1,4 +1,4 @@
-name: Auto CalVer Release
+name: Auto Release (JAHR.MONAT.N)
 
 on:
   push:
@@ -20,24 +20,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Nächste Versionsnummer (YYYY.MM.DD[_N]) berechnen
+      - name: Nächste Versionsnummer (JAHR.MONAT.N wie Tuya Local) berechnen
         id: ver
+        # N zählt die Releases im Monat ab 0: 2027.1.0, 2027.1.1, … Monat ohne führende Null.
+        # Alte Tags im Format JAHR.MONAT.TAG zählen mit, damit die neue Version immer höher ist
+        # (aus 2026.12.07 wird z. B. 2026.12.8).
         run: |
-          TODAY=$(TZ="Europe/Berlin" date +"%Y.%m.%d")
+          PREFIX=$(TZ="Europe/Berlin" date +"%Y.%-m")
           git fetch --tags
-          EXISTING=$(git tag -l "${TODAY}*")
-          if [ -z "$EXISTING" ]; then
-            NEW_VER="$TODAY"
-          else
-            MAX_N=0
-            for t in $EXISTING; do
-              if [[ "$t" =~ ^${TODAY}_([0-9]+)$ ]]; then
-                N="${BASH_REMATCH[1]}"
-                if (( N > MAX_N )); then MAX_N=$N; fi
-              fi
-            done
-            NEW_VER="${TODAY}_$((MAX_N + 1))"
-          fi
+          NEXT=0
+          for t in $(git tag -l "${PREFIX}.*"); do
+            if [[ "$t" =~ ^${PREFIX//./\\.}\.([0-9]+)$ ]]; then
+              N=$((10#${BASH_REMATCH[1]}))
+              if (( N >= NEXT )); then NEXT=$((N + 1)); fi
+            fi
+          done
+          NEW_VER="${PREFIX}.${NEXT}"
           echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
 
       - name: Version in manifest.json aktualisieren
