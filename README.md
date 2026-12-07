@@ -218,7 +218,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 ### Window countdown and week overview (optional)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/week-overview.png" alt="Window shut-off countdown and coloured week overview" width="480">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/week-overview.png" alt="Window shut-off countdown in the dial and coloured week overview" width="340">
 </p>
 
 Both are off by default and can be switched on in the card editor:
