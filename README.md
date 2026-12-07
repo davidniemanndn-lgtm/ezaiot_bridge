@@ -457,12 +457,29 @@ A Tuya Local update through HACS replaces the whole `custom_components/tuya_loca
 
 So the one restart Tuya Local asks for after an update is enough.
 
-**Backup:** before the first change to a Tuya Local version, the bridge copies the original files to `ezaiot_bridge_backup/tuya_local/<version>/` in your configuration folder (outside `custom_components`, so HACS updates don't remove it). Each file is backed up only once per version, so the backup always holds the files exactly as Tuya Local shipped them.
+**Backup:** before the first change to a Tuya Local version, the bridge copies the original files to `ezaiot_bridge_backup/tuya_local/<version>/` in your configuration folder (outside `custom_components`, so HACS updates don't remove it). Each file is backed up only once per version, so the backup always holds the files exactly as Tuya Local shipped them. Besides the backup of the installed version, the two most recent older ones are kept; older backups are deleted automatically.
 
-**Settings:** *Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure*
+**Settings:** the integration creates an extra entry **EZAIoT Bridge – General** by itself (once, next to your thermostats). Its *Configure* holds the settings for the whole integration; a thermostat's *Configure* only has that thermostat's settings.
 
-- *Settings → Tuya Local (device definition) → Apply changes automatically*: on by default. Applies to all thermostats: changing it for one changes it for all.
+- *Settings → Apply changes automatically*: on by default. Applies to all thermostats.
 - *Restore Tuya Local* (shown once a backup exists): puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
+
+**Device EZAIoT Bridge:** the general entry has a service device with two buttons (under *Configuration*) and diagnostic sensors. All of them can be put on a dashboard:
+
+| Button | Does |
+|---|---|
+| Tuya Local: apply changes now | Applies the changes right away (the original files are backed up first) and turns the automatic option back on. Afterwards *Settings → Repairs* offers a restart. |
+| Restore Tuya Local | Same as *Restore Tuya Local* under *Configure*. Only available once a backup exists. |
+
+Buttons on a dashboard have no confirmation by default. For the restore button, add one in the card's tap action (*Confirmation*).
+
+| Sensor | Shows |
+|---|---|
+| Tuya Local changes | *Applied*, *Error*, *Turned off*, *Tuya Local not found* or *Restored (restart needed)*. Attributes: last check, changed files, errors. |
+| Tuya Local version | Installed version, read from disk (so a HACS update shows up before the restart). |
+| Tuya Local last changed | When the bridge last applied its changes to this version. |
+| Tuya Local backup created | When the backup of the installed version was made. Attributes: version, folder and files. |
+| Tuya Local backup version | Which Tuya Local version the backup comes from (the one *Restore* puts back). Attribute: all backups kept in the folder (the installed version and up to two older ones). |
 
 **If something goes wrong**, e.g. a file can't be written or is damaged, a notification appears (you can dismiss it). Downloading Tuya Local again in HACS and restarting usually fixes it; the bridge tries again on every start and after every Tuya Local update, and the notification disappears once it works.
 

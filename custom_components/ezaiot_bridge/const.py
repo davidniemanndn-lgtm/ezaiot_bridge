@@ -44,6 +44,11 @@ SLOTS_META = [
     ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
 ]
 
+# Allgemeiner Eintrag (Einstellungen der ganzen Integration, kein Thermostat)
+CONF_KIND = "kind"
+KIND_GENERAL = "general"
+GENERAL_UNIQUE_ID = "general"
+
 # Tuya Local: eigene Anpassungen nach Updates automatisch einspielen (Optionen, standardmäßig an)
 CONF_TUYA_PATCH = "tuya_local_patch"
 DEFAULT_TUYA_PATCH = True
