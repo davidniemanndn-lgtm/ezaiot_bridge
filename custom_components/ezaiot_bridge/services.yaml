@@ -287,3 +287,5 @@ import_profiles:
             - merge
             - replace
           translation_key: import_mode
+
+restore_tuya_local:

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, selector
 
 from .const import (
@@ -36,6 +38,8 @@ from .const import (
     CONF_PREHEAT_MAX_MINUTES,
     CONF_REPAIR_HINTS,
     CONF_TRACK_HEATING,
+    CONF_TUYA_PATCH,
+    CONF_TUYA_RESTORE,
     DEFAULT_AWAY_DELAY,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
@@ -48,8 +52,10 @@ from .const import (
     DEFAULT_NOTIFY_WINDOW_MINUTES,
     DEFAULT_OPEN_DELAY,
     DEFAULT_PREHEAT_MAX_MINUTES,
+    DEFAULT_TUYA_PATCH,
     DOMAIN,
 )
+from . import tuya_patch
 
 # Zusätzliche Funktionen stehen in einklappbaren Abschnitten. Gespeichert werden die
 # Werte trotzdem flach in den Optionen, wie die bisherigen.
@@ -57,6 +63,7 @@ SECTION_NOTIFICATIONS = "notifications"
 SECTION_AUTOMATION = "automation"
 SECTION_ENERGY = "energy"
 SECTION_PREHEAT = "preheat"
+SECTION_TUYA = "tuya_local"
 SECTIONS = {
     SECTION_NOTIFICATIONS: (
         CONF_NOTIFY_SERVICE,
@@ -81,6 +88,7 @@ SECTIONS = {
         CONF_PREHEAT_LEARN,
         CONF_PREHEAT_MAX_MINUTES,
     ),
+    SECTION_TUYA: (CONF_TUYA_PATCH,),
 }
 
 
@@ -243,7 +251,21 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 str(user_input[CONF_AWAY_PROFILE]).strip()
             ):
                 errors["base"] = "away_profile_unknown"
+            elif user_input.pop(CONF_TUYA_RESTORE, False):
+                try:
+                    await tuya_patch.async_restore(self.hass)
+                except HomeAssistantError as err:
+                    errors["base"] = getattr(err, "translation_key", None) or "tuya_local_restore_failed"
+                else:
+                    user_input[CONF_TUYA_PATCH] = False
+                    return self.async_create_entry(title="", data=user_input)
             else:
+                # Gilt für alle Thermostate (Tuya Local gibt es nur einmal)
+                tuya_patch.async_set_patch_enabled(
+                    self.hass,
+                    bool(user_input.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH)),
+                    exclude=self.config_entry.entry_id,
+                )
                 return self.async_create_entry(title="", data=user_input)
 
         options = {**self.config_entry.options, **(user_input or {})}
@@ -400,6 +422,18 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                     ),
                     {"collapsed": True},
                 ),
+                vol.Optional(SECTION_TUYA): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(
+                                CONF_TUYA_PATCH,
+                                default=options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
+                            ): selector.BooleanSelector(),
+                            vol.Optional(CONF_TUYA_RESTORE, default=False): selector.BooleanSelector(),
+                        }
+                    ),
+                    {"collapsed": True},
+                ),
                 vol.Optional(SECTION_PREHEAT): section(
                     vol.Schema(
                         {
@@ -422,7 +456,21 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 ),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"tuya_backup": await self._tuya_backup_text()},
+        )
+
+    async def _tuya_backup_text(self) -> str:
+        """Backup der installierten Tuya-Local-Version (sprachneutral, für die Beschreibung)."""
+        tuya, info = await tuya_patch.async_backup_info(self.hass)
+        if tuya is None or info is None:
+            return "–"
+        created = str(info["created"]).replace("T", " ")[:16]
+        folder = f"{tuya_patch.BACKUP_SUBDIR}/{Path(info['folder']).name}"
+        return f"Tuya Local {tuya.version} · {created} · {folder}"
 
     def _profile_names(self) -> list[str]:
         coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)

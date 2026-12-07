@@ -10,7 +10,7 @@ from typing import Callable
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.start import async_at_started
@@ -43,6 +43,7 @@ from .holidays import HolidayPlans
 from .preheat import PreheatLearner
 from .notifier import Notifier
 from .profiles import ProfileManager
+from . import tuya_patch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -207,12 +208,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     if async_register_services(hass):
         hass.data[f"{DOMAIN}_services_registered"] = True
+
+    async def _restore_tuya_local(call: ServiceCall) -> None:
+        await tuya_patch.async_restore(hass)
+
+    hass.services.async_register(DOMAIN, "restore_tuya_local", _restore_tuya_local)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Richtet die Integration für ein Thermostat ein."""
     hass.data.setdefault(DOMAIN, {})
+    # Eigene Anpassungen nach einem Tuya-Local-Update wieder einspielen (einmal pro Start)
+    try:
+        await tuya_patch.async_apply(hass)
+    except Exception:  # noqa: BLE001 - darf die Einrichtung nie verhindern
+        _LOGGER.exception("Anpassungen für Tuya Local konnten nicht geprüft werden")
     coordinator = EzaiotBridgeCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
 

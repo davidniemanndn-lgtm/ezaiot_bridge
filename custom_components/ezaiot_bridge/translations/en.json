@@ -90,6 +90,18 @@
               "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
             }
           },
+          "tuya_local": {
+            "name": "Tuya Local (device definition)",
+            "description": "Updating Tuya Local through HACS removes the EZAIoT device definition and its names. The bridge puts them back on startup: the device file is replaced, icons.json and the translations only get the missing entries. The original files are backed up first.\n\nBackup in the configuration folder: {tuya_backup}",
+            "data": {
+              "tuya_local_patch": "Apply changes automatically",
+              "tuya_local_restore": "Restore the Tuya Local original"
+            },
+            "data_description": {
+              "tuya_local_patch": "Applies to all thermostats: changing it here changes it everywhere. After applying, a restart is offered under Settings → Repairs.",
+              "tuya_local_restore": "On save, restores the backup of the installed Tuya Local version and turns the automatic option off. Restart Home Assistant afterwards."
+            }
+          },
           "preheat": {
             "name": "Learn heat-up time (optional)",
             "description": "Off by default. Only affects the custom week plan.",
@@ -109,7 +121,10 @@
       "evening_before_day": "The evening time must be after the daytime time.",
       "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone",
       "away_profile_missing": "Please choose a profile for away.",
-      "away_profile_unknown": "This profile does not exist. Create it in the card first."
+      "away_profile_unknown": "This profile does not exist. Create it in the card first.",
+      "tuya_local_not_found": "Tuya Local was not found as a custom integration.",
+      "tuya_local_no_backup": "There is no backup for the installed Tuya Local version. The bridge did not change this version.",
+      "tuya_local_restore_failed": "Tuya Local could not be restored. See the log for details."
     }
   },
   "entity": {
@@ -420,12 +435,38 @@
           "description": "Merge: replace profiles with the same name, keep the others. Replace: remove all existing profiles."
         }
       }
+    },
+    "restore_tuya_local": {
+      "name": "Restore Tuya Local",
+      "description": "Restores the backup of the original Tuya Local files and turns off applying the EZAIoT changes automatically. Restart Home Assistant afterwards."
     }
   },
   "issues": {
     "missing_entities": {
       "title": "EZAIoT {name}: entities missing",
       "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
+    },
+    "tuya_local_patched": {
+      "title": "EZAIoT: Tuya Local updated, restart needed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "EZAIoT: Tuya Local updated, restart needed",
+            "description": "After a Tuya Local update, the EZAIoT bridge put the device definition back ({files}). The original files are backed up.\n\nAll entities, names and icons are available after Home Assistant restarts.\n\nRestart Home Assistant now?"
+          }
+        }
+      }
+    },
+    "tuya_local_restored": {
+      "title": "EZAIoT: Tuya Local restored, restart needed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "EZAIoT: Tuya Local restored, restart needed",
+            "description": "The original Tuya Local files were restored ({files}). The automatic option is turned off.\n\nThe original state is active after Home Assistant restarts.\n\nRestart Home Assistant now?"
+          }
+        }
+      }
     }
   },
   "selector": {
@@ -445,6 +486,17 @@
         "merge": "Merge",
         "replace": "Replace"
       }
+    }
+  },
+  "exceptions": {
+    "tuya_local_not_found": {
+      "message": "Tuya Local was not found as a custom integration."
+    },
+    "tuya_local_no_backup": {
+      "message": "There is no backup for Tuya Local {version}. The bridge did not change this version."
+    },
+    "tuya_local_restore_failed": {
+      "message": "Tuya Local could not be restored: {errors}"
     }
   }
 }

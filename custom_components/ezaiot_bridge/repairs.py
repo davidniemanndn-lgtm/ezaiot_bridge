@@ -5,7 +5,7 @@ from homeassistant import data_entry_flow
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
 from homeassistant.core import HomeAssistant
 
-from .tuya_patch import ISSUE_ID
+from .tuya_patch import RESTART_ISSUES
 
 
 class RestartRepairFlow(ConfirmRepairFlow):
@@ -24,6 +24,6 @@ class RestartRepairFlow(ConfirmRepairFlow):
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: dict | None
 ) -> RepairsFlow:
-    if issue_id == ISSUE_ID:
+    if issue_id in RESTART_ISSUES:
         return RestartRepairFlow()
     return ConfirmRepairFlow()
