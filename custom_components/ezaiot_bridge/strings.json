@@ -90,6 +90,18 @@
               "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. 0 = aus."
             }
           },
+          "tuya_local": {
+            "name": "Tuya Local (Gerätedefinition)",
+            "description": "Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition und ihre Namen. Die Bridge spielt sie beim Start wieder ein: Die Gerätedatei wird ersetzt, in icons.json und den Übersetzungen werden nur fehlende Einträge ergänzt. Vorher werden die Originaldateien gesichert.\n\nBackup im Konfigurationsordner: {tuya_backup}",
+            "data": {
+              "tuya_local_patch": "Anpassungen automatisch einspielen",
+              "tuya_local_restore": "Original von Tuya Local wiederherstellen"
+            },
+            "data_description": {
+              "tuya_local_patch": "Gilt für alle Thermostate: Wer ihn hier ändert, ändert ihn überall. Nach dem Einspielen wird unter Einstellungen → Reparaturen ein Neustart angeboten.",
+              "tuya_local_restore": "Spielt beim Speichern das Backup der installierten Tuya-Local-Version zurück und schaltet die Automatik aus. Danach Home Assistant neu starten."
+            }
+          },
           "preheat": {
             "name": "Aufheizzeit lernen (optional)",
             "description": "Standardmäßig aus. Wirkt nur im benutzerdefinierten Wochenplan.",
@@ -109,7 +121,10 @@
       "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen.",
       "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy",
       "away_profile_missing": "Für die Abwesenheit fehlt das Profil.",
-      "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an."
+      "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an.",
+      "tuya_local_not_found": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden.",
+      "tuya_local_no_backup": "Für die installierte Tuya-Local-Version gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert.",
+      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll."
     }
   },
   "entity": {
@@ -420,12 +435,38 @@
           "description": "Zusammenführen: gleichnamige Profile ersetzen, andere behalten. Ersetzen: alle bisherigen Profile entfernen."
         }
       }
+    },
+    "restore_tuya_local": {
+      "name": "Tuya Local wiederherstellen",
+      "description": "Spielt das Backup der Original-Dateien von Tuya Local zurück und schaltet das automatische Einspielen der EZAIoT-Anpassungen aus. Danach Home Assistant neu starten."
     }
   },
   "issues": {
     "missing_entities": {
       "title": "EZAIoT {name}: Entitäten fehlen",
       "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
+    },
+    "tuya_local_patched": {
+      "title": "EZAIoT: Tuya Local angepasst, Neustart nötig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "EZAIoT: Tuya Local angepasst, Neustart nötig",
+            "description": "Nach einem Update von Tuya Local hat die EZAIoT Bridge die Gerätedefinition wieder eingespielt ({files}). Die Originaldateien sind gesichert.\n\nErst nach einem Neustart von Home Assistant sind alle Entitäten, Namen und Symbole da.\n\nHome Assistant jetzt neu starten?"
+          }
+        }
+      }
+    },
+    "tuya_local_restored": {
+      "title": "EZAIoT: Tuya Local wiederhergestellt, Neustart nötig",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "EZAIoT: Tuya Local wiederhergestellt, Neustart nötig",
+            "description": "Die Originaldateien von Tuya Local wurden zurückgespielt ({files}). Die Automatik ist ausgeschaltet.\n\nErst nach einem Neustart von Home Assistant ist der ursprüngliche Stand aktiv.\n\nHome Assistant jetzt neu starten?"
+          }
+        }
+      }
     }
   },
   "selector": {
@@ -445,6 +486,17 @@
         "merge": "Zusammenführen",
         "replace": "Ersetzen"
       }
+    }
+  },
+  "exceptions": {
+    "tuya_local_not_found": {
+      "message": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden."
+    },
+    "tuya_local_no_backup": {
+      "message": "Für Tuya Local {version} gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert."
+    },
+    "tuya_local_restore_failed": {
+      "message": "Tuya Local konnte nicht wiederhergestellt werden: {errors}"
     }
   }
 }
