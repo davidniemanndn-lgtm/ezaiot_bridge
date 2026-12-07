@@ -38,11 +38,78 @@
           "boost_temperature": "Solltemperatur während des Boosts.",
           "custom_day_time": "Nur für den Modus „Benutzerdefiniert“: Um diese Uhrzeit bekommt das Thermostat den Tagesplan von heute. Das Display leuchtet beim Schreiben kurz auf, deshalb nicht um Mitternacht.",
           "custom_evening_time": "Um diese Uhrzeit bekommt das Thermostat den Rest von heute und den Morgen von morgen (bis zur Tageszeit). Muss nach der Tageszeit liegen."
+        },
+        "sections": {
+          "notifications": {
+            "name": "Hinweise (optional)",
+            "description": "Alles hier ist standardmäßig aus.",
+            "data": {
+              "notify_service": "Benachrichtigungsdienst",
+              "notify_window_minutes": "Fenster offen: Nachricht nach",
+              "notify_offline_minutes": "Thermostat nicht erreichbar: Nachricht nach",
+              "repair_hints": "Reparaturhinweis bei fehlenden Entitäten"
+            },
+            "data_description": {
+              "notify_service": "Zum Beispiel notify.mobile_app_mein_handy. Leer lassen = keine Nachrichten.",
+              "notify_window_minutes": "Eine Nachricht, wenn einer der Kontakte oben so lange offen ist. 0 = aus.",
+              "notify_offline_minutes": "Eine Nachricht, wenn das Thermostat so lange nicht erreichbar ist, und eine, wenn es wieder da ist. 0 = aus.",
+              "repair_hints": "Zeigt unter Einstellungen → Reparaturen einen Hinweis, wenn das Thermostat, seine Zeitplan-Entitäten oder ein Kontakt fehlen (z. B. umbenannt oder gelöscht)."
+            }
+          },
+          "automation": {
+            "name": "Automatik (optional)",
+            "description": "Alles hier ist standardmäßig aus. Vorrang: ein Zeitraum aus der Karte, dann ein Kalender-Termin, dann Abwesenheit. Wählst du selbst ein Profil, wird nichts zurückgestellt.",
+            "data": {
+              "away_persons": "Abwesenheit: Personen",
+              "away_profile": "Abwesenheit: Profil",
+              "away_delay": "Abwesenheit: umschalten nach",
+              "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone",
+              "holiday_sensor": "Feiertage: Workday-Sensor",
+              "holiday_plan_day": "Feiertage: Plan von",
+              "calendar_entity": "Kalender"
+            },
+            "data_description": {
+              "away_persons": "Sind alle diese Personen nicht zu Hause, wird nach der Wartezeit das Abwesenheits-Profil gewählt. Kommt jemand heim, gilt wieder das vorherige Profil. Leer lassen = aus.",
+              "away_profile": "Zum Beispiel ein Profil „Abwesend“ mit niedrigeren Temperaturen. Lege es vorher in der Karte an.",
+              "away_delay": "So lange müssen alle weg sein, bevor umgeschaltet wird.",
+              "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt.",
+              "holiday_sensor": "Sensor der Integration Workday. Nur im Modus „Benutzerdefiniert“: An einem freien Montag bis Freitag (z. B. Feiertag) gilt der Plan des Tags darunter. Leer lassen = aus.",
+              "holiday_plan_day": "Dieser Wochentag-Plan gilt an Feiertagen.",
+              "calendar_entity": "Heißt ein laufender Termin genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+            }
+          },
+          "energy": {
+            "name": "Heizdauer und Energie (optional)",
+            "description": "Alles hier ist standardmäßig aus.",
+            "data": {
+              "track_heating": "Sensor „Heizdauer heute“",
+              "heater_power": "Leistung der Heizung"
+            },
+            "data_description": {
+              "track_heating": "Zählt, wie lange das Thermostat heute geheizt hat (aus „hvac_action“). Wird um Mitternacht auf 0 gesetzt.",
+              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. 0 = aus."
+            }
+          },
+          "preheat": {
+            "name": "Aufheizzeit lernen (optional)",
+            "description": "Standardmäßig aus. Wirkt nur im benutzerdefinierten Wochenplan.",
+            "data": {
+              "preheat_learn": "Aufheizzeit lernen und früher anfangen",
+              "preheat_max_minutes": "Höchstens so viel früher"
+            },
+            "data_description": {
+              "preheat_learn": "Misst bei jedem Anstieg der Zieltemperatur, wie schnell der Raum warm wird (°C pro Stunde). Ab zwei Messungen beginnen wärmere Zeitfenster des eigenen Wochenplans so viel früher, dass die Temperatur zur eingestellten Uhrzeit erreicht ist. Der gespeicherte Plan bleibt unverändert.",
+              "preheat_max_minutes": "Obergrenze für den Vorlauf in Minuten."
+            }
+          }
         }
       }
     },
     "error": {
-      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen."
+      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen.",
+      "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy",
+      "away_profile_missing": "Für die Abwesenheit fehlt das Profil.",
+      "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an."
     }
   },
   "entity": {
@@ -126,6 +193,14 @@
     "select": {
       "profile": {
         "name": "Zeitplan-Profil"
+      }
+    },
+    "sensor": {
+      "heating_time_today": {
+        "name": "Heizdauer heute"
+      },
+      "heating_energy": {
+        "name": "Heizenergie (geschätzt)"
       }
     }
   },
@@ -241,7 +316,7 @@
       "fields": {
         "day": {
           "name": "Tag",
-          "description": "0 = Montag … 6 = Sonntag."
+          "description": "0 = Montag … 6 = Sonntag, auch mehrere Tage (Liste)."
         },
         "slot": {
           "name": "Zeitfenster",
@@ -269,6 +344,63 @@
           "name": "Auf Tage",
           "description": "Liste, z. B. [1, 2, 3] für Di–Do."
         }
+      }
+    },
+    "copy_custom_week": {
+      "name": "Wochenplan von anderem Thermostat übernehmen",
+      "description": "Übernimmt den Wochenplan (ausgewähltes Profil) eines anderen Thermostats in das ausgewählte Profil der Ziel-Thermostate.",
+      "fields": {
+        "source": {
+          "name": "Quelle",
+          "description": "Profil-Auswahl des Thermostats, dessen Wochenplan übernommen wird."
+        },
+        "activate": {
+          "name": "Benutzerdefiniert einschalten",
+          "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
+        }
+      }
+    },
+    "export_profiles": {
+      "name": "Profile exportieren",
+      "description": "Gibt alle Profile des Thermostats als Antwort zurück (zum Sichern oder für ein anderes Thermostat)."
+    },
+    "import_profiles": {
+      "name": "Profile importieren",
+      "description": "Übernimmt Profile aus einem Export. Abgelaufene oder überschneidende Zeiträume werden entfernt.",
+      "fields": {
+        "data": {
+          "name": "Daten",
+          "description": "Antwort von „Profile exportieren“."
+        },
+        "mode": {
+          "name": "Art",
+          "description": "Zusammenführen: gleichnamige Profile ersetzen, andere behalten. Ersetzen: alle bisherigen Profile entfernen."
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "EZAIoT {name}: Entitäten fehlen",
+      "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "0": "Montag",
+        "1": "Dienstag",
+        "2": "Mittwoch",
+        "3": "Donnerstag",
+        "4": "Freitag",
+        "5": "Samstag",
+        "6": "Sonntag"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Zusammenführen",
+        "replace": "Ersetzen"
       }
     }
   }

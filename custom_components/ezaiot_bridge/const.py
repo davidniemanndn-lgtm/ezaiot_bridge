@@ -39,4 +39,33 @@ SLOTS_META = [
     ("we_nacht", "8.1", "8.2", "WE: Nacht", "mdi:bed-outline"),
 ]
 
-PLATFORMS = ["time", "number", "switch", "button", "select"]
+PLATFORMS = ["time", "number", "switch", "button", "select", "sensor"]
+
+# Hinweise (Optionen, standardmäßig aus)
+CONF_NOTIFY_SERVICE = "notify_service"
+CONF_NOTIFY_WINDOW_MINUTES = "notify_window_minutes"
+CONF_NOTIFY_OFFLINE_MINUTES = "notify_offline_minutes"
+CONF_REPAIR_HINTS = "repair_hints"
+DEFAULT_NOTIFY_WINDOW_MINUTES = 0
+DEFAULT_NOTIFY_OFFLINE_MINUTES = 0
+
+# Automatik (Optionen, standardmäßig aus)
+CONF_AWAY_PERSONS = "away_persons"
+CONF_AWAY_PROFILE = "away_profile"
+CONF_AWAY_DELAY = "away_delay"
+CONF_AWAY_RETURN_ZONE = "away_return_zone"
+DEFAULT_AWAY_DELAY = 30
+CONF_HOLIDAY_SENSOR = "holiday_sensor"
+CONF_HOLIDAY_PLAN_DAY = "holiday_plan_day"
+DEFAULT_HOLIDAY_PLAN_DAY = "6"
+CONF_CALENDAR_ENTITY = "calendar_entity"
+
+# Heizdauer und Energie (Optionen, standardmäßig aus)
+CONF_TRACK_HEATING = "track_heating"
+CONF_HEATER_POWER = "heater_power"
+DEFAULT_HEATER_POWER = 0
+
+# Aufheizzeit lernen (Optionen, standardmäßig aus)
+CONF_PREHEAT_LEARN = "preheat_learn"
+CONF_PREHEAT_MAX_MINUTES = "preheat_max_minutes"
+DEFAULT_PREHEAT_MAX_MINUTES = 120

@@ -7,8 +7,10 @@ import voluptuous as vol
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_platform, service
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -45,7 +47,7 @@ SERVICES: dict[str, tuple[dict, str]] = {
     ),
     "set_custom_slot": (
         {
-            vol.Required("day"): vol.All(vol.Coerce(int), vol.Range(min=0, max=6)),
+            vol.Required("day"): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))]),
             vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1, max=6)),
             vol.Optional("time"): cv.time,
             vol.Optional("temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=35)),
@@ -59,6 +61,25 @@ SERVICES: dict[str, tuple[dict, str]] = {
         },
         "async_service_copy_custom_day",
     ),
+    "copy_custom_week": (
+        {
+            vol.Required("source"): cv.entity_id,
+            vol.Optional("activate", default=True): cv.boolean,
+        },
+        "async_service_copy_custom_week",
+    ),
+    "import_profiles": (
+        {
+            vol.Required("data"): dict,
+            vol.Optional("mode", default="merge"): vol.In(["merge", "replace"]),
+        },
+        "async_service_import_profiles",
+    ),
+}
+
+# Dienste mit Antwort: Name -> (Schema, Methode, SupportsResponse)
+RESPONSE_SERVICES: dict[str, tuple[dict, str, SupportsResponse]] = {
+    "export_profiles": ({}, "async_service_export_profiles", SupportsResponse.ONLY),
 }
 
 
@@ -69,6 +90,11 @@ def async_register_services(hass: HomeAssistant) -> bool:
     for name, (schema, func) in SERVICES.items():
         service.async_register_platform_entity_service(
             hass, DOMAIN, name, entity_domain="select", schema=schema, func=func
+        )
+    for name, (schema, func, response) in RESPONSE_SERVICES.items():
+        service.async_register_platform_entity_service(
+            hass, DOMAIN, name, entity_domain="select", schema=schema, func=func,
+            supports_response=response,
         )
     return True
 
@@ -85,6 +111,18 @@ async def async_setup_entry(
         platform = entity_platform.async_get_current_platform()
         for name, (schema, func) in SERVICES.items():
             platform.async_register_entity_service(name, schema, func)
+        for name, (schema, func, response) in RESPONSE_SERVICES.items():
+            platform.async_register_entity_service(name, schema, func, supports_response=response)
+
+
+def _manager_for_entity(hass: HomeAssistant, entity_id: str):
+    """ProfileManager zur Profil-Auswahl-Entität eines (anderen) Thermostats."""
+    entry = er.async_get(hass).async_get(entity_id)
+    coordinator = hass.data.get(DOMAIN, {}).get(entry.config_entry_id) if entry else None
+    manager = getattr(coordinator, "profiles", None)
+    if entry is None or entry.platform != DOMAIN or manager is None:
+        raise ServiceValidationError(f"{entity_id} ist keine Profil-Auswahl der EZAIoT Bridge")
+    return manager
 
 
 class EzaiotProfileSelect(SelectEntity):
@@ -156,3 +194,17 @@ class EzaiotProfileSelect(SelectEntity):
 
     async def async_service_copy_custom_day(self, source, targets) -> None:
         await self.manager.async_copy_custom_day(source, targets)
+
+    async def async_service_copy_custom_week(self, source: str, activate: bool = True) -> None:
+        """Wochenplan (ausgewähltes Profil) eines anderen Thermostats übernehmen."""
+        if source == self.entity_id:
+            return
+        source_manager = _manager_for_entity(self.hass, source)
+        await self.manager.async_set_custom_week(source_manager.custom_week_copy(), activate)
+
+    async def async_service_export_profiles(self) -> dict[str, Any]:
+        """Alle Profile dieses Thermostats als Antwort (zum Sichern oder Übertragen)."""
+        return self.manager.export_data()
+
+    async def async_service_import_profiles(self, data: dict, mode: str = "merge") -> None:
+        await self.manager.async_import(data, mode)

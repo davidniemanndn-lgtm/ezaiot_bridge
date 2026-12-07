@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 from datetime import date, datetime, time, timedelta
 import logging
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -162,6 +162,15 @@ class ProfileManager:
         self._changing_mode = False
         self._ignore_device_until: datetime | None = None
         self._started = False
+        # Optional (Feiertage): welcher Wochentag-Plan an einem Datum gilt. None = der Wochentag selbst
+        self.plan_day_for: Callable[[date], int] | None = None
+        # Optional: wird vor jeder geplanten Übertragung des Wochenplans abgewartet
+        self.before_transfer: list[Callable[[], Awaitable[None]]] = []
+        # Optional (Abwesenheit/Kalender): automatisch gewähltes Profil {"profile", "reason"}
+        self.automatic: dict[str, Any] | None = None
+        # Optional (Aufheizzeit lernen): verschiebt Zeitfenster des Wochenplans fürs Gerät
+        self.plan_adjust: Callable[[dict[str, list[list[float]]]], dict[str, list[list[float]]]] | None = None
+        self.preheat_info: Callable[[], dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------ Listener
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -212,6 +221,7 @@ class ProfileManager:
                 await self._boost_end_cb()
         try:
             if self.custom_active:
+                await self._async_before_transfer()
                 await self.coordinator.async_push_dp30()
             await self._async_evaluate_periods()
         except HomeAssistantError as err:
@@ -524,25 +534,64 @@ class ProfileManager:
     def _today(self) -> int:
         return dt_util.now().weekday()
 
+    def _plan_day(self, day: date) -> int:
+        """Wochentag (0=Mo), dessen Plan an diesem Datum gilt."""
+        if self.plan_day_for is not None:
+            try:
+                return int(self.plan_day_for(day))
+            except Exception:  # noqa: BLE001 – im Zweifel der normale Wochentag
+                _LOGGER.debug("plan_day_for fehlgeschlagen für %s", day, exc_info=True)
+        return day.weekday()
+
+    async def _async_before_transfer(self) -> None:
+        for hook in list(self.before_transfer):
+            try:
+                await hook()
+            except Exception:  # noqa: BLE001 – eine Zusatzfunktion darf die Übertragung nicht verhindern
+                _LOGGER.warning("Vorbereitung der Übertragung für %s fehlgeschlagen", self.climate_entity, exc_info=True)
+
     async def async_set_custom_slot(
-        self, day: int, slot: int, time_value: Any = None, temperature: float | None = None
+        self, day: Any, slot: int, time_value: Any = None, temperature: float | None = None
     ) -> None:
-        """Ein Zeitfenster (1–6) eines Wochentags (0=Mo … 6=So) im ausgewählten Profil ändern."""
+        """Ein Zeitfenster (1–6) eines oder mehrerer Wochentage (0=Mo … 6=So) im ausgewählten Profil ändern."""
         profile = self.profiles.get(self.selected or "")
         if profile is None:
             raise ServiceValidationError("Kein Profil ausgewählt")
-        if not 0 <= int(day) <= 6 or not 1 <= int(slot) <= 6:
+        days = sorted({int(d) for d in (day if isinstance(day, (list, tuple, set)) else [day])})
+        if not days or any(not 0 <= d <= 6 for d in days) or not 1 <= int(slot) <= 6:
             raise ServiceValidationError("Ungültiger Tag oder ungültiges Zeitfenster")
         week = self._ensure_week(profile)
-        entry = week[str(int(day))][int(slot) - 1]
-        if time_value is not None:
-            hh, mm = self._fmt_time(time_value).split(":")
-            entry[0], entry[1] = int(hh), int(mm)
-        if temperature is not None:
-            entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
+        hm = self._fmt_time(time_value).split(":") if time_value is not None else None
+        for d in days:
+            entry = week[str(d)][int(slot) - 1]
+            if hm is not None:
+                entry[0], entry[1] = int(hm[0]), int(hm[1])
+            if temperature is not None:
+                entry[2] = round(max(5.0, min(35.0, float(temperature))) * 2) / 2
         self._save()
         if self.custom_active:
             # wird nur geschrieben, wenn sich der aktuelle Geräteplan dadurch ändert
+            await self.coordinator.async_push_dp30()
+        self._notify()
+
+    def custom_week_copy(self) -> dict[str, list[list[float]]]:
+        """Kopie des Wochenplans des ausgewählten Profils (für andere Thermostate)."""
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        return copy.deepcopy(self._ensure_week(profile))
+
+    async def async_set_custom_week(self, week: dict[str, list[list[float]]], activate: bool = True) -> None:
+        """Ganzen Wochenplan ins ausgewählte Profil übernehmen, optional 'Benutzerdefiniert' einschalten."""
+        profile = self.profiles.get(self.selected or "")
+        if profile is None:
+            raise ServiceValidationError("Kein Profil ausgewählt")
+        profile["week"] = {str(d): [list(s) for s in week[str(d)]] for d in range(7)}
+        self._save()
+        if activate and not self.custom_active:
+            await self.async_set_schedule_mode(CUSTOM)
+            return
+        if self.custom_active:
             await self.coordinator.async_push_dp30()
         self._notify()
 
@@ -590,13 +639,14 @@ class ProfileManager:
         vor der Tageszeit. So muss um Mitternacht nichts geschrieben werden.
         """
         t = now.hour * 60 + now.minute
-        weekday = now.weekday()
+        today = now.date()
         if self.send_day <= t < self.send_evening:
-            return [list(s) for s in week[str(weekday)]]
-        # a = Tag, dessen Abend läuft; b = Tag, dessen Morgen folgt
-        a = weekday if t >= self.send_evening else (weekday - 1) % 7
-        b = (a + 1) % 7
-        prev = (a - 1) % 7
+            return [list(s) for s in week[str(self._plan_day(today))]]
+        # a = Tag, dessen Abend läuft; b = Tag, dessen Morgen folgt (als Plan-Wochentag)
+        a_date = today if t >= self.send_evening else today - timedelta(days=1)
+        a = self._plan_day(a_date)
+        b = self._plan_day(a_date + timedelta(days=1))
+        prev = self._plan_day(a_date - timedelta(days=1))
 
         def key(s):
             return int(s[0]) * 60 + int(s[1])
@@ -622,7 +672,13 @@ class ProfileManager:
         profile = self.profiles.get(self.selected or "")
         if not profile:
             return out
-        plan = self._device_plan(self._ensure_week(profile), dt_util.now())
+        week = self._ensure_week(profile)
+        if self.plan_adjust is not None:
+            try:
+                week = self.plan_adjust(week)
+            except Exception:  # noqa: BLE001 - Zusatzfunktion darf die Übertragung nicht verhindern
+                _LOGGER.warning("Vorheizen für %s fehlgeschlagen, Plan unverändert", self.climate_entity, exc_info=True)
+        plan = self._device_plan(week, dt_util.now())
         return [ScheduleSlot(int(h), int(m), float(t)) for h, m, t in plan] + out[6:]
 
     @callback
@@ -644,6 +700,7 @@ class ProfileManager:
         self._custom_timer = None
         try:
             if self.custom_active:
+                await self._async_before_transfer()
                 await self.coordinator.async_push_dp30()
         except HomeAssistantError as err:
             _LOGGER.warning("Tageswechsel für %s fehlgeschlagen (%s), neuer Versuch in 5 min", self.climate_entity, err)
@@ -728,6 +785,105 @@ class ProfileManager:
         climate = self._climate()
         if running.get("prev_hvac") == "heat" and climate and climate.state == "auto" and not self.boost:
             await self._async_set_hvac("heat")
+
+    # ------------------------------------------------------------------ Sichern
+    EXPORT_VERSION = 1
+
+    def export_data(self) -> dict[str, Any]:
+        """Alle Profile als Daten (für Sicherung oder zum Übertragen auf ein anderes Thermostat)."""
+        return {
+            "version": self.EXPORT_VERSION,
+            "climate_entity": self.climate_entity,
+            "selected": self.selected,
+            "profiles": copy.deepcopy(list(self.profiles.values())),
+        }
+
+    @staticmethod
+    def _clean_slot(value: Any) -> list[float]:
+        h, m, t = (float(x) for x in value)
+        if not (0 <= h <= 23 and 0 <= m <= 59 and 5 <= t <= 35):
+            raise ValueError(value)
+        return [int(h), int(m), round(t * 2) / 2]
+
+    def _clean_profile(self, raw: Any) -> dict[str, Any]:
+        if not isinstance(raw, dict):
+            raise ServiceValidationError("Ungültiges Profil in den Daten")
+        name = str(raw.get("name") or "").strip()
+        if not name:
+            raise ServiceValidationError("Ein Profil in den Daten hat keinen Namen")
+        try:
+            slots = [self._clean_slot(x) for x in raw["slots"]]
+            if len(slots) != 8:
+                raise ValueError("slots")
+            week = None
+            if raw.get("week"):
+                week = {str(d): [self._clean_slot(x) for x in raw["week"][str(d)]] for d in range(7)}
+                if any(len(plan) != 6 for plan in week.values()):
+                    raise ValueError("week")
+        except (KeyError, TypeError, ValueError) as err:
+            raise ServiceValidationError(f"Profil '{name}': ungültige Zeitfenster") from err
+        mode = raw.get("mode")
+        profile: dict[str, Any] = {
+            "name": name,
+            "icon": str(raw["icon"]) if raw.get("icon") else "mdi:calendar-clock",
+            "slots": slots,
+            "mode": mode if mode in ALL_MODES else None,
+            "period": None,
+        }
+        per = raw.get("period")
+        if isinstance(per, dict) and per.get("start") and per.get("end"):
+            try:
+                start, end = _as_date(per["start"]), _as_date(per["end"])
+                if start <= end:
+                    profile["period"] = {"start": start.isoformat(), "end": end.isoformat()}
+            except (TypeError, ValueError):
+                pass
+        if week:
+            profile["week"] = week
+        return profile
+
+    async def async_import(self, data: dict[str, Any], mode: str = "merge") -> dict[str, Any]:
+        """Profile aus export_data übernehmen. merge: gleichnamige ersetzen, andere behalten. replace: alles ersetzen."""
+        if isinstance(data, dict) and "profiles" not in data and len(data) == 1:
+            inner = next(iter(data.values()))  # Antwort des Dienstes {entity_id: {...}}
+            if isinstance(inner, dict) and "profiles" in inner:
+                data = inner
+        raw_profiles = data.get("profiles") if isinstance(data, dict) else None
+        if not isinstance(raw_profiles, list) or not raw_profiles:
+            raise ServiceValidationError("Keine Profile in den Daten")
+        imported = [self._clean_profile(p) for p in raw_profiles]
+        new = {} if mode == "replace" else copy.deepcopy(self.profiles)
+        for profile in imported:
+            new[profile["name"]] = profile
+        if len(new) > MAX_PROFILES:
+            raise ServiceValidationError(f"Maximal {MAX_PROFILES} Profile")
+        # Zeiträume: Grundprofil ohne, abgelaufene und überschneidende entfernen
+        today = dt_util.now().date()
+        default = next(iter(new))
+        taken: list[tuple[date, date]] = []
+        for profile in new.values():
+            per = profile.get("period")
+            if not per:
+                continue
+            start, end = _as_date(per["start"]), _as_date(per["end"])
+            if profile["name"] == default or end < today or any(start <= e and s <= end for s, e in taken):
+                profile["period"] = None
+            else:
+                taken.append((start, end))
+
+        old_selected = copy.deepcopy(self.profiles.get(self.selected or ""))
+        self.profiles = new
+        if self.running and self.running.get("profile") not in new:
+            self.running = None
+        if self.running and self.running.get("return") not in new:
+            self.running["return"] = default
+        selected = self.selected if self.selected in new else default
+        self.selected = selected
+        self._save()
+        if new[selected] != old_selected:
+            await self.async_select_profile(selected)
+        await self._async_evaluate_periods()
+        return {"imported": [p["name"] for p in imported], "profiles": list(new), "selected": self.selected}
 
     # ------------------------------------------------------------------ Boost
     async def async_start_boost(self, duration: int | None = None, temperature: float | None = None) -> None:
@@ -817,7 +973,7 @@ class ProfileManager:
                 "temperature": self.boost.get("temperature"),
             }
         default = self.default_profile
-        return {
+        attrs = {
             "profiles": [
                 {
                     "name": p["name"],
@@ -847,3 +1003,11 @@ class ProfileManager:
             "boost_duration": self.boost_duration,
             "boost_temperature": self.boost_temperature,
         }
+        # Zusatzfunktionen: nur wenn eingeschaltet, sonst bleiben die Attribute wie bisher
+        if self.plan_day_for is not None:
+            attrs["custom"]["plan_today"] = self._plan_day(dt_util.now().date())
+        if self.automatic:
+            attrs["automatic"] = dict(self.automatic)
+        if self.preheat_info is not None:
+            attrs["preheat"] = self.preheat_info()
+        return attrs

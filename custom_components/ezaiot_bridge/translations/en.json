@@ -38,11 +38,78 @@
           "boost_temperature": "Target temperature during the boost.",
           "custom_day_time": "Only for the Custom mode: at this time the thermostat receives today's day plan. The display lights up briefly while writing, so not at midnight.",
           "custom_evening_time": "At this time the thermostat receives the rest of today and tomorrow morning (until the daytime transfer). Must be after the daytime transfer."
+        },
+        "sections": {
+          "notifications": {
+            "name": "Notifications (optional)",
+            "description": "Everything here is off by default.",
+            "data": {
+              "notify_service": "Notification service",
+              "notify_window_minutes": "Window open: notify after",
+              "notify_offline_minutes": "Thermostat unavailable: notify after",
+              "repair_hints": "Repair notice for missing entities"
+            },
+            "data_description": {
+              "notify_service": "For example notify.mobile_app_my_phone. Leave empty = no notifications.",
+              "notify_window_minutes": "One notification when one of the contacts above has been open this long. 0 = off.",
+              "notify_offline_minutes": "One notification when the thermostat has been unavailable this long, and one when it is back. 0 = off.",
+              "repair_hints": "Shows a notice under Settings → Repairs when the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted)."
+            }
+          },
+          "automation": {
+            "name": "Automation (optional)",
+            "description": "Everything here is off by default. Priority: a period from the card, then a calendar event, then away. If you pick a profile yourself, nothing is switched back.",
+            "data": {
+              "away_persons": "Away: persons",
+              "away_profile": "Away: profile",
+              "away_delay": "Away: switch after",
+              "away_return_zone": "Away: return from zone",
+              "holiday_sensor": "Holidays: Workday sensor",
+              "holiday_plan_day": "Holidays: use the plan of",
+              "calendar_entity": "Calendar"
+            },
+            "data_description": {
+              "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
+              "away_profile": "For example a profile \"Away\" with lower temperatures. Create it in the card first.",
+              "away_delay": "How long everyone has to be away before switching.",
+              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already.",
+              "holiday_sensor": "Sensor of the Workday integration. Only in Custom mode: on a day off from Monday to Friday (e.g. a public holiday) the plan of the day below is used. Leave empty = off.",
+              "holiday_plan_day": "This weekday's plan is used on holidays.",
+              "calendar_entity": "When a running event is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off."
+            }
+          },
+          "energy": {
+            "name": "Heating time and energy (optional)",
+            "description": "Everything here is off by default.",
+            "data": {
+              "track_heating": "Sensor \"Heating time today\"",
+              "heater_power": "Heater power"
+            },
+            "data_description": {
+              "track_heating": "Counts how long the thermostat has been heating today (from \"hvac_action\"). Reset to 0 at midnight.",
+              "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
+            }
+          },
+          "preheat": {
+            "name": "Learn heat-up time (optional)",
+            "description": "Off by default. Only affects the custom week plan.",
+            "data": {
+              "preheat_learn": "Learn heat-up time and start earlier",
+              "preheat_max_minutes": "At most this much earlier"
+            },
+            "data_description": {
+              "preheat_learn": "Measures how fast the room warms up (°C per hour) whenever the target temperature rises. After two measurements, warmer slots of the custom week plan start early enough to reach the temperature at the set time. The saved plan stays unchanged.",
+              "preheat_max_minutes": "Upper limit for the head start in minutes."
+            }
+          }
         }
       }
     },
     "error": {
-      "evening_before_day": "The evening time must be after the daytime time."
+      "evening_before_day": "The evening time must be after the daytime time.",
+      "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone",
+      "away_profile_missing": "Please choose a profile for away.",
+      "away_profile_unknown": "This profile does not exist. Create it in the card first."
     }
   },
   "entity": {
@@ -126,6 +193,14 @@
     "select": {
       "profile": {
         "name": "Schedule profile"
+      }
+    },
+    "sensor": {
+      "heating_time_today": {
+        "name": "Heating time today"
+      },
+      "heating_energy": {
+        "name": "Heating energy (estimated)"
       }
     }
   },
@@ -241,7 +316,7 @@
       "fields": {
         "day": {
           "name": "Day",
-          "description": "0 = Monday … 6 = Sunday."
+          "description": "0 = Monday … 6 = Sunday, also several days (list)."
         },
         "slot": {
           "name": "Slot",
@@ -269,6 +344,63 @@
           "name": "To days",
           "description": "List, e.g. [1, 2, 3] for Tue–Thu."
         }
+      }
+    },
+    "copy_custom_week": {
+      "name": "Copy week plan from another thermostat",
+      "description": "Copies the week plan (selected profile) of another thermostat into the selected profile of the target thermostats.",
+      "fields": {
+        "source": {
+          "name": "Source",
+          "description": "Schedule profile select of the thermostat whose week plan is copied."
+        },
+        "activate": {
+          "name": "Switch to Custom",
+          "description": "Switches the targets to the 'Custom' schedule mode."
+        }
+      }
+    },
+    "export_profiles": {
+      "name": "Export profiles",
+      "description": "Returns all profiles of the thermostat as a response (for a backup or another thermostat)."
+    },
+    "import_profiles": {
+      "name": "Import profiles",
+      "description": "Takes over profiles from an export. Expired or overlapping periods are removed.",
+      "fields": {
+        "data": {
+          "name": "Data",
+          "description": "Response of \"Export profiles\"."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Merge: replace profiles with the same name, keep the others. Replace: remove all existing profiles."
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "EZAIoT {name}: entities missing",
+      "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
+      }
+    },
+    "import_mode": {
+      "options": {
+        "merge": "Merge",
+        "replace": "Replace"
       }
     }
   }

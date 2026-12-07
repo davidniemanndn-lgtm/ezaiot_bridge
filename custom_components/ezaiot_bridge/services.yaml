@@ -136,6 +136,7 @@ set_custom_slot:
       required: true
       selector:
         select:
+          multiple: true
           options:
             - label: Mo
               value: "0"
@@ -187,3 +188,47 @@ copy_custom_day:
       example: "[1, 2, 3]"
       selector:
         object:
+
+copy_custom_week:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    source:
+      required: true
+      selector:
+        entity:
+          integration: ezaiot_bridge
+          domain: select
+    activate:
+      required: false
+      default: true
+      selector:
+        boolean:
+
+export_profiles:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+
+import_profiles:
+  target:
+    entity:
+      integration: ezaiot_bridge
+      domain: select
+  fields:
+    data:
+      required: true
+      selector:
+        object:
+    mode:
+      required: false
+      default: merge
+      selector:
+        select:
+          options:
+            - merge
+            - replace
+          translation_key: import_mode

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from homeassistant.config_entries import ConfigEntry
@@ -9,6 +10,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_CLIMATE_ENTITY,
@@ -54,6 +56,9 @@ class ContactGuard:
 
         self._off_timer: CALLBACK_TYPE | None = None
         self._restore_timer: CALLBACK_TYPE | None = None
+        # Zeitpunkte der laufenden Timer (für den Countdown in der Karte)
+        self.off_at: datetime | None = None
+        self.restore_at: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._listeners: list[Callable[[], None]] = []
 
@@ -151,20 +156,25 @@ class ContactGuard:
             self._cancel_restore()
             if not self.paused and self._off_timer is None:
                 self._off_timer = async_call_later(self.hass, self.open_delay, self._off_timer_fired)
+                self.off_at = dt_util.utcnow() + timedelta(seconds=self.open_delay)
         else:
             self._cancel_off()
             if self.paused and self._restore_timer is None:
                 self._restore_timer = async_call_later(
                     self.hass, self.close_delay, self._restore_timer_fired
                 )
+                self.restore_at = dt_util.utcnow() + timedelta(seconds=self.close_delay)
 
     async def _off_timer_fired(self, _now: Any) -> None:
         self._off_timer = None
+        self.off_at = None
         if not self.enabled or not self.any_open or self.paused:
+            self._notify()
             return
         current = self._climate_state()
         if current in INVALID_CLIMATE_STATES or current == "off":
             # Heizung ist schon aus (oder nicht erreichbar): nichts zu merken
+            self._notify()
             return
         self.previous_mode = current
         self.paused = True
@@ -185,9 +195,12 @@ class ContactGuard:
 
     async def _restore_timer_fired(self, _now: Any) -> None:
         self._restore_timer = None
+        self.restore_at = None
         if self.any_open:
+            self._notify()
             return
         await self._async_restore()
+        self._notify()
 
     async def _async_restore(self, force: bool = False) -> None:
         if not self.paused:
@@ -218,11 +231,13 @@ class ContactGuard:
         if self._off_timer:
             self._off_timer()
             self._off_timer = None
+        self.off_at = None
 
     def _cancel_restore(self) -> None:
         if self._restore_timer:
             self._restore_timer()
             self._restore_timer = None
+        self.restore_at = None
 
     def _save(self) -> None:
         self._store.async_delay_save(
