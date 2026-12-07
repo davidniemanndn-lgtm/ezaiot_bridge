@@ -209,6 +209,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     if async_register_services(hass):
         hass.data[f"{DOMAIN}_services_registered"] = True
 
+    # Schon beim Laden der Integration einspielen, auch ohne eingerichtetes Thermostat
+    # (z. B. beim ersten Hinzufügen): erst damit gibt es die Wochenplan-Entität (DP 30).
+    try:
+        await tuya_patch.async_apply(hass)
+    except Exception:  # noqa: BLE001 - darf das Laden nie verhindern
+        _LOGGER.exception("Anpassungen für Tuya Local konnten nicht geprüft werden")
+
     async def _restore_tuya_local(call: ServiceCall) -> None:
         await tuya_patch.async_restore(hass)
 

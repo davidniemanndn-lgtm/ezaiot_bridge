@@ -20,7 +20,7 @@ Wiederherstellen spielt das Backup der installierten Tuya-Local-Version zurück.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import logging
 import os
@@ -28,9 +28,12 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from homeassistant.components import persistent_notification
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .const import CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH, DOMAIN
@@ -48,6 +51,9 @@ ISSUE_PATCHED = "tuya_local_patched"
 ISSUE_RESTORED = "tuya_local_restored"
 RESTART_ISSUES = (ISSUE_PATCHED, ISSUE_RESTORED)
 DATA_DONE = f"{DOMAIN}_tuya_patch_done"
+NOTIFICATION_ID = f"{DOMAIN}_tuya_local_error"
+DATA_WATCH = f"{DOMAIN}_tuya_patch_watch"
+WATCH_INTERVAL = timedelta(minutes=5)
 
 
 @dataclass
@@ -202,17 +208,38 @@ async def async_tuya_local(hass: HomeAssistant) -> TuyaLocal | None:
     if integration.is_built_in:
         return None
     path = Path(integration.file_path)
+    # Version von der Festplatte lesen: Home Assistant merkt sich die beim Start geladene,
+    # nach einem HACS-Update vor dem Neustart ist aber schon die neue installiert.
+    version = await hass.async_add_executor_job(_disk_version, path)
+    if version is None:
+        return None
+    return TuyaLocal(path, version or str(integration.version or "unbekannt"))
+
+
+def _disk_version(path: Path) -> str | None:
+    """Version aus manifest.json ("" wenn unlesbar), None wenn kein Tuya-Local-Ordner."""
     if not (path / "devices").is_dir():
         return None
-    return TuyaLocal(path, str(integration.version or "unbekannt"))
+    try:
+        return str(json.loads((path / "manifest.json").read_text(encoding="utf-8")).get("version") or "")
+    except (OSError, ValueError):
+        return ""
+
+
+def _watch_key(path: Path) -> tuple | None:
+    """Version und Änderungszeit von manifest.json (ändern sich bei jedem Update)."""
+    try:
+        return (_disk_version(path), (path / "manifest.json").stat().st_mtime_ns)
+    except OSError:
+        return None
 
 
 def patch_enabled(hass: HomeAssistant) -> bool:
     """Automatik an? Der Schalter wird in allen Thermostaten gleich gehalten."""
+    # Noch kein Thermostat eingerichtet (Neuinstallation): Standard = an. Sonst fände die
+    # Einrichtung die Wochenplan-Entität (DP 30) gar nicht, die erst mit der Gerätedefinition kommt.
     entries = hass.config_entries.async_entries(DOMAIN)
-    return bool(entries) and all(
-        e.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) for e in entries
-    )
+    return all(e.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) for e in entries)
 
 
 @callback
@@ -243,26 +270,107 @@ def _restart_issue(hass: HomeAssistant, issue_id: str, files: list[str]) -> None
     )
 
 
+@callback
+def _error_notification(hass: HomeAssistant, tuya: TuyaLocal, result: PatchResult) -> None:
+    """Fehlermeldung als Benachrichtigung (lässt sich verwerfen)."""
+    errors = "\n".join(f"- `{e}`" for e in result.errors)
+    if (hass.config.language or "").startswith("de"):
+        title = "EZAIoT: Tuya Local konnte nicht angepasst werden"
+        message = (
+            f"Die EZAIoT Bridge konnte ihre Anpassungen nicht vollständig in Tuya Local "
+            f"{tuya.version} einspielen:\n\n{errors}\n\n"
+            "Ohne die EZAIoT-Gerätedefinition fehlen der Bridge eventuell Wochenplan und "
+            "Display-Einstellungen. Prüfe die Schreibrechte im Ordner "
+            "custom_components/tuya_local und starte Home Assistant neu. Die Bridge versucht es "
+            "bei jedem Start erneut; klappt es, verschwindet diese Meldung von selbst."
+        )
+    else:
+        title = "EZAIoT: Tuya Local could not be updated"
+        message = (
+            f"The EZAIoT bridge could not fully apply its changes to Tuya Local "
+            f"{tuya.version}:\n\n{errors}\n\n"
+            "Without the EZAIoT device definition, the bridge may be missing the schedule and "
+            "display settings. Check the write permissions of custom_components/tuya_local and "
+            "restart Home Assistant. The bridge tries again on every start; once it works, "
+            "this message disappears by itself."
+        )
+    persistent_notification.async_create(hass, message, title=title, notification_id=NOTIFICATION_ID)
+
+
 async def async_apply(hass: HomeAssistant) -> PatchResult | None:
-    """Einmal pro Start einspielen und bei Änderungen einen Neustart anbieten."""
+    """Beim Start einmal einspielen. Nur hier ist danach noch ein Neustart nötig."""
     if hass.data.get(DATA_DONE) or not patch_enabled(hass):
         return None
     hass.data[DATA_DONE] = True
-
     tuya = await async_tuya_local(hass)
     if tuya is None:
         _LOGGER.debug("Tuya Local nicht als benutzerdefinierte Integration gefunden")
         return None
+    result = await _async_patch(hass, "start", tuya)
+    await _async_start_watch(hass, tuya.path)
+    return result
 
-    result = await hass.async_add_executor_job(apply_patch, tuya, Path(hass.config.config_dir))
+
+async def _async_patch(hass: HomeAssistant, reason: str, tuya: TuyaLocal | None = None) -> PatchResult | None:
+    """Einspielen. reason: start, update (Tuya Local wurde gerade aktualisiert) oder stop."""
+    if tuya is None:
+        tuya = await async_tuya_local(hass)
+    if tuya is None:
+        return None
+
+    try:
+        result = await hass.async_add_executor_job(apply_patch, tuya, Path(hass.config.config_dir))
+    except Exception as err:  # noqa: BLE001 - als Meldung zeigen, nicht abbrechen
+        _LOGGER.exception("Tuya Local konnte nicht angepasst werden")
+        result = PatchResult(errors=[f"{type(err).__name__}: {err}"])
     for err in result.errors:
         _LOGGER.warning("Tuya Local konnte nicht angepasst werden: %s", err)
+    if result.errors:
+        _error_notification(hass, tuya, result)
+    else:
+        persistent_notification.async_dismiss(hass, NOTIFICATION_ID)
     if result.changed:
         _LOGGER.info(
-            "EZAIoT-Anpassungen in Tuya Local %s eingespielt: %s", tuya.version, ", ".join(result.changed)
+            "EZAIoT-Anpassungen in Tuya Local %s eingespielt (%s): %s",
+            tuya.version, reason, ", ".join(result.changed),
         )
-        _restart_issue(hass, ISSUE_PATCHED, result.changed)
+        # Vor dem Neustart eingespielt (update/stop): der Neustart, den Tuya Local nach dem
+        # Update ohnehin braucht, reicht. Nur beim Start war Tuya Local schon ohne geladen.
+        if reason == "start":
+            _restart_issue(hass, ISSUE_PATCHED, result.changed)
     return result
+
+
+async def _async_start_watch(hass: HomeAssistant, path: Path) -> None:
+    """Tuya-Local-Updates erkennen, bevor Home Assistant neu startet.
+
+    Merkt sich Version und Änderungszeit von manifest.json. Nur wenn die sich ändern
+    (Update über HACS), wird eingespielt: alle 5 Minuten geprüft und ein letztes Mal
+    beim Herunterfahren. Ohne Update passiert beim Herunterfahren nichts.
+    """
+    if hass.data.get(DATA_WATCH):
+        return
+    state = {"key": await hass.async_add_executor_job(_watch_key, path)}
+
+    async def _async_check(reason: str) -> None:
+        key = await hass.async_add_executor_job(_watch_key, path)
+        if key == state["key"]:
+            return
+        state["key"] = key
+        if patch_enabled(hass):
+            await _async_patch(hass, reason, TuyaLocal(path, (key or ("",))[0] or "unbekannt"))
+
+    async def _async_on_interval(_now) -> None:
+        await _async_check("update")
+
+    async def _async_on_stop(_event) -> None:
+        # Letzte Chance vor dem Neustart (z. B. direkt nach dem HACS-Update neu gestartet)
+        await _async_check("stop")
+
+    hass.data[DATA_WATCH] = (
+        async_track_time_interval(hass, _async_on_interval, WATCH_INTERVAL, cancel_on_shutdown=True),
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_on_stop),
+    )
 
 
 async def async_backup_info(hass: HomeAssistant) -> tuple[TuyaLocal | None, dict | None]:

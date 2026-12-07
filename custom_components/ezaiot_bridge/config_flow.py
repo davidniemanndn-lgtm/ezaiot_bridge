@@ -9,7 +9,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.helpers import entity_registry as er, issue_registry as ir, selector
 
 from .const import (
     CONF_AWAY_DELAY,
@@ -39,7 +39,6 @@ from .const import (
     CONF_REPAIR_HINTS,
     CONF_TRACK_HEATING,
     CONF_TUYA_PATCH,
-    CONF_TUYA_RESTORE,
     DEFAULT_AWAY_DELAY,
     DEFAULT_BOOST_DURATION,
     DEFAULT_BOOST_TEMPERATURE,
@@ -190,7 +189,12 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             dp30_id, dp106_id = _detect_tuya_text_entities(self.hass, climate_id)
 
             if not dp30_id:
-                errors["base"] = "dp30_not_found"
+                # Gerätedefinition gerade erst eingespielt: Tuya Local braucht einen Neustart
+                restart = any(
+                    ir.async_get(self.hass).async_get_issue(DOMAIN, issue)
+                    for issue in tuya_patch.RESTART_ISSUES
+                )
+                errors["base"] = "dp30_restart_needed" if restart else "dp30_not_found"
             else:
                 climate_state = self.hass.states.get(climate_id)
                 friendly = (
@@ -232,7 +236,15 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
     """Optionen: Fenster-/Türkontakte und Boost."""
 
+    _menu_shown = False
+
     async def async_step_init(self, user_input=None):
+        # Gibt es ein Backup von Tuya Local, zuerst das Menü (Einstellungen / Wiederherstellen)
+        if user_input is None and not self._menu_shown:
+            self._menu_shown = True
+            backup = await self._tuya_backup_text()
+            if backup != "–":
+                return await self.async_step_menu(backup=backup)
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input = _flatten(user_input, dict(self.config_entry.options))
@@ -251,14 +263,6 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 str(user_input[CONF_AWAY_PROFILE]).strip()
             ):
                 errors["base"] = "away_profile_unknown"
-            elif user_input.pop(CONF_TUYA_RESTORE, False):
-                try:
-                    await tuya_patch.async_restore(self.hass)
-                except HomeAssistantError as err:
-                    errors["base"] = getattr(err, "translation_key", None) or "tuya_local_restore_failed"
-                else:
-                    user_input[CONF_TUYA_PATCH] = False
-                    return self.async_create_entry(title="", data=user_input)
             else:
                 # Gilt für alle Thermostate (Tuya Local gibt es nur einmal)
                 tuya_patch.async_set_patch_enabled(
@@ -429,7 +433,6 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                                 CONF_TUYA_PATCH,
                                 default=options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
                             ): selector.BooleanSelector(),
-                            vol.Optional(CONF_TUYA_RESTORE, default=False): selector.BooleanSelector(),
                         }
                     ),
                     {"collapsed": True},
@@ -459,6 +462,38 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=schema,
+            errors=errors,
+            description_placeholders={"tuya_backup": await self._tuya_backup_text()},
+        )
+
+    async def async_step_menu(self, user_input=None, backup: str | None = None):
+        """Menü: Einstellungen oder Tuya Local wiederherstellen."""
+        return self.async_show_menu(
+            step_id="menu",
+            menu_options=["settings", "restore"],
+            description_placeholders={"tuya_backup": backup or await self._tuya_backup_text()},
+        )
+
+    async def async_step_settings(self, user_input=None):
+        """Menüpunkt "Einstellungen": das normale Formular."""
+        return await self.async_step_init(user_input)
+
+    async def async_step_restore(self, user_input=None):
+        """Menüpunkt "Tuya Local wiederherstellen": Bestätigen und ausführen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                await tuya_patch.async_restore(self.hass)
+            except HomeAssistantError as err:
+                errors["base"] = getattr(err, "translation_key", None) or "tuya_local_restore_failed"
+            else:
+                # async_restore schaltet die Automatik überall aus, auch hier
+                return self.async_create_entry(
+                    title="", data={**self.config_entry.options, CONF_TUYA_PATCH: False}
+                )
+        return self.async_show_form(
+            step_id="restore",
+            data_schema=vol.Schema({}),
             errors=errors,
             description_placeholders={"tuya_backup": await self._tuya_backup_text()},
         )

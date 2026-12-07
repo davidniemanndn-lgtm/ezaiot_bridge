@@ -10,7 +10,8 @@
       }
     },
     "error": {
-      "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden."
+      "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden.",
+      "dp30_restart_needed": "Die EZAIoT Bridge hat gerade die Gerätedefinition in Tuya Local eingespielt. Starte Home Assistant einmal neu (Einstellungen → Reparaturen), dann ist die Wochenplan-Entität (DP 30) da."
     },
     "abort": {
       "already_configured": "Dieses Thermostat ist bereits eingerichtet."
@@ -92,14 +93,12 @@
           },
           "tuya_local": {
             "name": "Tuya Local (Gerätedefinition)",
-            "description": "Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition und ihre Namen. Die Bridge spielt sie beim Start wieder ein: Die Gerätedatei wird ersetzt, in icons.json und den Übersetzungen werden nur fehlende Einträge ergänzt. Vorher werden die Originaldateien gesichert.\n\nBackup im Konfigurationsordner: {tuya_backup}",
+            "description": "Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition und ihre Namen. Die Bridge spielt sie beim Start wieder ein: Die Gerätedatei wird ersetzt, in icons.json und den Übersetzungen werden nur fehlende Einträge ergänzt. Vorher werden die Originaldateien gesichert. Wiederherstellen geht über Konfigurieren → Tuya Local wiederherstellen.\n\nBackup im Konfigurationsordner: {tuya_backup}",
             "data": {
-              "tuya_local_patch": "Anpassungen automatisch einspielen",
-              "tuya_local_restore": "Original von Tuya Local wiederherstellen"
+              "tuya_local_patch": "Anpassungen automatisch einspielen"
             },
             "data_description": {
-              "tuya_local_patch": "Gilt für alle Thermostate: Wer ihn hier ändert, ändert ihn überall. Nach dem Einspielen wird unter Einstellungen → Reparaturen ein Neustart angeboten.",
-              "tuya_local_restore": "Spielt beim Speichern das Backup der installierten Tuya-Local-Version zurück und schaltet die Automatik aus. Danach Home Assistant neu starten."
+              "tuya_local_patch": "Gilt für alle Thermostate: Wer ihn hier ändert, ändert ihn überall. Nach dem Einspielen wird unter Einstellungen → Reparaturen ein Neustart angeboten."
             }
           },
           "preheat": {
@@ -115,6 +114,18 @@
             }
           }
         }
+      },
+      "menu": {
+        "title": "EZAIoT konfigurieren",
+        "description": "Backup von Tuya Local: {tuya_backup}",
+        "menu_options": {
+          "settings": "Einstellungen",
+          "restore": "Tuya Local wiederherstellen"
+        }
+      },
+      "restore": {
+        "title": "Tuya Local wiederherstellen",
+        "description": "Spielt die Originaldateien von Tuya Local aus dem Backup zurück und schaltet das automatische Einspielen der EZAIoT-Anpassungen für alle Thermostate aus.\n\nBackup: {tuya_backup}\n\nDanach wird unter Einstellungen → Reparaturen ein Neustart angeboten. Ohne die EZAIoT-Gerätedefinition fehlen der Bridge nach dem Neustart Wochenplan und Display-Einstellungen, bis du die Automatik wieder einschaltest."
       }
     },
     "error": {
