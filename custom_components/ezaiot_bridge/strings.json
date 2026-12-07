@@ -3,7 +3,18 @@
     "step": {
       "user": {
         "title": "Thermostat auswählen",
-        "description": "Wähle dein EZAIoT-Thermostat aus. Wochenplan (DP 30) und Display-Einstellungen (DP 106) werden automatisch erkannt.",
+        "description": "Wähle dein EZAIoT-Thermostat aus. Angeboten werden nur Thermostate, die Tuya Local mit der EZAIoT-Gerätedefinition (R9Lite / V8W) eingebunden hat. Wochenplan (DP 30) und Display-Einstellungen (DP 106) werden automatisch erkannt.",
+        "data": {
+          "climate_entity": "Thermostat",
+          "allow_other": "Andere Tuya-Local-Thermostate auf eigenes Risiko zulassen"
+        },
+        "data_description": {
+          "allow_other": "Nur für baugleiche Geräte mit anderer Gerätedefinition in Tuya Local. Die Bridge schreibt Wochenplan und Display als Bytefolge ans Gerät; bei einem anderen Gerät kann das falsche Einstellungen setzen."
+        }
+      },
+      "other": {
+        "title": "Anderes Tuya-Local-Thermostat (eigenes Risiko)",
+        "description": "Hier stehen alle Thermostate aus Tuya Local zur Auswahl, ohne Prüfung der Gerätedefinition. Wähle nur ein Gerät, das wirklich wie das EZAIoT R9Lite / V8W funktioniert (Wochenplan in DP 30, Display in DP 106). Sonst kann die Bridge falsche Einstellungen ans Gerät schreiben.",
         "data": {
           "climate_entity": "Thermostat"
         }
@@ -11,7 +22,10 @@
     },
     "error": {
       "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden.",
-      "dp30_restart_needed": "Die EZAIoT Bridge hat gerade die Gerätedefinition in Tuya Local eingespielt. Starte Home Assistant einmal neu (Einstellungen → Reparaturen), dann ist die Wochenplan-Entität (DP 30) da."
+      "dp30_restart_needed": "Die EZAIoT Bridge hat gerade die Gerätedefinition in Tuya Local eingespielt. Starte Home Assistant einmal neu (Einstellungen → Reparaturen), dann ist die Wochenplan-Entität (DP 30) da.",
+      "no_ezaiot_found": "Kein EZAIoT-Thermostat gefunden. Binde das Thermostat zuerst in Tuya Local ein (Gerätetyp „EZAIoT R9Lite“). Wurde gerade erst ein Thermostat eingebunden oder die Gerätedefinition eingespielt, starte Home Assistant einmal neu.",
+      "not_tuya_local": "Dieses Thermostat kommt nicht aus Tuya Local. Die Bridge funktioniert nur mit Thermostaten aus Tuya Local.",
+      "all_configured": "Alle EZAIoT-Thermostate aus Tuya Local sind schon eingerichtet. Ein neues Thermostat bindest du zuerst in Tuya Local ein."
     },
     "abort": {
       "already_configured": "Dieses Thermostat ist bereits eingerichtet."

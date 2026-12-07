@@ -56,6 +56,10 @@ from .const import (
 )
 from . import tuya_patch
 
+CONF_ALLOW_OTHER = "allow_other"
+# Name der Gerätedefinition in Tuya Local (R9Lite und V8W)
+EZAIOT_DEVICE_TYPE = tuya_patch.DEVICE_FILE.removesuffix(".yaml")
+
 # Zusätzliche Funktionen stehen in einklappbaren Abschnitten. Gespeichert werden die
 # Werte trotzdem flach in den Optionen, wie die bisherigen.
 SECTION_NOTIFICATIONS = "notifications"
@@ -171,6 +175,26 @@ def _detect_tuya_text_entities(
     return dp30_entity, dp106_entity
 
 
+def _ezaiot_climates(hass: HomeAssistant, include_configured: bool = False) -> list[str]:
+    """climate-Entitäten, die Tuya Local mit der EZAIoT-Gerätedefinition eingebunden hat.
+
+    Tuya Local speichert im Eintrag jedes Geräts, welche Gerätedefinition es nutzt ("type").
+    Bereits eingerichtete Thermostate werden nicht noch einmal angeboten.
+    """
+    configured = {e.data.get(CONF_CLIMATE_ENTITY) for e in hass.config_entries.async_entries(DOMAIN)}
+    result: list[str] = []
+    for entry in er.async_get(hass).entities.values():
+        if entry.domain != "climate" or entry.platform != tuya_patch.TUYA_DOMAIN or entry.disabled:
+            continue
+        tuya_entry = hass.config_entries.async_get_entry(entry.config_entry_id or "")
+        if tuya_entry is None:
+            continue
+        device_type = tuya_entry.data.get("type") or tuya_entry.options.get("type")
+        if device_type == EZAIOT_DEVICE_TYPE and (include_configured or entry.entity_id not in configured):
+            result.append(entry.entity_id)
+    return sorted(result)
+
+
 class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Einrichtungsassistent – wählt nur das climate-Thermostat aus."""
 
@@ -182,54 +206,104 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return EzaiotBridgeOptionsFlow()
 
     async def async_step_user(self, user_input=None):
+        """Thermostat wählen. Angeboten werden nur EZAIoT-Thermostate aus Tuya Local."""
         errors: dict[str, str] = {}
+        eligible = _ezaiot_climates(self.hass)
 
         if user_input is not None:
-            climate_id: str = user_input[CONF_CLIMATE_ENTITY]
-            dp30_id, dp106_id = _detect_tuya_text_entities(self.hass, climate_id)
+            if user_input.get(CONF_ALLOW_OTHER):
+                return await self.async_step_other()
+            climate_id = user_input.get(CONF_CLIMATE_ENTITY)
+            if climate_id and climate_id in eligible:
+                return await self._async_create(climate_id, errors)
+            errors["base"] = self._missing_error()
 
-            if not dp30_id:
-                # Gerätedefinition gerade erst eingespielt: Tuya Local braucht einen Neustart
-                restart = any(
-                    ir.async_get(self.hass).async_get_issue(DOMAIN, issue)
-                    for issue in tuya_patch.RESTART_ISSUES
-                )
-                errors["base"] = "dp30_restart_needed" if restart else "dp30_not_found"
+        fields: dict = {}
+        if eligible:
+            fields[vol.Optional(CONF_CLIMATE_ENTITY)] = selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="climate", include_entities=eligible)
+            )
+        elif user_input is None:
+            errors["base"] = self._missing_error()
+        fields[vol.Optional(CONF_ALLOW_OTHER, default=False)] = selector.BooleanSelector()
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(fields), errors=errors)
+
+    async def async_step_other(self, user_input=None):
+        """Anderes Tuya-Local-Thermostat auf eigenes Risiko (ohne Prüfung der Gerätedefinition).
+
+        Auch hier nur Thermostate aus Tuya Local: DP 30 und DP 106 sind Tuya-Datenpunkte,
+        andere Integrationen liefern die Daten anders.
+        """
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            climate_id = user_input[CONF_CLIMATE_ENTITY]
+            entry = er.async_get(self.hass).async_get(climate_id)
+            if entry is None or entry.platform != tuya_patch.TUYA_DOMAIN:
+                errors["base"] = "not_tuya_local"
             else:
-                climate_state = self.hass.states.get(climate_id)
-                friendly = (
-                    climate_state.attributes.get("friendly_name")
-                    if climate_state
-                    else climate_id.split(".")[-1]
-                )
-                suffix = "Zeitplan" if (self.hass.config.language or "").startswith("de") else "Schedule"
-                title = f"{friendly} {suffix}"
+                return await self._async_create(climate_id, errors, step_id="other")
+        return self._show_other(errors)
 
-                await self.async_set_unique_id(climate_id)
-                self._abort_if_unique_id_configured()
-
-                return self.async_create_entry(
-                    title=title,
-                    data={
-                        CONF_NAME: title,
-                        CONF_CLIMATE_ENTITY: climate_id,
-                        CONF_DP30_ENTITY: dp30_id,
-                        CONF_DP106_ENTITY: dp106_id,
-                    },
-                )
-
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_CLIMATE_ENTITY): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="climate")
-                ),
-            }
+    def _show_other(self, errors: dict[str, str]):
+        return self.async_show_form(
+            step_id="other",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_CLIMATE_ENTITY): selector.EntitySelector(
+                        selector.EntitySelectorConfig(
+                            domain="climate", integration=tuya_patch.TUYA_DOMAIN
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
         )
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=schema,
-            errors=errors,
+    def _missing_error(self) -> str:
+        """Kein EZAIoT-Thermostat: wegen fehlendem Neustart oder weil keins eingebunden ist."""
+        registry = ir.async_get(self.hass)
+        restart = any(
+            (issue := registry.async_get_issue(DOMAIN, issue_id)) is not None and issue.active
+            for issue_id in tuya_patch.RESTART_ISSUES
+        )
+        if restart:
+            return "dp30_restart_needed"
+        if _ezaiot_climates(self.hass, include_configured=True):
+            return "all_configured"
+        return "no_ezaiot_found"
+
+    async def _async_create(self, climate_id: str, errors: dict[str, str], step_id: str = "user"):
+        dp30_id, dp106_id = _detect_tuya_text_entities(self.hass, climate_id)
+        if not dp30_id:
+            missing = self._missing_error()
+            errors["base"] = "dp30_restart_needed" if missing == "dp30_restart_needed" else "dp30_not_found"
+            if step_id == "other":
+                return self._show_other(errors)
+            return self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema({vol.Optional(CONF_ALLOW_OTHER, default=False): selector.BooleanSelector()}),
+                errors=errors,
+            )
+        climate_state = self.hass.states.get(climate_id)
+        friendly = (
+            climate_state.attributes.get("friendly_name")
+            if climate_state
+            else climate_id.split(".")[-1]
+        )
+        suffix = "Zeitplan" if (self.hass.config.language or "").startswith("de") else "Schedule"
+        title = f"{friendly} {suffix}"
+
+        await self.async_set_unique_id(climate_id)
+        self._abort_if_unique_id_configured()
+
+        return self.async_create_entry(
+            title=title,
+            data={
+                CONF_NAME: title,
+                CONF_CLIMATE_ENTITY: climate_id,
+                CONF_DP30_ENTITY: dp30_id,
+                CONF_DP106_ENTITY: dp106_id,
+            },
         )
 
 
