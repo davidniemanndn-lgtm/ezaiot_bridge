@@ -392,7 +392,7 @@ sequence:
 
 Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `custom:ezaiot-rooms-card`). The card finds all thermostats set up with the bridge automatically.
 
-**Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Always collapsed when opening*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*.
+**Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Always collapsed when opening*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
 1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
 2. **Profiles:** all profiles of the selected rooms are listed with the number of rooms that have them (e.g. *2/3*). A green profile is active in all selected rooms, a green edge means it is active in some of them.
