@@ -218,12 +218,12 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 ### Window countdown and week overview (optional)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/week-overview.png" alt="Window shut-off countdown chip and coloured week overview" width="480">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/week-overview.png" alt="Window shut-off countdown and coloured week overview" width="480">
 </p>
 
 Both are off by default and can be switched on in the card editor:
 
-- **Window shut-off countdown** (`show_countdown`): while the bridge's [window shut-off](#2-window--door-shut-off-optional) is waiting, a chip shows *Off in 25 s* or *On in 8 s*. While the heating is paused it shows *Heating paused*. Needs contacts configured in the integration options.
+- **Window shut-off countdown** (`show_countdown`): while the bridge's [window shut-off](#2-window--door-shut-off-optional) is waiting, the thermostat dial shows *Off in 25 s* (orange) or *On in 8 s* (green) instead of *Idle* / *Heating*. While the heating is paused it shows *Heating paused*. Afterwards the normal status is back. Needs contacts configured in the integration options.
 - **Week overview** (`show_week_graph`): a Mon–Sun timeline coloured by temperature (pastel blue up to 17.5 °C, then light yellow, orange and red the warmer it gets; the text turns black or white for readability). A line with the current time marks *now*, and the part of today that has already passed is lightly hatched. It follows the schedule mode (5+2, 6+1, daily or custom). In *Custom* mode, tap a day to open it in the schedule below. Choose where it appears:
   - **Always show**: above the schedule, also when the schedule is collapsed.
   - **Collapse with the schedule**: inside the schedule section, so it collapses and expands with it (long press on the Auto button).
@@ -452,7 +452,7 @@ show_profiles: true                          # Profile + Boost buttons (default 
 profile_users:                               # optional: users for the profile row
   - 1234567890abcdef1234567890abcdef
 profile_users_mode: include                  # include = only these users see it, exclude = hidden for them
-show_countdown: true                         # optional: window shut-off countdown chip
+show_countdown: true                         # optional: window shut-off countdown in the dial
 show_week_graph: true                        # optional: week overview (true = always, schedule = collapses with the schedule)
 restrict_users:                              # optional: users with a restricted card
   - 1234567890abcdef1234567890abcdef
@@ -476,7 +476,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account). |
 | `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. |
-| `show_countdown` | `false` | Chip with the countdown of the window shut-off (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
+| `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
 | `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. `true`: always shown above the schedule. `schedule`: inside the schedule section, collapses with it. In *Custom* mode a tap on a day opens it. |
 | `restrict_users` | none | User IDs with a [restricted card](#restrict-the-card-per-user-optional). Empty = no restriction. |
 | `restrict_mode` | `range` | `range`: temperature ±`restrict_range` around the schedule. `profile`: only switch profiles. `view`: view only. |
