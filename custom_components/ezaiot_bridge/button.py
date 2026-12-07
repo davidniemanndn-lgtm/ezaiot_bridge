@@ -9,7 +9,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
-from .const import DOMAIN
+from .const import CONF_KIND, DOMAIN, KIND_GENERAL
+from .general import async_setup_general_buttons
 
 
 async def async_setup_entry(
@@ -17,6 +18,9 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    if entry.data.get(CONF_KIND) == KIND_GENERAL:
+        await async_setup_general_buttons(hass, entry, async_add_entities)
+        return
     coordinator: EzaiotBridgeCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[ButtonEntity] = [
         EzaiotSaveScheduleButton(coordinator, entry.entry_id),
