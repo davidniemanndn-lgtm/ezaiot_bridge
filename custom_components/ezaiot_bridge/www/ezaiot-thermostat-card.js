@@ -48,6 +48,8 @@ const I18N = {
     display_dimming: "Display-<br/>dimmung",
     auto_dim: "Auto-Dimmung",
     brightness: "Helligkeit",
+    display_off: "Display immer aus",
+    display_off_on: "0:00–0:00 · Werte gesperrt",
     save: "Speichern",
     btn_frost: "Frostschutz",
     btn_lock: "Kindersicherung",
@@ -182,6 +184,8 @@ const I18N = {
     display_dimming: "Display<br/>dimming",
     auto_dim: "Auto dimming",
     brightness: "Brightness",
+    display_off: "Display always off",
+    display_off_on: "0:00–0:00 · values locked",
     save: "Save",
     btn_frost: "Frost protection",
     btn_lock: "Child lock",
@@ -381,6 +385,74 @@ const normalizeContacts = (list) => {
 
 const escapeHtml = (str) =>
   String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** Wochenübersicht als SVG (Mo–So, farbige Zeitabschnitte, Jetzt-Markierung).
+ *  plan: 7 Tage mit [[Minute, Temperatur], ...], sortiert. */
+const wgSvg = (hass, plan, { today, nowMin, sel = null, tap = false }) => {
+  const tr = t(hass);
+  const selDays = Array.isArray(sel) ? sel : sel === null || sel === undefined ? [] : [sel];
+  const L = 24, W = 336, H = 16, G = 4, TOP = 14;
+  const x = (min) => L + (min / 1440) * W;
+  const temps = plan.flat().map((s) => s[1]);
+  const color = (tp) => `rgb(${wgRgb(tp).join(",")})`;
+  const fmtT = (tp) => tp.toLocaleString(fmtLocale(hass), { maximumFractionDigits: 1 });
+  const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  let svg = "";
+  // Jetzt-Schildchen mit Uhrzeit oben auf der Zeitachse (Stundenzahlen darunter weglassen)
+  const pillX = Math.max(L + 13, Math.min(L + W - 13, x(nowMin)));
+  [0, 6, 12, 18, 24].forEach((h) => {
+    const xx = x(h * 60);
+    const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
+    if (Math.abs(xx - pillX) > 18) svg += `<text x="${xx}" y="9" font-size="8" fill="currentColor" opacity="0.6" text-anchor="${anchor}">${h}</text>`;
+    svg += `<line x1="${xx}" x2="${xx}" y1="${TOP - 1}" y2="${TOP + 7 * (H + G) - G}" stroke="currentColor" stroke-opacity="0.12" stroke-width="0.5"/>`;
+  });
+  plan.forEach((day, d) => {
+    const y = TOP + d * (H + G);
+    // Vor dem ersten Zeitfenster gilt das letzte des Vortags
+    const prev = plan[(d + 6) % 7];
+    const carry = prev.length ? prev[prev.length - 1][1] : day.length ? day[day.length - 1][1] : null;
+    const segs = [];
+    if (day.length && day[0][0] > 0 && carry !== null) segs.push([0, day[0][0], carry]);
+    day.forEach((s, i) => segs.push([s[0], i + 1 < day.length ? day[i + 1][0] : 1440, s[1]]));
+    // Nebeneinanderliegende Abschnitte mit gleicher Temperatur zusammenfassen
+    for (let i = segs.length - 1; i > 0; i--) {
+      if (segs[i][2] === segs[i - 1][2]) {
+        segs[i - 1][1] = segs[i][1];
+        segs.splice(i, 1);
+      }
+    }
+    const tapCls = tap ? " tap" : "";
+    svg += `<g class="wg-row${tapCls}" data-day="${d}">`;
+    svg += `<text class="wg-day" x="0" y="${y + H - 3.5}" font-size="9" fill="currentColor" font-weight="${d === today ? 700 : 400}" opacity="${d === today ? 1 : 0.75}">${escapeHtml(tr.cm.days[d])}</text>`;
+    segs.forEach(([a, b, tp]) => {
+      if (b <= a) return;
+      const x1 = x(a), w = x(b) - x1;
+      svg += `<rect x="${x1}" y="${y}" width="${w}" height="${H}" fill="${color(tp)}"><title>${escapeHtml(`${tr.cm.days_long[d]} ${hhmm(a)}–${hhmm(b)} · ${fmtT(tp)} °C`)}</title></rect>`;
+      if (w > 20) svg += `<text x="${x1 + w / 2}" y="${y + H - 4.6}" font-size="9" font-weight="600" fill="${wgInk(wgRgb(tp))}" text-anchor="middle" pointer-events="none">${fmtT(tp)}°</text>`;
+    });
+    if (selDays.includes(d)) svg += `<rect x="${L - 1}" y="${y - 1}" width="${W + 2}" height="${H + 2}" fill="none" stroke="var(--primary-color, #03a9f4)" stroke-width="1.5" rx="2"/>`;
+    // unsichtbare Fläche, damit der ganze Tag antippbar ist
+    svg += `<rect x="0" y="${y - G / 2}" width="${L + W}" height="${H + G}" fill="transparent"/>`;
+    svg += `</g>`;
+  });
+  const ny = TOP + today * (H + G);
+  const nx = x(nowMin);
+  // Vergangene Zeit von heute leicht schraffiert (einzelne Striche, ohne SVG-Muster)
+  for (let a = L - H; a < nx; a += 4) {
+    const s0 = Math.max(0, L - a);
+    const s1 = Math.min(H, nx - a);
+    if (s1 <= s0) continue;
+    svg += `<line x1="${a + s0}" y1="${ny + H - s0}" x2="${a + s1}" y2="${ny + H - s1}" stroke="var(--card-background-color, #1c1c1c)" stroke-opacity="0.55" stroke-width="1.1" pointer-events="none"/>`;
+  }
+  // gestrichelte Hilfslinie von der Uhrzeit bis zum heutigen Tag, dann Linie mit dunklem Rand
+  svg += `<line x1="${nx}" x2="${nx}" y1="${TOP - 2}" y2="${ny}" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 2" pointer-events="none"/>`;
+  svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="rgba(0,0,0,0.75)" stroke-width="3.6" pointer-events="none"/>`;
+  svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="#fff" stroke-width="1.8" pointer-events="none"><title>${escapeHtml(tr.wg.now)}</title></line>`;
+  svg += `<rect x="${pillX - 13}" y="0.5" width="26" height="10" rx="5" fill="var(--primary-color, #03a9f4)" pointer-events="none"/>`;
+  svg += `<text x="${pillX}" y="8.2" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" pointer-events="none">${hhmm(nowMin)}</text>`;
+  const height = TOP + 7 * (H + G);
+  return { svg, height, width: L + W + 2, temps, fmtT };
+};
 
 class EzaiotThermostatCard extends HTMLElement {
   constructor() {
@@ -923,6 +995,7 @@ class EzaiotThermostatCard extends HTMLElement {
       brightnessId,
       sendScheduleBtn,
       sendDisplayBtn,
+      displayOffId: byBridgeKey("display_always_off"),
       guardSwitch: byBridgeKey("contact_guard"),
     };
   }
@@ -1519,19 +1592,79 @@ class EzaiotThermostatCard extends HTMLElement {
           justify-content: center;
           gap: 4px;
         }
-        .time-box input {
-          width: 36px;
+        .time-box input[type="time"] {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 132px;
+          min-width: 0;
+          height: 34px;
+          padding: 0 8px;
           background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
+          border-radius: 8px;
           color: var(--primary-text-color);
-          text-align: center;
-          font-size: 13px;
-          padding: 6px 2px;
+          font: inherit;
+          font-size: 14px;
+          color-scheme: dark light;
           outline: none;
         }
-        .time-box input:focus {
+        .time-box input[type="time"]:focus {
           border-color: #4da3ff;
+        }
+        .time-box input[type="time"]:disabled {
+          opacity: 0.45;
+        }
+        .dim-times .time-box {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+        .dim-off {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 10px;
+          border-radius: 8px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: rgba(255, 255, 255, 0.04);
+          cursor: pointer;
+          font-size: 13px;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        .dim-off input {
+          flex: none;
+          width: 18px;
+          height: 18px;
+          margin: 0;
+          accent-color: #4da3ff;
+          cursor: pointer;
+        }
+        .dim-off ha-icon {
+          --mdc-icon-size: 18px;
+          color: var(--secondary-text-color);
+        }
+        .dim-off-text {
+          display: flex;
+          flex-direction: column;
+        }
+        .dim-off-sub {
+          display: none;
+          font-size: 11px;
+          color: var(--secondary-text-color);
+        }
+        .dim-grid.always-off .dim-off {
+          border-color: #4da3ff;
+          background: rgba(77, 163, 255, 0.12);
+        }
+        .dim-grid.always-off .dim-off ha-icon {
+          color: #4da3ff;
+        }
+        .dim-grid.always-off .dim-off-sub {
+          display: block;
+        }
+        .dim-grid.always-off .dim-controls {
+          opacity: 0.45;
+          pointer-events: none;
         }
 
         .stepper {
@@ -1736,9 +1869,7 @@ class EzaiotThermostatCard extends HTMLElement {
                 <span>${s.label}</span>
               </div>
               <div class="time-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${s.timeId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${s.timeId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${s.timeId || ""}" />
               </div>
               <div class="stepper" data-temp-entity="${s.tempId || ""}">
                 <button type="button" class="dec">−</button>
@@ -1761,17 +1892,19 @@ class EzaiotThermostatCard extends HTMLElement {
           <div class="dim-right">
             <div class="dim-times">
               <div class="time-box" id="dim-start-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimStartId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${resolved.dimStartId || ""}" />
               </div>
               <span>–</span>
               <div class="time-box" id="dim-end-box">
-                <input type="text" maxlength="2" class="hh" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
-                <span>:</span>
-                <input type="text" maxlength="2" class="mm" data-entity="${resolved.dimEndId || ""}" placeholder="--" />
+                <input type="time" class="tm" data-entity="${resolved.dimEndId || ""}" />
               </div>
             </div>
+            ${resolved.displayOffId ? `
+            <label class="dim-off" id="dim-off">
+              <input type="checkbox" data-entity="${resolved.displayOffId}" />
+              <ha-icon icon="mdi:monitor-off"></ha-icon>
+              <span class="dim-off-text">${tr.display_off}<span class="dim-off-sub">${tr.display_off_on}</span></span>
+            </label>` : ""}
 
             <div class="dim-controls">
               <div class="switch-wrap">
@@ -2185,69 +2318,10 @@ class EzaiotThermostatCard extends HTMLElement {
     if (sig === this._wgSig) return;
     this._wgSig = sig;
 
-    const L = 24, W = 336, H = 16, G = 4, TOP = 14;
-    const x = (min) => L + (min / 1440) * W;
-    const temps = plan.flat().map((s) => s[1]);
-    const color = (tp) => `rgb(${wgRgb(tp).join(",")})`;
-    const fmtT = (tp) => tp.toLocaleString(fmtLocale(hass), { maximumFractionDigits: 1 });
-    const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-    let svg = "";
-    // Jetzt-Schildchen mit Uhrzeit oben auf der Zeitachse (Stundenzahlen darunter weglassen)
-    const pillX = Math.max(L + 13, Math.min(L + W - 13, x(nowMin)));
-    [0, 6, 12, 18, 24].forEach((h) => {
-      const xx = x(h * 60);
-      const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
-      if (Math.abs(xx - pillX) > 18) svg += `<text x="${xx}" y="9" font-size="8" fill="currentColor" opacity="0.6" text-anchor="${anchor}">${h}</text>`;
-      svg += `<line x1="${xx}" x2="${xx}" y1="${TOP - 1}" y2="${TOP + 7 * (H + G) - G}" stroke="currentColor" stroke-opacity="0.12" stroke-width="0.5"/>`;
-    });
-    plan.forEach((day, d) => {
-      const y = TOP + d * (H + G);
-      // Vor dem ersten Zeitfenster gilt das letzte des Vortags
-      const prev = plan[(d + 6) % 7];
-      const carry = prev.length ? prev[prev.length - 1][1] : day.length ? day[day.length - 1][1] : null;
-      const segs = [];
-      if (day.length && day[0][0] > 0 && carry !== null) segs.push([0, day[0][0], carry]);
-      day.forEach((s, i) => segs.push([s[0], i + 1 < day.length ? day[i + 1][0] : 1440, s[1]]));
-      // Nebeneinanderliegende Abschnitte mit gleicher Temperatur zusammenfassen
-      for (let i = segs.length - 1; i > 0; i--) {
-        if (segs[i][2] === segs[i - 1][2]) {
-          segs[i - 1][1] = segs[i][1];
-          segs.splice(i, 1);
-        }
-      }
-      const tap = custom ? " tap" : "";
-      svg += `<g class="wg-row${tap}" data-day="${d}">`;
-      svg += `<text class="wg-day" x="0" y="${y + H - 3.5}" font-size="9" fill="currentColor" font-weight="${d === today ? 700 : 400}" opacity="${d === today ? 1 : 0.75}">${escapeHtml(tr.cm.days[d])}</text>`;
-      segs.forEach(([a, b, tp]) => {
-        if (b <= a) return;
-        const x1 = x(a), w = x(b) - x1;
-        svg += `<rect x="${x1}" y="${y}" width="${w}" height="${H}" fill="${color(tp)}"><title>${escapeHtml(`${tr.cm.days_long[d]} ${hhmm(a)}–${hhmm(b)} · ${fmtT(tp)} °C`)}</title></rect>`;
-        if (w > 20) svg += `<text x="${x1 + w / 2}" y="${y + H - 4.6}" font-size="9" font-weight="600" fill="${wgInk(wgRgb(tp))}" text-anchor="middle" pointer-events="none">${fmtT(tp)}°</text>`;
-      });
-      if (sel === d) svg += `<rect x="${L - 1}" y="${y - 1}" width="${W + 2}" height="${H + 2}" fill="none" stroke="var(--primary-color, #03a9f4)" stroke-width="1.5" rx="2"/>`;
-      // unsichtbare Fläche, damit der ganze Tag antippbar ist
-      svg += `<rect x="0" y="${y - G / 2}" width="${L + W}" height="${H + G}" fill="transparent"/>`;
-      svg += `</g>`;
-    });
-    const ny = TOP + today * (H + G);
-    const nx = x(nowMin);
-    // Vergangene Zeit von heute leicht schraffiert (einzelne Striche, ohne SVG-Muster)
-    for (let a = L - H; a < nx; a += 4) {
-      const s0 = Math.max(0, L - a);
-      const s1 = Math.min(H, nx - a);
-      if (s1 <= s0) continue;
-      svg += `<line x1="${a + s0}" y1="${ny + H - s0}" x2="${a + s1}" y2="${ny + H - s1}" stroke="var(--card-background-color, #1c1c1c)" stroke-opacity="0.55" stroke-width="1.1" pointer-events="none"/>`;
-    }
-    // gestrichelte Hilfslinie von der Uhrzeit bis zum heutigen Tag, dann Linie mit dunklem Rand
-    svg += `<line x1="${nx}" x2="${nx}" y1="${TOP - 2}" y2="${ny}" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 2" pointer-events="none"/>`;
-    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="rgba(0,0,0,0.75)" stroke-width="3.6" pointer-events="none"/>`;
-    svg += `<line x1="${nx}" x2="${nx}" y1="${ny - 2}" y2="${ny + H + 2}" stroke="#fff" stroke-width="1.8" pointer-events="none"><title>${escapeHtml(tr.wg.now)}</title></line>`;
-    svg += `<rect x="${pillX - 13}" y="0.5" width="26" height="10" rx="5" fill="var(--primary-color, #03a9f4)" pointer-events="none"/>`;
-    svg += `<text x="${pillX}" y="8.2" font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle" pointer-events="none">${hhmm(nowMin)}</text>`;
-    const height = TOP + 7 * (H + G);
+    const { svg, height, width, temps, fmtT } = wgSvg(hass, plan, { today, nowMin, sel, tap: !!custom });
     box.innerHTML = `
       <div class="wg-head"><span>${escapeHtml(tr.wg.title)}${preheat ? ` · ${escapeHtml(preheat)}` : ""}</span><span>${custom ? escapeHtml(tr.wg.tap) : `${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C`}</span></div>
-      <svg viewBox="0 0 ${L + W + 2} ${height}" role="img" aria-label="${escapeHtml(tr.wg.title)}">${svg}</svg>`;
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(tr.wg.title)}">${svg}</svg>`;
     if (custom) {
       box.querySelectorAll(".wg-row.tap").forEach((g) =>
         g.addEventListener("click", () => {
@@ -2660,11 +2734,15 @@ class EzaiotThermostatCard extends HTMLElement {
     });
 
     this.shadowRoot.querySelectorAll(".time-box").forEach((box) => {
-      const hh = box.querySelector(".hh");
-      const mm = box.querySelector(".mm");
+      const tm = box.querySelector(".tm");
+      let timer = null;
       const commitTime = () => {
-        const hVal = Math.min(23, Math.max(0, parseInt(hh.value, 10) || 0));
-        const mVal = Math.min(59, Math.max(0, parseInt(mm.value, 10) || 0));
+        if (timer) clearTimeout(timer);
+        timer = null;
+        tm._pending = false;
+        if (!tm.value || !tm.value.includes(":") || tm.value === tm._sent) return;
+        tm._sent = tm.value;
+        const [hVal, mVal] = tm.value.split(":").map((v) => parseInt(v, 10) || 0);
         const slotIdx = Number(box.closest(".slot-row")?.dataset.slot);
         const cw = this._customState();
         if (cw && box.closest(".slot-row") && slotIdx < 6) {
@@ -2677,7 +2755,7 @@ class EzaiotThermostatCard extends HTMLElement {
           });
           return;
         }
-        const entityId = hh.dataset.entity;
+        const entityId = tm.dataset.entity;
         if (!entityId) return;
         const formatted = `${String(hVal).padStart(2, "0")}:${String(mVal).padStart(2, "0")}:00`;
         this._hass.callService("time", "set_value", {
@@ -2685,9 +2763,26 @@ class EzaiotThermostatCard extends HTMLElement {
           time: formatted,
         });
       };
-      hh.addEventListener("change", commitTime);
-      mm.addEventListener("change", commitTime);
+      tm.addEventListener("change", () => {
+        tm._pending = true;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(commitTime, 1200);
+      });
+      tm.addEventListener("blur", () => {
+        if (tm._pending) commitTime();
+      });
+      tm.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") commitTime();
+      });
     });
+
+    // Display immer aus: sofort an die Bridge (die schickt es ans Thermostat)
+    const dimOff = this.shadowRoot.querySelector("#dim-off input");
+    if (dimOff) {
+      dimOff.addEventListener("change", () => {
+        this._hass.callService("switch", dimOff.checked ? "turn_on" : "turn_off", { entity_id: dimOff.dataset.entity });
+      });
+    }
 
     this.shadowRoot.querySelectorAll(".stepper").forEach((stepper) => {
       const entityId = stepper.dataset.tempEntity;
@@ -2932,17 +3027,11 @@ class EzaiotThermostatCard extends HTMLElement {
         const tState = planEntry
           ? `${String(planEntry[0]).padStart(2, "0")}:${String(planEntry[1]).padStart(2, "0")}:00`
           : s.timeId ? hass.states[s.timeId]?.state : null;
-        const hh = row.querySelector(".hh");
-        const mm = row.querySelector(".mm");
-        if (
-          tState &&
-          tState.includes(":") &&
-          this.shadowRoot.activeElement !== hh &&
-          this.shadowRoot.activeElement !== mm
-        ) {
+        const tm = row.querySelector(".tm");
+        if (tState && tState.includes(":") && this.shadowRoot.activeElement !== tm && !tm._pending) {
           const [h, m] = tState.split(":");
-          hh.value = h.padStart(2, "0");
-          mm.value = m.padStart(2, "0");
+          tm.value = `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+          tm._sent = tm.value;
         }
 
         const nState = planEntry ? String(planEntry[2]) : s.tempId ? hass.states[s.tempId]?.state : null;
@@ -2959,19 +3048,19 @@ class EzaiotThermostatCard extends HTMLElement {
         const box = this.shadowRoot.querySelector(boxId);
         if (!box || !entityId) return;
         const st = hass.states[entityId]?.state;
-        const hh = box.querySelector(".hh");
-        const mm = box.querySelector(".mm");
-        if (
-          st &&
-          st.includes(":") &&
-          this.shadowRoot.activeElement !== hh &&
-          this.shadowRoot.activeElement !== mm
-        ) {
+        const tm = box.querySelector(".tm");
+        tm.disabled = alwaysOff;
+        if (st && st.includes(":") && this.shadowRoot.activeElement !== tm && !tm._pending) {
           const [h, m] = st.split(":");
-          hh.value = h.padStart(2, "0");
-          mm.value = m.padStart(2, "0");
+          tm.value = `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+          tm._sent = tm.value;
         }
       };
+      // Display immer aus: Haken setzen, Zeiten und Regler sperren
+      const alwaysOff = !!resolved.displayOffId && hass.states[resolved.displayOffId]?.state === "on";
+      const dimOffBox = this.shadowRoot.querySelector("#dim-off input");
+      if (dimOffBox) dimOffBox.checked = alwaysOff;
+      this.shadowRoot.querySelector(".dim-grid")?.classList.toggle("always-off", alwaysOff);
       updateTimeBox("#dim-start-box", resolved.dimStartId);
       updateTimeBox("#dim-end-box", resolved.dimEndId);
 
@@ -3225,9 +3314,9 @@ window.customCards.push({
 // =====================================================================
 const RC_I18N = {
   de: {
-    name: "EZAIoT Räume (Profile & Pläne)",
+    name: "EZAIoT Heizplan-Zentrale",
     description: "Profile und Wochenpläne für mehrere EZAIoT-Thermostate gleichzeitig einstellen.",
-    title: "Alle Räume",
+    title: "Heizplan-Zentrale",
     rooms: "Räume",
     all: "Alle",
     none: "Keine",
@@ -3249,10 +3338,16 @@ const RC_I18N = {
     mode: "Zeitplan-Modus",
     apply: "Übernehmen",
     week: "Wochenplan",
-    copy_from: "Wochenplan übernehmen von",
+    copy_from: "Plan von",
+    active_mark: "aktiv",
+    loading: "Plan wird geladen …",
     copy_do: "In gewählte Räume kopieren",
-    copy_hint: "Kopiert den Wochenplan (Benutzerdefiniert) des ausgewählten Profils und schaltet die Ziele auf Benutzerdefiniert.",
+    copy_hint: "Kopiert den angezeigten Plan ins aktive Profil der gewählten Räume und stellt dort „{mode}“ ein.",
     slot_title: "Zeitfenster für alle setzen",
+    g_work5: "Mo–Fr",
+    g_we5: "Sa–So",
+    g_work6: "Mo–Sa",
+    g_we6: "So",
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     workdays: "Mo–Fr",
     weekend: "Sa–So",
@@ -3261,7 +3356,15 @@ const RC_I18N = {
     time: "Uhrzeit",
     temperature: "Temperatur",
     slot_do: "Setzen",
-    slot_hint: "Ändert den Wochenplan des ausgewählten Profils. Wirkt im Modus Benutzerdefiniert.",
+    slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil der gewählten Räume (wirkt im Modus Benutzerdefiniert).",
+    slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil der gewählten Räume.",
+    toggle: "Ein- oder ausklappen",
+    display: "Display",
+    display_off: "Display immer aus (0:00–0:00)",
+    display_off_hint: "Gilt für die gewählten Räume und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
+    display_on_done: "Display immer aus",
+    display_off_done: "Display aus 20:00–8:00",
+    e_show_display: "Display anzeigen (immer aus)",
     boost: "Boost",
     boost_start: "Boost starten",
     boost_stop: "Boost beenden",
@@ -3284,6 +3387,7 @@ const RC_I18N = {
     e_preselect: "Anfangs ausgewählt",
     e_pre_all: "Alle Räume",
     e_pre_none: "Keine",
+    e_start_collapsed: "Beim Öffnen immer eingeklappt",
     e_show_mode: "Zeitplan-Modus anzeigen",
     e_show_week: "Wochenplan anzeigen",
     e_show_boost: "Boost anzeigen",
@@ -3297,9 +3401,9 @@ const RC_I18N = {
     import_bad: "Die Datei enthält keine EZAIoT-Profile.",
   },
   en: {
-    name: "EZAIoT Rooms (profiles & plans)",
+    name: "EZAIoT Heating plan hub",
     description: "Set profiles and week plans for several EZAIoT thermostats at once.",
-    title: "All rooms",
+    title: "Heating plan hub",
     rooms: "Rooms",
     all: "All",
     none: "None",
@@ -3321,10 +3425,16 @@ const RC_I18N = {
     mode: "Schedule mode",
     apply: "Apply",
     week: "Week plan",
-    copy_from: "Copy week plan from",
+    copy_from: "Plan of",
+    active_mark: "active",
+    loading: "Loading plan …",
     copy_do: "Copy to selected rooms",
-    copy_hint: "Copies the week plan (Custom) of the selected profile and switches the targets to Custom.",
+    copy_hint: "Copies the plan shown into the active profile of the selected rooms and sets “{mode}” there.",
     slot_title: "Set a slot for all",
+    g_work5: "Mon–Fri",
+    g_we5: "Sat–Sun",
+    g_work6: "Mon–Sat",
+    g_we6: "Sun",
     days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
     workdays: "Mon–Fri",
     weekend: "Sat–Sun",
@@ -3333,7 +3443,15 @@ const RC_I18N = {
     time: "Time",
     temperature: "Temperature",
     slot_do: "Set",
-    slot_hint: "Changes the week plan of the selected profile. Applies in Custom mode.",
+    slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected rooms (applies in Custom mode).",
+    slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected rooms.",
+    toggle: "Collapse or expand",
+    display: "Display",
+    display_off: "Display always off (0:00–0:00)",
+    display_off_hint: "Applies to the selected rooms and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
+    display_on_done: "Display always off",
+    display_off_done: "Display off 20:00–8:00",
+    e_show_display: "Show display (always off)",
     boost: "Boost",
     boost_start: "Start boost",
     boost_stop: "Stop boost",
@@ -3355,6 +3473,7 @@ const RC_I18N = {
     e_preselect: "Initially selected",
     e_pre_all: "All rooms",
     e_pre_none: "None",
+    e_start_collapsed: "Always collapsed when opening",
     e_show_mode: "Show schedule mode",
     e_show_week: "Show week plan",
     e_show_boost: "Show boost",
@@ -3371,11 +3490,57 @@ const RC_I18N = {
 const rcT = (hass) => RC_I18N[detectLang(hass)];
 
 const RC_DEMO = [
-  { id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
-  { id: "demo.bath", name: "Bad", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Normal", mode: "custom", temp: 23.4, heating: false },
-  { id: "demo.office", name: "Büro", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Homeoffice", mode: "7", temp: 20.1, heating: true, boost: true },
+  { displayOff: "demo.living_display", id: "demo.living", name: "Wohnzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Normal", mode: "5_2", temp: 21.2, heating: true },
+  { id: "demo.bath", name: "Bad", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Normal", mode: "custom", temp: 23.4, heating: false, displayOff: "demo.bath_display", displayOffOn: true },
+  { displayOff: "demo.office_display", id: "demo.office", name: "Büro", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Homeoffice", icon: "mdi:laptop" }], selected: "Homeoffice", mode: "7", temp: 20.1, heating: true, boost: true },
   { id: "demo.kids", name: "Kinderzimmer", profiles: [{ name: "Normal", icon: "mdi:home-outline", default: true }, { name: "Urlaub", icon: "mdi:beach" }], selected: "Urlaub", mode: "5_2", temp: 19.6, heating: false },
 ];
+
+// Beispiel-Zeitpläne für die Vorschau (8 Zeitfenster: 6 Werktage, 2 Wochenende)
+const RC_DEMO_SLOTS = {
+  normal: [[6, 0, 21], [8, 30, 18], [12, 0, 20], [14, 0, 18], [17, 0, 21.5], [22, 0, 17.5], [8, 0, 21], [22, 30, 17.5]],
+  away: [[6, 0, 17], [8, 30, 17], [12, 0, 17], [14, 0, 17], [17, 0, 17], [22, 0, 16], [8, 0, 17], [22, 30, 16]],
+  office: [[6, 30, 21], [9, 0, 21.5], [12, 0, 21.5], [14, 0, 21.5], [17, 30, 22], [22, 0, 18], [8, 30, 21], [23, 0, 18]],
+};
+
+/** Wochenplan aus dem Geräte-Zeitplan: Werktage = Zeitfenster 1–6, Sa/So = Tag und Nacht (wie die Bridge). */
+const rcWeekFromSlots = (slots) => {
+  const night = slots[7];
+  const nm = night[0] * 60 + night[1];
+  const we = [slots[6], night, ...[1, 2, 3, 4].map((i) => {
+    const m = Math.min(nm + i, 1439);
+    return [Math.floor(m / 60), m % 60, night[2]];
+  })];
+  const week = {};
+  for (let d = 0; d < 7; d++) week[String(d)] = (d >= 5 ? we : slots.slice(0, 6)).map((s) => [...s]);
+  return week;
+};
+
+/** Plan eines Profils (aus export_profiles) für die Wochenübersicht im gewünschten Modus. */
+const rcPlan = (prof, mode) => {
+  if (!prof || !Array.isArray(prof.slots) || prof.slots.length < 8) return null;
+  const conv = (arr) =>
+    (arr || [])
+      .map((s) => [Number(s[0]) * 60 + Number(s[1]), Number(s[2])])
+      .filter((s) => !isNaN(s[0]) && !isNaN(s[1]))
+      .sort((a, b) => a[0] - b[0]);
+  if (mode === "custom") {
+    const week = prof.week || rcWeekFromSlots(prof.slots);
+    return [0, 1, 2, 3, 4, 5, 6].map((d) => conv(week[String(d)]));
+  }
+  const work = conv(prof.slots.slice(0, 6));
+  const we = conv(prof.slots.slice(6, 8));
+  if (mode === "7") return Array(7).fill(work);
+  if (mode === "6_1") return [work, work, work, work, work, work, we];
+  return [work, work, work, work, work, we, we];
+};
+
+/** Tage einer Gruppe im Geräte-Zeitplan (work = Zeitfenster 1–6, we = 7/8). */
+const rcGroupDays = (mode, group) => {
+  if (mode === "7") return [];
+  const split = mode === "6_1" ? 6 : 5;
+  return [0, 1, 2, 3, 4, 5, 6].filter((d) => (group === "we" ? d >= split : d < split));
+};
 
 /** Lang drücken (eigenständig für die Raum-Karte). */
 const rcLongPress = (el, fn, delay = 500) => {
@@ -3410,6 +3575,11 @@ const rcLongPress = (el, fn, delay = 500) => {
 const rcRooms = (hass, config) => {
   const states = hass?.states || {};
   const entities = hass?.entities || {};
+  // Schalter 'Display immer aus' der Bridge je Gerät
+  const displayOff = {};
+  for (const [eid, e] of Object.entries(entities)) {
+    if (e?.platform === "ezaiot_bridge" && e.translation_key === "display_always_off" && e.device_id) displayOff[e.device_id] = eid;
+  }
   const wanted = Array.isArray(config?.entities) && config.entities.length ? config.entities : null;
   const rooms = Object.keys(states)
     .filter((id) => id.startsWith("select.") && entities[id]?.platform === "ezaiot_bridge" && states[id]?.attributes?.climate_entity)
@@ -3428,6 +3598,8 @@ const rcRooms = (hass, config) => {
         temp: climate?.attributes?.current_temperature,
         heating: climate?.attributes?.hvac_action === "heating",
         hvac: climate?.state,
+        displayOff: displayOff[entities[id]?.device_id] || null,
+        displayOffOn: states[displayOff[entities[id]?.device_id]]?.state === "on",
       };
     })
     .filter((r) => !wanted || wanted.includes(r.climate) || wanted.includes(r.id));
@@ -3446,7 +3618,9 @@ class EzaiotRoomsCard extends HTMLElement {
   }
 
   setConfig(config) {
-    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...(config || {}) };
+    const before = this.config?.start_collapsed;
+    this.config = { preselect: "all", show_mode: true, show_week: true, show_boost: true, show_display: true, ...(config || {}) };
+    if (before !== this.config.start_collapsed) this._collapsed = undefined;
     this._sel = null;
     this._sig = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -3479,7 +3653,16 @@ class EzaiotRoomsCard extends HTMLElement {
     // nicht mehr vorhandene Räume entfernen
     for (const id of [...this._sel]) if (!list.some((r) => r.id === id)) this._sel.delete(id);
     if (!this._ui) {
-      this._ui = { editing: null, adding: false, week: { days: [0, 1, 2, 3, 4], slot: 1, time: "", temp: "" }, msg: "", ok: "" };
+      this._ui = {
+        editing: null,
+        adding: false,
+        mode: null,
+        modeTouched: false,
+        // time/temp: null = Vorgabe aus dem angezeigten Plan
+        week: { source: null, days: [0, 1, 2, 3, 4], slot: 1, group: "work", dslot: 1, time: null, temp: null },
+        msg: "",
+        ok: "",
+      };
     }
     return { list, demo, chosen: list.filter((r) => this._sel.has(r.id)) };
   }
@@ -3506,6 +3689,115 @@ class EzaiotRoomsCard extends HTMLElement {
     return [...map.values()];
   }
 
+  // ---------------------------------------------------------------- Ein-/Ausklappen
+  _collapseKey() {
+    return `ezaiot-rooms-collapsed:${this.config.title || ""}:${(this.config.entities || []).join(",")}`;
+  }
+
+  // start_collapsed: true -> beim Öffnen immer eingeklappt, sonst wird der letzte Zustand gemerkt
+  _isCollapsed() {
+    if (this._collapsed === undefined) {
+      if (this.config.start_collapsed === true) this._collapsed = true;
+      else {
+        try {
+          this._collapsed = window.localStorage.getItem(this._collapseKey()) === "1";
+        } catch (e) {
+          this._collapsed = false;
+        }
+      }
+    }
+    return this._collapsed;
+  }
+
+  _toggleCollapsed() {
+    const collapsed = !this._isCollapsed();
+    this._collapsed = collapsed;
+    if (this.config.start_collapsed !== true) {
+      try {
+        window.localStorage.setItem(this._collapseKey(), collapsed ? "1" : "0");
+      } catch (e) {
+        /* privater Modus: nur merken, solange die Seite offen ist */
+      }
+    }
+    // nur Klassen umschalten, damit die Animation läuft
+    this.shadowRoot.querySelector(".panel")?.classList.toggle("collapsed", collapsed);
+    this.shadowRoot.querySelector(".wrap")?.classList.toggle("collapsed", collapsed);
+    this.shadowRoot.querySelector(".head")?.setAttribute("aria-expanded", String(!collapsed));
+  }
+
+  // ---------------------------------------------------------------- Wochenplan
+  /** Angezeigter Plan: Raum und Profil (Standard: erster gewählter Raum mit seinem aktiven Profil). */
+  _source(list, chosen) {
+    let parsed = null;
+    try {
+      parsed = this._ui.week.source ? JSON.parse(this._ui.week.source) : null;
+    } catch (e) {
+      parsed = null;
+    }
+    if (parsed) {
+      const room = list.find((r) => r.id === parsed[0]);
+      if (room && room.profiles.some((p) => p.name === parsed[1])) return { room, name: parsed[1] };
+    }
+    const room = [...chosen, ...list].find((r) => r.profiles.length);
+    if (!room) return null;
+    const name = room.profiles.some((p) => p.name === room.selected) ? room.selected : room.profiles[0].name;
+    return { room, name };
+  }
+
+  _sourceMode(src) {
+    if (!src) return "5_2";
+    if (src.name === src.room.selected && src.room.mode) return src.room.mode;
+    return src.room.profiles.find((p) => p.name === src.name)?.mode || "5_2";
+  }
+
+  /** Profile eines Raums (export_profiles), zwischengespeichert. */
+  _planData(room) {
+    if (this._demo) return this._demoPlan(room);
+    this._plans = this._plans || {};
+    const key = this._hass.states[room.id]?.last_updated;
+    const c = this._plans[room.id];
+    const stale = !c || c.key !== key || c.dirty || Date.now() - c.at > 120000;
+    if (stale && !c?.loading) this._fetchPlan(room, key);
+    return c?.data || null;
+  }
+
+  async _fetchPlan(room, key) {
+    const c = { ...(this._plans[room.id] || {}), loading: true, key, dirty: false, at: Date.now() };
+    this._plans[room.id] = c;
+    try {
+      const res = await this._hass.callWS({
+        type: "call_service",
+        domain: "ezaiot_bridge",
+        service: "export_profiles",
+        target: { entity_id: room.id },
+        return_response: true,
+      });
+      c.data = res?.response?.[room.id] || null;
+    } catch (err) {
+      c.data = c.data || null;
+    }
+    c.loading = false;
+    c.at = Date.now();
+    this._planVer = (this._planVer || 0) + 1;
+    this._render();
+  }
+
+  _demoPlan(room) {
+    const kind = (name) => (/urlaub|vacation/i.test(name) ? "away" : /office/i.test(name) ? "office" : "normal");
+    return {
+      selected: room.selected,
+      profiles: room.profiles.map((p) => {
+        const slots = RC_DEMO_SLOTS[kind(p.name)].map((s) => [...s]);
+        const week = rcWeekFromSlots(slots);
+        if (room.mode === "custom") {
+          week["2"] = [[6, 0, 21], [8, 30, 18], [13, 0, 21], [15, 0, 18], [17, 0, 22], [22, 0, 17.5]];
+          week["4"][4] = [16, 0, 22];
+        }
+        return { name: p.name, mode: p.name === room.selected ? room.mode : "5_2", slots, week };
+      }),
+    };
+  }
+
   // ---------------------------------------------------------------- Aktionen
   /** Dienst für mehrere Räume nacheinander aufrufen, Ergebnis als Text. */
   async _run(what, rooms, service, dataFor, skipped = []) {
@@ -3527,13 +3819,15 @@ class EzaiotRoomsCard extends HTMLElement {
     const failed = [];
     for (const r of rooms) {
       try {
-        await this._hass.callService("ezaiot_bridge", service, { entity_id: r.id, ...(dataFor ? dataFor(r) : {}) });
+        const [domain, name] = service.includes(".") ? service.split(".") : ["ezaiot_bridge", service];
+        await this._hass.callService(domain, name, { entity_id: r.id, ...(dataFor ? dataFor(r) : {}) });
         ok += 1;
       } catch (err) {
         failed.push(`${r.name} (${err?.message || err})`);
       }
     }
     this._busy = false;
+    for (const r of rooms) if (this._plans?.[r.id]) this._plans[r.id].dirty = true;
     const parts = [fmt(tr.done, { what, ok, rooms: ok === 1 ? tr.room_one : tr.room_many })];
     if (skipped.length) parts.push(fmt(tr.skipped, { list: skipped.join(", ") }));
     this._ui.ok = parts.join(" · ");
@@ -3557,7 +3851,18 @@ class EzaiotRoomsCard extends HTMLElement {
     if (!this.shadowRoot || !this._hass || !this.config) return;
     const { list, demo, chosen } = this._data();
     this._demo = demo;
-    const sig = JSON.stringify([list, [...this._sel], this._ui, !!this._busy, detectLang(this._hass), this.config]);
+    const ui0 = this._ui;
+    // Angezeigter Plan (Raum · Profil); der Modus folgt ihm, bis er von Hand gewählt wird
+    const src = this.config.show_week || this.config.show_mode ? this._source(list, chosen) : null;
+    if (!ui0.modeTouched || !this.config.show_mode) ui0.mode = this._sourceMode(src);
+    const w0 = ui0.week;
+    if (ui0.mode === "7") w0.group = "work";
+    const allowed = w0.group === "we" ? [7, 8] : [1, 2, 3, 4, 5, 6];
+    if (!allowed.includes(Number(w0.dslot))) w0.dslot = allowed[0];
+    const pdata = src && this.config.show_week ? this._planData(src.room) : null;
+    const minute = Math.floor(Date.now() / 60000);
+    const sig = JSON.stringify([list, [...this._sel], this._ui, !!this._busy, detectLang(this._hass), this.config,
+      this._planVer || 0, minute, src && [src.room.id, src.name], !!pdata]);
     if (!force && sig === this._sig) return;
     // Eingaben nicht zerstören, solange getippt wird
     const active = this.shadowRoot.activeElement;
@@ -3628,21 +3933,82 @@ class EzaiotRoomsCard extends HTMLElement {
       : "";
 
     const w = ui.week;
-    const slotNames = SLOT_META.slice(0, 6).map((s, i) => `${i + 1} · ${tt.slots[s.key]}`);
+    const viewMode = ui.mode || "5_2";
+    const custom = viewMode === "custom";
+    const prof = pdata?.profiles?.find((p) => p.name === src?.name) || null;
+    const plan = rcPlan(prof, viewMode);
+    let graph = "";
+    if (plan && plan.some((d) => d.length)) {
+      const now = new Date();
+      const selDays = custom ? w.days : rcGroupDays(viewMode, w.group);
+      const { svg, height, width, temps, fmtT } = wgSvg(this._hass, plan, {
+        today: (now.getDay() + 6) % 7,
+        nowMin: now.getHours() * 60 + now.getMinutes(),
+        sel: selDays,
+        tap: viewMode !== "7",
+      });
+      graph = `<div class="wg"><div class="wg-head"><span>${esc(tt.wg.title)} · ${esc(tt.modes[viewMode] || viewMode)}</span>
+          <span>${fmtT(Math.min(...temps))}–${fmtT(Math.max(...temps))} °C</span></div>
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(tt.wg.title)}">${svg}</svg></div>`;
+    } else if (src && !pdata) graph = `<div class="hint">${esc(tr.loading)}</div>`;
+
+    const srcVal = src ? JSON.stringify([src.room.id, src.name]) : "";
+    const srcOptions = list
+      .filter((r) => r.profiles.length)
+      .map((r) => `<optgroup label="${esc(r.name)}">${r.profiles
+        .map((p) => {
+          const v = JSON.stringify([r.id, p.name]);
+          const mark = p.name === r.selected ? ` (${tr.active_mark})` : "";
+          return `<option value="${esc(v)}" ${v === srcVal ? "selected" : ""}>${esc(`${r.name} · ${p.name}${mark}`)}</option>`;
+        })
+        .join("")}</optgroup>`)
+      .join("");
+
+    // Vorgabe für Uhrzeit und Temperatur aus dem angezeigten Plan
+    let entry = null;
+    if (prof && custom) entry = (prof.week || rcWeekFromSlots(prof.slots))[String(w.days[0] ?? 0)]?.[Number(w.slot) - 1] || null;
+    else if (prof) entry = prof.slots?.[Number(w.dslot) - 1] || null;
+    const defTime = entry ? `${String(entry[0]).padStart(2, "0")}:${String(entry[1]).padStart(2, "0")}` : "";
+    const defTemp = entry ? String(entry[2]) : "";
+    const slotLabel = (n) => `${n} · ${tt.slots[SLOT_META[n - 1].key]}`;
+    let picker;
+    if (custom) {
+      picker = `<div class="days">${tr.days.map((d, i) => `<button type="button" class="day ${w.days.includes(i) ? "on" : ""}" data-day="${i}">${esc(d)}</button>`).join("")}</div>
+          <div class="days presets"><button type="button" data-preset="work">${esc(tr.workdays)}</button><button type="button" data-preset="weekend">${esc(tr.weekend)}</button><button type="button" data-preset="all">${esc(tr.every_day)}</button></div>
+          <div class="row"><label>${esc(tr.slot)}</label><select data-f="slot">${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${Number(w.slot) === n ? "selected" : ""}>${esc(slotLabel(n))}</option>`).join("")}</select></div>`;
+    } else {
+      const groups = viewMode === "7" ? [] : viewMode === "6_1" ? [["work", tr.g_work6], ["we", tr.g_we6]] : [["work", tr.g_work5], ["we", tr.g_we5]];
+      const nums = w.group === "we" ? [7, 8] : [1, 2, 3, 4, 5, 6];
+      picker = `${groups.length
+          ? `<div class="days groups">${groups.map(([g, label]) => `<button type="button" class="day ${w.group === g ? "on" : ""}" data-group="${g}">${esc(label)}</button>`).join("")}</div>`
+          : `<div class="sub">${esc(tr.every_day)}</div>`}
+          <div class="row"><label>${esc(tr.slot)}</label><select data-f="dslot">${nums.map((n) => `<option value="${n}" ${Number(w.dslot) === n ? "selected" : ""}>${esc(slotLabel(n))}</option>`).join("")}</select></div>`;
+    }
     const weekSection = this.config.show_week
       ? `<div class="section"><div class="stitle">${esc(tr.week)}</div>
-          <div class="sub">${esc(tr.copy_from)}</div>
-          <div class="row"><select data-f="source">${list.map((r) => `<option value="${esc(r.id)}" ${w.source === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
-          <button type="button" data-a="copy">${esc(tr.copy_do)}</button></div>
-          <div class="hint">${esc(tr.copy_hint)}</div>
+          <div class="row"><label>${esc(tr.copy_from)}</label><select data-f="source">${srcOptions}</select></div>
+          ${graph}
+          <div class="actions left"><button type="button" class="iconbtn" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon> ${esc(tr.copy_do)}</button></div>
+          <div class="hint">${esc(fmt(tr.copy_hint, { mode: tt.modes[viewMode] || viewMode }))}</div>
           <div class="sub">${esc(tr.slot_title)}</div>
-          <div class="days">${tr.days.map((d, i) => `<button type="button" class="day ${w.days.includes(i) ? "on" : ""}" data-day="${i}">${esc(d)}</button>`).join("")}</div>
-          <div class="days presets"><button type="button" data-preset="work">${esc(tr.workdays)}</button><button type="button" data-preset="weekend">${esc(tr.weekend)}</button><button type="button" data-preset="all">${esc(tr.every_day)}</button></div>
-          <div class="row"><label>${esc(tr.slot)}</label><select data-f="slot">${slotNames.map((n, i) => `<option value="${i + 1}" ${Number(w.slot) === i + 1 ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
-          <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time)}">
-          <label class="short">${esc(tr.temperature)}</label><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp)}" placeholder="°C"></div>
+          ${picker}
+          <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}"></div>
+          <div class="row"><label>${esc(tr.temperature)}</label><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}" placeholder="°C"></div>
           <div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>
-          <div class="hint">${esc(tr.slot_hint)}</div></div>`
+          <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
+      : "";
+
+    // Display immer aus (nur Räume mit dem Schalter der Bridge)
+    const withDisp = chosen.filter((r) => r.displayOff);
+    const nOff = withDisp.filter((r) => r.displayOffOn).length;
+    const dState = withDisp.length && nOff === withDisp.length ? "all" : nOff ? "some" : "none";
+    const dIcon = { all: "mdi:checkbox-marked", some: "mdi:minus-box", none: "mdi:checkbox-blank-outline" }[dState];
+    const displaySection = this.config.show_display !== false && list.some((r) => r.displayOff)
+      ? `<div class="section"><div class="stitle">${esc(tr.display)}</div>
+          <button type="button" class="checkrow ${dState}" data-a="display-off" ${withDisp.length ? "" : "disabled"}>
+            <ha-icon icon="${dIcon}"></ha-icon><span class="pname">${esc(tr.display_off)}</span>
+            <span class="pcount">${esc(fmt(tr.count, { n: nOff, total: withDisp.length }))}</span></button>
+          <div class="hint">${esc(tr.display_off_hint)}</div></div>`
       : "";
 
     const anyBoost = chosen.some((r) => r.boost);
@@ -3660,21 +4026,26 @@ class EzaiotRoomsCard extends HTMLElement {
           <div class="hint">${esc(tr.backup_hint)}</div></div>`
       : "";
 
-    const body = list.length
-      ? `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span>
-          <span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span></div>
-        ${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
+    const collapsed = this._isCollapsed();
+    const head = `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">
+        <span class="hicon"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span>
+        <span class="title">${esc(this.config.title || tr.title)}</span>
+        ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}
+        <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>`;
+    const inner = list.length
+      ? `${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
         <div class="row tight"><span class="stitle grow">${esc(tr.rooms)}</span>
           <button type="button" class="small" data-a="sel-all">${esc(tr.all)}</button><button type="button" class="small" data-a="sel-none">${esc(tr.none)}</button></div>
         <div class="rooms">${roomChips}</div>
         <div class="section"><div class="stitle">${esc(tr.profiles)}</div>
           <div class="plist">${profileItems}${adding}</div>
           <div class="hint">${esc(tr.profiles_hint)}</div></div>
-        ${modeSection}${weekSection}${boostSection}${backupSection}
+        ${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
-      : `<div class="head"><span class="title">${esc(this.config.title || tr.title)}</span></div><div class="hint">${esc(tr.no_rooms)}</div>`;
+      : `<div class="hint">${esc(tr.no_rooms)}</div>`;
+    const body = `${head}<div class="panel ${collapsed ? "collapsed" : ""}"><div class="panel-inner">${inner}</div></div>`;
 
-    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""}">${body}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""} ${collapsed ? "collapsed" : ""}">${body}</div></ha-card>`;
     this._bind(list, chosen, profiles);
   }
 
@@ -3705,20 +4076,39 @@ class EzaiotRoomsCard extends HTMLElement {
       b.addEventListener("click", () => {
         const d = Number(b.dataset.day);
         ui.week.days = ui.week.days.includes(d) ? ui.week.days.filter((x) => x !== d) : [...ui.week.days, d].sort();
+        ui.week.time = ui.week.temp = null;
         this._render(true);
       })
     );
     root.querySelectorAll("[data-preset]").forEach((b) =>
       b.addEventListener("click", () => {
         ui.week.days = { work: [0, 1, 2, 3, 4], weekend: [5, 6], all: [0, 1, 2, 3, 4, 5, 6] }[b.dataset.preset];
+        ui.week.time = ui.week.temp = null;
         this._render(true);
+      })
+    );
+    // Geräte-Zeitplan: Werktage oder Wochenende
+    const setGroup = (g) => {
+      ui.week.group = g;
+      ui.week.dslot = g === "we" ? 7 : 1;
+      ui.week.time = ui.week.temp = null;
+      this._render(true);
+    };
+    root.querySelectorAll("[data-group]").forEach((b) => b.addEventListener("click", () => setGroup(b.dataset.group)));
+    // Tag in der Wochenübersicht antippen: diesen Tag (bzw. seine Gruppe) bearbeiten
+    root.querySelectorAll(".wg .wg-row.tap").forEach((g) =>
+      g.addEventListener("click", () => {
+        const d = Number(g.dataset.day);
+        if (ui.mode === "custom") {
+          ui.week.days = [d];
+          ui.week.time = ui.week.temp = null;
+          return this._render(true);
+        }
+        setGroup(rcGroupDays(ui.mode, "we").includes(d) ? "we" : "work");
       })
     );
     // Eingaben merken, damit ein neues Zeichnen sie nicht verliert
     const keep = {
-      mode: (v) => (ui.mode = v),
-      source: (v) => (ui.week.source = v),
-      slot: (v) => (ui.week.slot = Number(v)),
       time: (v) => (ui.week.time = v),
       temp: (v) => (ui.week.temp = v),
       new: (v) => (ui.newName = v),
@@ -3733,8 +4123,28 @@ class EzaiotRoomsCard extends HTMLElement {
         inp.addEventListener("change", () => f(inp.value));
       }
     });
-    if (!ui.mode) ui.mode = root.querySelector("[data-f=mode]")?.value;
-    if (!ui.week.source) ui.week.source = root.querySelector("[data-f=source]")?.value;
+    // Auswahllisten: neu zeichnen (Plan, Vorgabe für Uhrzeit/Temperatur)
+    const pick = {
+      mode: (v) => {
+        ui.mode = v;
+        ui.modeTouched = true;
+      },
+      source: (v) => {
+        ui.week.source = v;
+        ui.modeTouched = false;
+      },
+      slot: (v) => (ui.week.slot = Number(v)),
+      dslot: (v) => (ui.week.dslot = Number(v)),
+    };
+    root.querySelectorAll("select[data-f]").forEach((sel) => {
+      const f = pick[sel.dataset.f];
+      if (!f) return;
+      sel.addEventListener("change", () => {
+        f(sel.value);
+        ui.week.time = ui.week.temp = null;
+        this._render(true);
+      });
+    });
     root.querySelectorAll("input[type=text]").forEach((inp) =>
       inp.addEventListener("keydown", (e) => {
         if (e.key === "Enter") inp.parentElement.querySelector("button.primary")?.click();
@@ -3746,6 +4156,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
     root.querySelectorAll("[data-a]").forEach((b) =>
       b.addEventListener("click", async () => {
+        if (b.dataset.a === "toggle") return this._toggleCollapsed();
         if (this._busy) return;
         const a = b.dataset.a;
         const name = b.dataset.name;
@@ -3821,25 +4232,46 @@ class EzaiotRoomsCard extends HTMLElement {
           return this._run(t(this._hass).modes[mode], chosen, "set_schedule_mode", () => ({ mode }));
         }
         if (a === "copy") {
-          const source = root.querySelector("[data-f=source]")?.value;
-          const src = list.find((r) => r.id === source);
-          return this._run(`${tr.week} ← ${src?.name || ""}`, chosen.filter((r) => r.id !== source), "copy_custom_week", () => ({ source }));
+          // angezeigten Plan (Raum · Profil, im gewählten Modus) ins aktive Profil der Ziele
+          const src = this._source(list, chosen);
+          if (!src) return;
+          const mode = ui.mode || this._sourceMode(src);
+          const targets = chosen.filter((r) => !(r.id === src.room.id && r.selected === src.name));
+          return this._run(`${tr.week} ← ${src.room.name} · ${src.name}`, targets, "copy_schedule", () => ({ source: src.room.id, profile: src.name, mode }));
         }
         if (a === "slot") {
           const w = ui.week;
-          if (!w.days.length) {
+          const custom = ui.mode === "custom";
+          const time = root.querySelector("input[data-f=time]")?.value || "";
+          const temp = root.querySelector("input[data-f=temp]")?.value ?? "";
+          if (custom && !w.days.length) {
             ui.msg = tr.pick_days;
             return this._render(true);
           }
-          if (!w.time && w.temp === "") {
+          if (!time && temp === "") {
             ui.msg = tr.pick_value;
             return this._render(true);
           }
-          const data = { day: w.days, slot: Number(w.slot) };
-          if (w.time) data.time = w.time;
-          if (w.temp !== "") data.temperature = Number(w.temp);
-          const label = `${tr.slot} ${w.slot} (${w.days.map((d) => tr.days[d]).join(", ")})`;
-          return this._run(label, chosen, "set_custom_slot", () => data);
+          const data = custom ? { day: w.days, slot: Number(w.slot) } : { slot: Number(w.dslot) };
+          if (time) data.time = time;
+          if (temp !== "") data.temperature = Number(temp);
+          const six = ui.mode === "6_1";
+          const where = custom
+            ? w.days.map((d) => tr.days[d]).join(", ")
+            : ui.mode === "7"
+              ? tr.every_day
+              : w.group === "we" ? (six ? tr.g_we6 : tr.g_we5) : (six ? tr.g_work6 : tr.g_work5);
+          const label = `${tr.slot} ${custom ? w.slot : w.dslot} (${where})`;
+          w.time = w.temp = null;
+          return this._run(label, chosen, custom ? "set_custom_slot" : "set_schedule_slot", () => data);
+        }
+        if (a === "display-off") {
+          const withDisp = chosen.filter((r) => r.displayOff);
+          const turnOn = !withDisp.every((r) => r.displayOffOn);
+          const targets = withDisp.filter((r) => r.displayOffOn !== turnOn);
+          const skipped = chosen.filter((r) => !r.displayOff).map((r) => r.name);
+          return this._run(turnOn ? tr.display_on_done : tr.display_off_done, targets, turnOn ? "switch.turn_on" : "switch.turn_off",
+            (r) => ({ entity_id: r.displayOff }), skipped);
         }
         if (a === "boost-start") return this._run(tr.boost, chosen, "start_boost");
         if (a === "boost-stop") return this._run(tr.boost_stop, chosen.filter((r) => r.boost), "stop_boost");
@@ -3956,8 +4388,11 @@ class EzaiotRoomsCard extends HTMLElement {
   static get styles() {
     return `
       ha-card { overflow: hidden; }
-      .wrap { padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
-      .head { display: flex; align-items: baseline; gap: 8px; }
+      .wrap { padding: 16px; display: flex; flex-direction: column; font-size: 14px; transition: padding 0.25s ease; }
+      .wrap.collapsed { padding: 10px; }
+      .panel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.25s ease, opacity 0.25s ease; }
+      .panel > .panel-inner { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+      .panel.collapsed { grid-template-rows: 0fr; opacity: 0; }
       .title { font-size: 20px; font-weight: 500; flex: 1 1 auto; }
       .count, .hint, .sub { color: var(--secondary-text-color); font-size: 12px; }
       .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 6px; }
@@ -3970,8 +4405,7 @@ class EzaiotRoomsCard extends HTMLElement {
         background: rgba(127, 127, 127, 0.08); border: 1px solid rgba(127, 127, 127, 0.15); }
       .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
       .row.tight { flex-wrap: nowrap; }
-      .row label { min-width: 70px; color: var(--secondary-text-color); font-size: 13px; }
-      .row label.short { min-width: 0; }
+      .row label { min-width: 84px; color: var(--secondary-text-color); font-size: 13px; }
       .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
       button { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.25);
         background: rgba(127, 127, 127, 0.12); color: var(--primary-text-color); font: inherit; font-size: 13px; cursor: pointer;
@@ -3979,7 +4413,33 @@ class EzaiotRoomsCard extends HTMLElement {
       button.small { height: 30px; padding: 0 10px; }
       button.primary { background: #43a047; border-color: #43a047; color: #fff; }
       button.icon { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
-      button.boost { display: inline-flex; align-items: center; gap: 6px; }
+      button.boost, button.iconbtn { display: inline-flex; align-items: center; gap: 6px; }
+      button.head { width: 100%; height: auto; min-height: 40px; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none;
+        display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px;
+        transition: background 0.25s ease, border-color 0.25s ease, padding 0.25s ease, box-shadow 0.25s ease; }
+      button.head:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 4px; }
+      .head .hicon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); --mdc-icon-size: 22px; }
+      .head .count { white-space: nowrap; }
+      .head .chev { flex: none; --mdc-icon-size: 24px; color: var(--secondary-text-color); transition: transform 0.25s ease; transform: rotate(180deg); }
+      /* eingeklappt: deutlich als Button */
+      .head[aria-expanded="false"] { padding: 10px 12px; background: rgba(127, 127, 127, 0.14); border-color: rgba(127, 127, 127, 0.35);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+      .head[aria-expanded="false"]:hover { background: rgba(127, 127, 127, 0.22); }
+      .head[aria-expanded="false"]:active { transform: scale(0.99); }
+      .head[aria-expanded="false"] .chev { transform: rotate(0deg); width: 32px; height: 32px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; background: rgba(127, 127, 127, 0.2); color: var(--primary-text-color); }
+      .checkrow { width: 100%; height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; }
+      .checkrow ha-icon { --mdc-icon-size: 22px; flex: none; color: var(--secondary-text-color); }
+      .checkrow.all { border-color: #43a047; background: rgba(67, 160, 71, 0.18); }
+      .checkrow.all ha-icon, .checkrow.some ha-icon { color: #43a047; }
+      .checkrow.some { border-color: #43a047; box-shadow: inset 4px 0 0 #43a047; }
+      .checkrow:disabled { opacity: 0.5; cursor: default; }
+      .wg-head { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; font-size: 12px;
+        color: var(--secondary-text-color); margin-bottom: 4px; }
+      .wg svg { display: block; width: 100%; height: auto; }
+      .wg .wg-row.tap { cursor: pointer; }
+      .wg .wg-row.tap:hover .wg-day { fill: var(--primary-color, #03a9f4); }
       ha-icon { --mdc-icon-size: 18px; }
       .room { height: auto; min-height: 52px; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px;
         transition: background 0.2s, border-color 0.2s; }
@@ -4011,6 +4471,7 @@ class EzaiotRoomsCard extends HTMLElement {
       input[type=number] { flex: 0 1 90px; }
       .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
       .days.presets { grid-template-columns: repeat(3, 1fr); }
+      .days.groups { grid-template-columns: repeat(2, 1fr); }
       .day { padding: 0; }
       .day.on { background: #ef6c00; border-color: #ef6c00; color: #fff; }
       .ok { color: #66bb6a; font-size: 12px; }
@@ -4045,6 +4506,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
         const value = { ...ev.detail.value };
         if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
         if (!value.title) delete value.title;
+        if (value.start_collapsed !== true) delete value.start_collapsed;
         this._config = value;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
       });
@@ -4055,12 +4517,14 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "title", selector: { text: {} } },
       { name: "entities", selector: { entity: { multiple: true, domain: "climate", include_entities: climates } } },
       { name: "preselect", selector: { select: { mode: "dropdown", options: [{ value: "all", label: tr.e_pre_all }, { value: "none", label: tr.e_pre_none }] } } },
+      { name: "start_collapsed", selector: { boolean: {} } },
       { name: "show_mode", selector: { boolean: {} } },
       { name: "show_week", selector: { boolean: {} } },
+      { name: "show_display", selector: { boolean: {} } },
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_boost: true, ...this._config };
+    this._form.data = { preselect: "all", show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
   }
 }
 

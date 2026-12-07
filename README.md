@@ -32,7 +32,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
   - [3. Add the dashboard card](#3-add-the-dashboard-card)
 - [Using the card](#using-the-card)
 - [Schedule profiles & boost](#schedule-profiles--boost)
-- [Rooms card (all thermostats at once)](#rooms-card-all-thermostats-at-once)
+- [Heating plan hub (all thermostats at once)](#heating-plan-hub-all-thermostats-at-once)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
@@ -49,7 +49,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **All-in-one dashboard card** with a visual editor: thermostat dial, room and floor temperature, door/window contacts, mode buttons, schedule and display settings.
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
-- **Rooms card:** switch profiles, set periods, copy week plans and start a boost for several thermostats at once.
+- **Heating plan hub:** switch profiles, set periods, view and copy week plans and start a boost for several thermostats at once.
 - **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time and energy sensors, a profile backup (export/import), a restricted card for selected users (e.g. children) and learned pre-heating in *Custom* mode.
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
@@ -200,8 +200,9 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 **Schedule section:**
 
 - Choose the schedule mode.
-- Adjust times and temperatures.
-- Set display dimming.
+- Adjust times and temperatures. Times use the normal time field of your browser (tap it to pick the time, or type it).
+- Set display dimming. Default: display off from **20:00 to 8:00**.
+- **Display always off:** tick it to keep the display dark all the time (dimming 0:00–0:00). It is sent to the thermostat right away. While ticked, dimming times, auto dimming and brightness are locked; untick it to get back to 20:00–8:00.
 - Press **Save** to send the schedule and display settings to the thermostat. Changes are stored in the selected profile right away, but the thermostat only gets them when you press Save, so you can edit several slots first.
 
 **Long press** gestures (a short tap does nothing, so nothing opens by accident while scrolling):
@@ -333,6 +334,8 @@ All functions are available as services for automations. The target is the therm
 | `ezaiot_bridge.set_custom_slot` | `day` (0 = Mon … 6 = Sun, or a list such as `[0, 1, 2, 3, 4]`), `slot` (1–6), optional `time`, `temperature` (week plan) |
 | `ezaiot_bridge.copy_custom_day` | `source` day, `targets` (list of days) |
 | `ezaiot_bridge.copy_custom_week` | `source` (profile select of another thermostat), optional `activate` (switch to *Custom*, default `true`) |
+| `ezaiot_bridge.copy_schedule` | `source` (profile select, also the target itself), optional `profile` (default: the one selected there), optional `mode` (default: the mode of that profile). Copies schedule, week plan and mode into the selected profile. |
+| `ezaiot_bridge.set_schedule_slot` | `slot` (1–6 weekdays, 7 weekend day, 8 weekend night), optional `time`, `temperature` (thermostat schedule of the selected profile) |
 | `ezaiot_bridge.start_boost` | optional `duration` (min), `temperature` |
 | `ezaiot_bridge.stop_boost` | – |
 | `ezaiot_bridge.export_profiles` | – (returns all profiles as a response) |
@@ -381,36 +384,42 @@ sequence:
 
 ---
 
-## Rooms card (all thermostats at once)
+## Heating plan hub (all thermostats at once)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-card.png" alt="Rooms card for several thermostats" width="420">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-card.png" alt="Heating plan hub for several thermostats" width="420">
 </p>
 
-Edit a dashboard → **Add card** → **EZAIoT Rooms (profiles & plans)**. The card finds all thermostats set up with the bridge automatically.
+Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `custom:ezaiot-rooms-card`). The card finds all thermostats set up with the bridge automatically.
+
+**Tap the header** to collapse or expand the card. Collapsed, it is a single button. It remembers the state; with *Always collapsed when opening* (`start_collapsed: true`) it starts collapsed every time.
 
 1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
 2. **Profiles:** all profiles of the selected rooms are listed with the number of rooms that have them (e.g. *2/3*). A green profile is active in all selected rooms, a green edge means it is active in some of them.
    - **Tap** a profile: all selected rooms that have it switch to it. Rooms without it are skipped and listed below the card. If it is already active everywhere, nothing is sent to the thermostats.
    - **Long press** a profile: set or remove a **period** (e.g. vacation), **rename** or **delete** it in the selected rooms. Rooms where it is the base profile are skipped for periods.
    - **+ New profile in selected rooms:** creates the profile in every selected room that doesn't have it yet (each room starts with its current schedule).
-3. **Schedule mode:** set *Weekdays + weekend*, *Mon–Sat + Sun*, *Daily* or *Custom* for all selected rooms.
+3. **Schedule mode:** set *Weekdays + weekend*, *Mon–Sat + Sun*, *Daily* or *Custom* for all selected rooms. The list starts with the mode of the plan shown below; picking another mode also switches the week overview and the slots below to it.
 4. **Week plan:**
-   - **Copy week plan from:** copies the *Custom* week plan of one room (its selected profile) to all other selected rooms and switches them to *Custom*.
-   - **Set a slot for all:** choose days (or *Mon–Fri* / *Sat–Sun* / *Every day*), a slot, time and/or temperature, then tap **Set**.
-5. **Boost:** start or stop a boost in the selected rooms.
+   - **Plan of:** pick a room and one of its profiles (e.g. *Living room · Vacation*). The colour week overview shows this plan in the selected schedule mode; tap a day to edit it below.
+   - **Copy to selected rooms:** copies the plan shown (schedule, week plan and mode) into the active profile of the selected rooms. A different profile of the same room works too.
+   - **Set a slot for all:** the choice follows the schedule mode: *Custom* = days Mon–Sun with slots 1–6, *Weekdays + weekend* = *Mon–Fri* (slots 1–6) or *Sat–Sun* (weekend day/night), *Mon–Sat + Sun* = *Mon–Sat* or *Sun*, *Daily* = slots 1–6. Time and temperature are prefilled from the plan shown. Change them and tap **Set**: the slot changes in the active profile of all selected rooms.
+5. **Display:** *Display always off* for the selected rooms (shown as *2/3* like the profiles). Tapping it switches the display off for good in all selected rooms, tapping again goes back to 20:00–8:00. It is sent to the thermostats right away.
+6. **Boost:** start or stop a boost in the selected rooms.
 
 The result is shown at the bottom, e.g. *Vacation: 3 rooms · skipped: Bathroom*.
 
 ```yaml
 type: custom:ezaiot-rooms-card
-title: All rooms              # optional
+title: Heating plan hub       # optional
 entities:                     # optional, default: all thermostats with the bridge
   - climate.living_room_heating
   - climate.bathroom_heating
 preselect: all                # all (default) or none
+start_collapsed: false        # true = always collapsed when opening
 show_mode: true
 show_week: true
+show_display: true            # display always off
 show_boost: true
 show_backup: false            # export/import buttons
 ```
@@ -484,7 +493,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 
 - **8 schedule slots:** time (`time`) and target temperature (`number`) each
 - **Save schedule** button: sends `DP 30` to the thermostat
-- **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %) and a **Save display** button that sends `DP 106`
+- **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %), **Display always off** (`switch`, dimming 0:00–0:00, locks the other display values while on, switching it off sets 20:00–8:00) and a **Save display** button that sends `DP 106`
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state (and, with pre-heating switched on, `preheat`: learned rate, number of measurements and whether it is active)
 - **Heating time today** and **Heating energy (estimated)** sensors, if switched on in the options
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)

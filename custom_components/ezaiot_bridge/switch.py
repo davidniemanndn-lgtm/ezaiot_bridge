@@ -1,4 +1,4 @@
-"""Switch-Entitäten für Auto-Dimmung und Fenster-/Türabschaltung."""
+"""Switch-Entitäten für Auto-Dimmung, Display immer aus und Fenster-/Türabschaltung."""
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
@@ -21,6 +21,7 @@ async def async_setup_entry(
     entities: list[SwitchEntity] = []
     if coordinator.dp106_entity:
         entities.append(EzaiotAutoDimSwitch(coordinator, entry.entry_id))
+        entities.append(EzaiotDisplayOffSwitch(coordinator, entry.entry_id))
     if coordinator.contact_guard.sensors:
         entities.append(EzaiotContactGuardSwitch(coordinator, entry.entry_id))
     async_add_entities(entities)
@@ -52,12 +53,49 @@ class EzaiotAutoDimSwitch(SwitchEntity):
         return self.coordinator.state.auto_dim
 
     async def async_turn_on(self, **kwargs) -> None:
+        self.coordinator.check_display_editable()
         self.coordinator.state.auto_dim = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
+        self.coordinator.check_display_editable()
         self.coordinator.state.auto_dim = False
         self.async_write_ha_state()
+
+
+class EzaiotDisplayOffSwitch(SwitchEntity):
+    """Display immer aus: Dimmzeit 0:00–0:00, solange an sind die Display-Werte gesperrt.
+
+    Ausschalten stellt den Standard 20:00–8:00 ein. Wird sofort ans Thermostat geschickt.
+    """
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:monitor-off"
+
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
+        self.coordinator = coordinator
+        self._attr_unique_id = f"{entry_id}_display_immer_aus"
+        self._attr_translation_key = "display_always_off"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name=coordinator.name,
+            manufacturer="EZAIoT Thermostat (Tuya Local)",
+            model="R9Lite / V8W",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.display_always_off
+
+    async def async_turn_on(self, **kwargs) -> None:
+        await self.coordinator.async_set_display_always_off(True)
+
+    async def async_turn_off(self, **kwargs) -> None:
+        await self.coordinator.async_set_display_always_off(False)
 
 class EzaiotContactGuardSwitch(SwitchEntity):
     """Schaltet die Fenster-/Türabschaltung ein oder aus und zeigt ihren Status."""
