@@ -22,7 +22,7 @@ class ScheduleSlot:
 class ThermostatState:
     slots: list[ScheduleSlot] = field(default_factory=lambda: [ScheduleSlot() for _ in range(8)])
     dp30_prefix: bytes = b""
-    dim_start: time = field(default_factory=lambda: time(17, 0))
+    dim_start: time = field(default_factory=lambda: time(20, 0))
     dim_end: time = field(default_factory=lambda: time(8, 0))
     brightness: int = 1
     auto_dim: bool = True

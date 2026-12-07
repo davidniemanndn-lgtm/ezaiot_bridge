@@ -93,6 +93,7 @@ class EzaiotDimTime(TimeEntity):
         return self.coordinator.state.dim_start if self.kind == "start" else self.coordinator.state.dim_end
 
     async def async_set_value(self, value: time) -> None:
+        self.coordinator.check_display_editable()
         if self.kind == "start":
             self.coordinator.state.dim_start = value
         else:

@@ -1,6 +1,8 @@
 """EZAIoT Thermostat (Tuya Local) – Integration."""
 from __future__ import annotations
 
+# als dt_time: das Plattform-Modul .time überschreibt sonst den Namen im Paket
+from datetime import time as dt_time
 import logging
 from pathlib import Path
 from typing import Callable
@@ -9,6 +11,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
@@ -26,6 +29,9 @@ from .const import (
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_NAME,
+    DISPLAY_ALWAYS_OFF_TIME,
+    DISPLAY_DEFAULT_END,
+    DISPLAY_DEFAULT_START,
     DOMAIN,
     PLATFORMS,
 )
@@ -138,6 +144,33 @@ class EzaiotBridgeCoordinator:
             {"entity_id": self.dp30_entity, "value": b64_dp30},
             blocking=True,
         )
+
+    # ---- Display immer aus (Dimmzeit 0:00–0:00 mit Auto-Dimmung)
+    @property
+    def display_always_off(self) -> bool:
+        st = self.state
+        off = dt_time(*DISPLAY_ALWAYS_OFF_TIME)
+        return bool(self.dp106_entity) and st.auto_dim and st.dim_start == off and st.dim_end == off
+
+    def check_display_editable(self) -> None:
+        """Solange 'Display immer aus' an ist, lassen sich die Display-Werte nicht ändern."""
+        if self.display_always_off:
+            raise ServiceValidationError(
+                "Das Display ist auf 'immer aus' gestellt. Erst 'Display immer aus' ausschalten."
+            )
+
+    async def async_set_display_always_off(self, on: bool) -> None:
+        """An: Dimmzeit 0:00–0:00. Aus: wieder 20:00–8:00. Wird sofort ans Thermostat geschickt."""
+        if not self.dp106_entity or on == self.display_always_off:
+            return
+        st = self.state
+        if on:
+            st.dim_start = st.dim_end = dt_time(*DISPLAY_ALWAYS_OFF_TIME)
+        else:
+            st.dim_start, st.dim_end = dt_time(*DISPLAY_DEFAULT_START), dt_time(*DISPLAY_DEFAULT_END)
+        st.auto_dim = True
+        self.notify_listeners()
+        await self.async_push_dp106()
 
     async def async_push_dp106(self) -> None:
         """Kodiert nur die Displaydimmung (DP 106) und sendet sie an tuya_local."""

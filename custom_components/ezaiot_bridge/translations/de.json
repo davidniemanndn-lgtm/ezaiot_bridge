@@ -186,6 +186,9 @@
       "auto_dim": {
         "name": "3. Auto-Dimmung"
       },
+      "display_always_off": {
+        "name": "6. Display immer aus"
+      },
       "contact_guard": {
         "name": "Fenster-/Türabschaltung"
       }
