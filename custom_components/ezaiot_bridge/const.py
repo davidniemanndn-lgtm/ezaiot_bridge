@@ -7,6 +7,11 @@ CONF_NAME = "name"
 CONF_DP30_ENTITY = "dp30_entity"
 CONF_DP106_ENTITY = "dp106_entity"
 
+# Display: Dimmzeit (Display aus). "Immer aus" = 0:00–0:00, sonst Standard 20:00–8:00
+DISPLAY_ALWAYS_OFF_TIME = (0, 0)
+DISPLAY_DEFAULT_START = (20, 0)
+DISPLAY_DEFAULT_END = (8, 0)
+
 # Fenster-/Türkontakte (Optionen)
 CONF_CONTACT_SENSORS = "contact_sensors"
 CONF_OPEN_DELAY = "open_delay"

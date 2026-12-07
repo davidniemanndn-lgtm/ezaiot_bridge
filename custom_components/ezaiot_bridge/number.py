@@ -94,5 +94,6 @@ class EzaiotDisplayBrightness(NumberEntity):
         return float(self.coordinator.state.brightness)
 
     async def async_set_native_value(self, value: float) -> None:
+        self.coordinator.check_display_editable()
         self.coordinator.state.brightness = int(value)
         self.async_write_ha_state()
