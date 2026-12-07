@@ -3234,9 +3234,9 @@ window.customCards.push({
 // =====================================================================
 const RC_I18N = {
   de: {
-    name: "EZAIoT Räume (Profile & Pläne)",
+    name: "EZAIoT Heizplan-Zentrale",
     description: "Profile und Wochenpläne für mehrere EZAIoT-Thermostate gleichzeitig einstellen.",
-    title: "Alle Räume",
+    title: "Heizplan-Zentrale",
     rooms: "Räume",
     all: "Alle",
     none: "Keine",
@@ -3315,9 +3315,9 @@ const RC_I18N = {
     import_bad: "Die Datei enthält keine EZAIoT-Profile.",
   },
   en: {
-    name: "EZAIoT Rooms (profiles & plans)",
+    name: "EZAIoT Heating plan hub",
     description: "Set profiles and week plans for several EZAIoT thermostats at once.",
-    title: "All rooms",
+    title: "Heating plan hub",
     rooms: "Rooms",
     all: "All",
     none: "None",
