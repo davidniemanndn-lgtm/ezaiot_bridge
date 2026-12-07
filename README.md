@@ -106,6 +106,10 @@ The dashboard card is included in the integration and is loaded automatically. Y
 
 Select the `climate` entity of your thermostat. The schedule (`DP 30`) and display (`DP 106`) entities of the same device are detected automatically. Repeat this for every thermostat.
 
+Only thermostats that **Tuya Local** set up with the **EZAIoT device definition** (`ezaiot_r9lite_thermostat`, R9Lite and V8W) are offered. Thermostats that are already set up are not listed again. The bridge writes the schedule and display settings as raw Tuya data points to the device, so a different device could end up with wrong settings.
+
+For identical devices that use another device definition in Tuya Local, turn on **Allow other Tuya Local thermostats at your own risk**. The next step then lists every thermostat from Tuya Local. Thermostats from other integrations are never offered, because `DP 30` and `DP 106` are Tuya data points.
+
 > **First installation:** when you add the integration for the first time, the bridge puts its device definition into Tuya Local (see [Tuya Local device definition](#tuya-local-device-definition)). If the setup then says the schedule entity (`DP 30`) is missing, restart Home Assistant once (*Settings → Repairs* offers it) and add the thermostat again.
 
 ### 2. Window & door shut-off (optional)
