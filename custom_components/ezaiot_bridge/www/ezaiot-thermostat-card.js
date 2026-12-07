@@ -4128,7 +4128,7 @@ class EzaiotRoomsCard extends HTMLElement {
           <div class="sub">${esc(tr.slot_title)}</div>
           ${picker}
           <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}"></div>
-          <div class="row"><label>${esc(tr.temperature)}</label><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}" placeholder="°C"></div>
+          <div class="row"><label>${esc(tr.temperature)}</label><span class="unit-wrap"><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}"><span class="unit">°C</span></span></div>
           <div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>
           <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
       : "";
@@ -4622,6 +4622,10 @@ class EzaiotRoomsCard extends HTMLElement {
       input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
         background: rgba(127, 127, 127, 0.1); color: var(--primary-text-color); font: inherit; font-size: 13px; color-scheme: light dark; }
       input[type=number] { flex: 0 1 90px; }
+      .unit-wrap { position: relative; flex: 0 1 110px; display: flex; min-width: 0; }
+      .unit-wrap input { flex: 1 1 auto; width: 100%; padding-right: 34px; }
+      .unit-wrap .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
+        color: var(--secondary-text-color); font-size: 14px; }
       .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
       .days.presets { grid-template-columns: repeat(3, 1fr); }
       .days.groups { grid-template-columns: repeat(2, 1fr); }
