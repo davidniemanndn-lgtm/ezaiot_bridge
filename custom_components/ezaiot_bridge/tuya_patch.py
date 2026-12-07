@@ -280,9 +280,10 @@ def _error_notification(hass: HomeAssistant, tuya: TuyaLocal, result: PatchResul
             f"Die EZAIoT Bridge konnte ihre Anpassungen nicht vollständig in Tuya Local "
             f"{tuya.version} einspielen:\n\n{errors}\n\n"
             "Ohne die EZAIoT-Gerätedefinition fehlen der Bridge eventuell Wochenplan und "
-            "Display-Einstellungen. Prüfe die Schreibrechte im Ordner "
-            "custom_components/tuya_local und starte Home Assistant neu. Die Bridge versucht es "
-            "bei jedem Start erneut; klappt es, verschwindet diese Meldung von selbst."
+            "Display-Einstellungen. Mögliche Ursachen: Die Datei ist beschädigt oder nicht "
+            "beschreibbar. Abhilfe: Tuya Local in HACS erneut herunterladen und Home Assistant "
+            "neu starten. Die Bridge versucht es bei jedem Start und nach jedem Tuya-Local-Update "
+            "erneut; klappt es, verschwindet diese Meldung von selbst."
         )
     else:
         title = "EZAIoT: Tuya Local could not be updated"
@@ -290,9 +291,10 @@ def _error_notification(hass: HomeAssistant, tuya: TuyaLocal, result: PatchResul
             f"The EZAIoT bridge could not fully apply its changes to Tuya Local "
             f"{tuya.version}:\n\n{errors}\n\n"
             "Without the EZAIoT device definition, the bridge may be missing the schedule and "
-            "display settings. Check the write permissions of custom_components/tuya_local and "
-            "restart Home Assistant. The bridge tries again on every start; once it works, "
-            "this message disappears by itself."
+            "display settings. Possible causes: the file is damaged or not writable. To fix it, "
+            "download Tuya Local again in HACS and restart Home Assistant. The bridge tries again "
+            "on every start and after every Tuya Local update; once it works, this message "
+            "disappears by itself."
         )
     persistent_notification.async_create(hass, message, title=title, notification_id=NOTIFICATION_ID)
 
