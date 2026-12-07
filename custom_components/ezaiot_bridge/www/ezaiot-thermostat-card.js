@@ -3496,6 +3496,11 @@ const RC_I18N = {
     boost_badge: "Boost",
     pick_days: "Bitte mindestens einen Tag wählen.",
     pick_value: "Bitte Uhrzeit oder Temperatur angeben.",
+    confirm_title: "Diese Tage werden überschrieben:",
+    confirm_same: "bleibt gleich",
+    confirm_profile: "Geändert wird das aktive Profil: {list}",
+    confirm_other: "Achtung: Angezeigt wird „{shown}“, geändert wird aber das aktive Profil.",
+    confirm_do: "Überschreiben",
     // Editor
     e_title: "Titel",
     e_entities: "Thermostate (leer = alle mit EZAIoT Bridge)",
@@ -3591,6 +3596,11 @@ const RC_I18N = {
     boost_badge: "Boost",
     pick_days: "Please select at least one day.",
     pick_value: "Please enter a time or a temperature.",
+    confirm_title: "These days will be overwritten:",
+    confirm_same: "unchanged",
+    confirm_profile: "Changes the active profile: {list}",
+    confirm_other: "Note: “{shown}” is shown, but the active profile is changed.",
+    confirm_do: "Overwrite",
     e_title: "Title",
     e_entities: "Thermostats (empty = all with EZAIoT Bridge)",
     e_preselect: "Initially selected",
@@ -4086,6 +4096,8 @@ class EzaiotRoomsCard extends HTMLElement {
       : "";
 
     const w = ui.week;
+    // andere Räume gewählt: Vorschau passt nicht mehr
+    if (w.confirm && w.confirm.rooms !== chosen.map((r) => r.id).join()) w.confirm = null;
     const viewMode = ui.mode || "5_2";
     const custom = viewMode === "custom";
     const prof = pdata?.profiles?.find((p) => p.name === src?.name) || null;
@@ -4159,9 +4171,15 @@ class EzaiotRoomsCard extends HTMLElement {
           <div class="hint">${esc(copyHint)}</div>
           <div class="sub">${esc(tr.slot_title)}</div>
           ${picker}
-          <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}"></div>
-          <div class="row"><label>${esc(tr.temperature)}</label><span class="unit-wrap"><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}"><span class="unit">°C</span></span></div>
-          <div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>
+          <div class="row"><label>${esc(tr.time)}</label><input type="time" data-f="time" value="${esc(w.time ?? defTime)}" ${w.confirm ? "disabled" : ""}></div>
+          <div class="row"><label>${esc(tr.temperature)}</label><span class="unit-wrap"><input type="number" data-f="temp" min="5" max="35" step="0.5" value="${esc(w.temp ?? defTemp)}" ${w.confirm ? "disabled" : ""}><span class="unit">°C</span></span></div>
+          ${w.confirm
+            ? `<div class="confirm"><div class="stitle">${esc(tr.confirm_title)}</div>
+              <ul>${w.confirm.rows.map((r) => `<li class="${r.same ? "same" : ""}"><b>${esc(r.day)}</b> ${r.same ? `${esc(r.to)} · ${esc(tr.confirm_same)}` : `${r.from ? `<s>${esc(r.from)}</s> → ` : ""}${esc(r.to)}`}</li>`).join("")}</ul>
+              ${w.confirm.other ? `<div class="hint warn">${esc(w.confirm.other)}</div>` : ""}
+              <div class="hint">${esc(w.confirm.profiles)}</div>
+              <div class="actions"><button type="button" data-a="slot-cancel">${esc(tr.cancel)}</button><button type="button" class="primary" data-a="slot-confirm">${esc(tr.confirm_do)}</button></div></div>`
+            : `<div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>`}
           <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
       : "";
 
@@ -4245,14 +4263,14 @@ class EzaiotRoomsCard extends HTMLElement {
       b.addEventListener("click", () => {
         const d = Number(b.dataset.day);
         ui.week.days = ui.week.days.includes(d) ? ui.week.days.filter((x) => x !== d) : [...ui.week.days, d].sort();
-        ui.week.time = ui.week.temp = null;
+        ui.week.time = ui.week.temp = ui.week.confirm = null;
         this._render(true);
       })
     );
     root.querySelectorAll("[data-preset]").forEach((b) =>
       b.addEventListener("click", () => {
         ui.week.days = { work: [0, 1, 2, 3, 4], weekend: [5, 6], all: [0, 1, 2, 3, 4, 5, 6] }[b.dataset.preset];
-        ui.week.time = ui.week.temp = null;
+        ui.week.time = ui.week.temp = ui.week.confirm = null;
         this._render(true);
       })
     );
@@ -4260,7 +4278,7 @@ class EzaiotRoomsCard extends HTMLElement {
     const setGroup = (g) => {
       ui.week.group = g;
       ui.week.dslot = g === "we" ? 7 : 1;
-      ui.week.time = ui.week.temp = null;
+      ui.week.time = ui.week.temp = ui.week.confirm = null;
       this._render(true);
     };
     root.querySelectorAll("[data-group]").forEach((b) => b.addEventListener("click", () => setGroup(b.dataset.group)));
@@ -4270,7 +4288,7 @@ class EzaiotRoomsCard extends HTMLElement {
         const d = Number(g.dataset.day);
         if (ui.mode === "custom") {
           ui.week.days = [d];
-          ui.week.time = ui.week.temp = null;
+          ui.week.time = ui.week.temp = ui.week.confirm = null;
           return this._render(true);
         }
         setGroup(rcGroupDays(ui.mode, "we").includes(d) ? "we" : "work");
@@ -4312,7 +4330,7 @@ class EzaiotRoomsCard extends HTMLElement {
       if (!f) return;
       sel.addEventListener("change", () => {
         f(sel.value);
-        ui.week.time = ui.week.temp = null;
+        ui.week.time = ui.week.temp = ui.week.confirm = null;
         this._render(true);
       });
     });
@@ -4426,6 +4444,17 @@ class EzaiotRoomsCard extends HTMLElement {
           }
           return res;
         }
+        if (a === "slot-cancel") {
+          ui.week.confirm = null;
+          return this._render(true);
+        }
+        if (a === "slot-confirm") {
+          const c = ui.week.confirm;
+          ui.week.confirm = null;
+          if (!c) return this._render(true);
+          ui.week.time = ui.week.temp = null;
+          return this._run(c.label, chosen, c.service, () => c.data);
+        }
         if (a === "slot") {
           const w = ui.week;
           const custom = ui.mode === "custom";
@@ -4443,14 +4472,29 @@ class EzaiotRoomsCard extends HTMLElement {
           if (time) data.time = time;
           if (temp !== "") data.temperature = Number(temp);
           const six = ui.mode === "6_1";
-          const where = custom
-            ? w.days.map((d) => tr.days[d]).join(", ")
-            : ui.mode === "7"
-              ? tr.every_day
-              : w.group === "we" ? (six ? tr.g_we6 : tr.g_we5) : (six ? tr.g_work6 : tr.g_work5);
+          const groupLabel = ui.mode === "7" ? tr.every_day : w.group === "we" ? (six ? tr.g_we6 : tr.g_we5) : (six ? tr.g_work6 : tr.g_work5);
+          const where = custom ? w.days.map((d) => tr.days[d]).join(", ") : groupLabel;
           const label = `${tr.slot} ${custom ? w.slot : w.dslot} (${where})`;
-          w.time = w.temp = null;
-          return this._run(label, chosen, custom ? "set_custom_slot" : "set_schedule_slot", () => data);
+          // Vorschau: bisheriger Wert je Tag aus dem angezeigten Plan → neuer Wert
+          const src = this._source(this._data().list, chosen);
+          const prof = (src && this._planData(src.room))?.profiles?.find((p) => p.name === src.name) || null;
+          const week = prof ? prof.week || rcWeekFromSlots(prof.slots) : null;
+          const hm = (e) => `${String(e[0]).padStart(2, "0")}:${String(e[1]).padStart(2, "0")}`;
+          const show = (h, tval) => `${h} · ${String(tval).replace(".", detectLang(this._hass) === "de" ? "," : ".")} °C`;
+          const row = (day, old) => {
+            const nt = time || (old ? hm(old) : "");
+            const nv = temp !== "" ? Number(temp) : old ? Number(old[2]) : null;
+            const to = nt && nv !== null ? show(nt, nv) : nt || (nv !== null ? `${nv} °C` : "");
+            const from = old ? show(hm(old), Number(old[2])) : "";
+            return { day, from, to, same: !!old && hm(old) === nt && Number(old[2]) === nv };
+          };
+          const rows = custom
+            ? w.days.map((d) => row(t(this._hass).cm.days_long[d], week?.[String(d)]?.[Number(w.slot) - 1]))
+            : [row(groupLabel, prof?.slots?.[Number(w.dslot) - 1])];
+          const profiles = fmt(tr.confirm_profile, { list: chosen.map((r) => `${r.name} (${r.selected || tr.no_profile})`).join(", ") });
+          const other = src && chosen.some((r) => r.id === src.room.id && r.selected !== src.name) ? fmt(tr.confirm_other, { shown: src.name }) : "";
+          ui.week.confirm = { label, data, service: custom ? "set_custom_slot" : "set_schedule_slot", rows, profiles, other, rooms: chosen.map((r) => r.id).join() };
+          return this._render(true);
         }
         if (a === "display-off") {
           const withDisp = chosen.filter((r) => r.displayOff);
@@ -4653,6 +4697,12 @@ class EzaiotRoomsCard extends HTMLElement {
       .pedit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
       .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
       .actions.left { justify-content: flex-start; }
+      .confirm { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px;
+        border: 1px solid var(--warning-color, #ffa600); background: rgba(255, 166, 0, 0.08); }
+      .confirm ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+      .confirm li.same { color: var(--secondary-text-color); }
+      .confirm s { color: var(--secondary-text-color); }
+      .hint.warn { color: var(--warning-color, #ffa600); }
       .pick-rooms { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px;
         border: 1px dashed rgba(127, 127, 127, 0.45); color: var(--secondary-text-color); font-size: 13px; line-height: 1.4; }
       .pick-rooms ha-icon { flex: none; --mdc-icon-size: 26px; color: var(--primary-color, #03a9f4); }
