@@ -3,7 +3,18 @@
     "step": {
       "user": {
         "title": "Select thermostat",
-        "description": "Select your EZAIoT thermostat. Weekly schedule (DP 30) and display settings (DP 106) are detected automatically.",
+        "description": "Select your EZAIoT thermostat. Only thermostats that Tuya Local set up with the EZAIoT device definition (R9Lite / V8W) are offered. The weekly schedule (DP 30) and display settings (DP 106) are detected automatically.",
+        "data": {
+          "climate_entity": "Thermostat",
+          "allow_other": "Allow other Tuya Local thermostats at your own risk"
+        },
+        "data_description": {
+          "allow_other": "Only for identical devices with a different device definition in Tuya Local. The bridge writes the schedule and display as raw bytes to the device; on a different device this can set wrong settings."
+        }
+      },
+      "other": {
+        "title": "Other Tuya Local thermostat (at your own risk)",
+        "description": "All thermostats from Tuya Local are listed here, without checking the device definition. Only select a device that really works like the EZAIoT R9Lite / V8W (schedule in DP 30, display in DP 106). Otherwise the bridge may write wrong settings to the device.",
         "data": {
           "climate_entity": "Thermostat"
         }
@@ -11,7 +22,10 @@
     },
     "error": {
       "dp30_not_found": "No valid weekly schedule entity (DP 30) was found for this thermostat.",
-      "dp30_restart_needed": "The EZAIoT bridge has just added the device definition to Tuya Local. Restart Home Assistant once (Settings → Repairs), then the weekly schedule entity (DP 30) is available."
+      "dp30_restart_needed": "The EZAIoT bridge has just added the device definition to Tuya Local. Restart Home Assistant once (Settings → Repairs), then the weekly schedule entity (DP 30) is available.",
+      "no_ezaiot_found": "No EZAIoT thermostat found. Add the thermostat to Tuya Local first (device type 'EZAIoT R9Lite'). If you have just added a thermostat or the device definition was just applied, restart Home Assistant once.",
+      "not_tuya_local": "This thermostat does not come from Tuya Local. The bridge only works with thermostats from Tuya Local.",
+      "all_configured": "All EZAIoT thermostats from Tuya Local are already set up. Add a new thermostat to Tuya Local first."
     },
     "abort": {
       "already_configured": "This thermostat is already configured."
