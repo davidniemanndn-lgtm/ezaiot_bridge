@@ -220,6 +220,12 @@
       },
       "save_display": {
         "name": "5. Display speichern"
+      },
+      "tuya_local_apply": {
+        "name": "Tuya Local: Anpassungen jetzt einspielen"
+      },
+      "tuya_local_restore": {
+        "name": "Tuya Local wiederherstellen"
       }
     },
     "switch": {
@@ -273,13 +279,24 @@
         "name": "Tuya Local zuletzt angepasst"
       },
       "tuya_local_backup": {
-        "name": "Tuya-Local-Backup",
+        "name": "Tuya-Local-Backup erstellt",
         "state_attributes": {
+          "version": {
+            "name": "Version"
+          },
           "folder": {
             "name": "Ordner"
           },
           "files": {
             "name": "Dateien"
+          }
+        }
+      },
+      "tuya_local_backup_version": {
+        "name": "Tuya-Local-Backup-Version",
+        "state_attributes": {
+          "all_backups": {
+            "name": "Alle Backups"
           }
         }
       }
@@ -560,6 +577,9 @@
     },
     "tuya_local_restore_failed": {
       "message": "Tuya Local konnte nicht wiederhergestellt werden: {errors}"
+    },
+    "tuya_local_apply_failed": {
+      "message": "Tuya Local konnte nicht angepasst werden: {errors}"
     }
   }
 }

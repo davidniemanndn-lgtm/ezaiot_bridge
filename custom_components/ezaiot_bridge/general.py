@@ -1,8 +1,9 @@
-"""Dienst-Gerät „EZAIoT Bridge“ des allgemeinen Eintrags: Status von Tuya Local."""
+"""Dienst-Gerät „EZAIoT Bridge“ des allgemeinen Eintrags: Status und Tasten für Tuya Local."""
 from __future__ import annotations
 
 from datetime import datetime
 
+from homeassistant.components.button import ButtonEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
@@ -22,7 +23,29 @@ async def async_setup_general(
     await tuya_patch.async_refresh_status(hass)
     async_add_entities(
         cls(entry.entry_id)
-        for cls in (TuyaLocalStatusSensor, TuyaLocalVersionSensor, TuyaLocalLastApplySensor, TuyaLocalBackupSensor)
+        for cls in (
+            TuyaLocalStatusSensor,
+            TuyaLocalVersionSensor,
+            TuyaLocalLastApplySensor,
+            TuyaLocalBackupSensor,
+            TuyaLocalBackupVersionSensor,
+        )
+    )
+
+
+async def async_setup_general_buttons(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    async_add_entities([TuyaLocalApplyButton(entry.entry_id), TuyaLocalRestoreButton(entry.entry_id)])
+
+
+def _device_info() -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, GENERAL_UNIQUE_ID)},
+        name="EZAIoT Bridge",
+        manufacturer="EZAIoT Thermostat (Tuya Local)",
+        model="Integration",
+        entry_type=DeviceEntryType.SERVICE,
     )
 
 
@@ -34,22 +57,17 @@ def _parse(value: str | None) -> datetime | None:
     return parsed
 
 
-class _GeneralSensor(SensorEntity):
+class _GeneralEntity:
+    """Gemeinsames: Dienst-Gerät, Name über translation_key, Aktualisierung über das Signal."""
+
     _attr_has_entity_name = True
     _attr_should_poll = False
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _key = ""
 
     def __init__(self, entry_id: str) -> None:
         self._attr_translation_key = self._key
         self._attr_unique_id = f"{entry_id}_{self._key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, GENERAL_UNIQUE_ID)},
-            name="EZAIoT Bridge",
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="Integration",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = _device_info()
 
     @property
     def _status(self) -> dict:
@@ -61,6 +79,40 @@ class _GeneralSensor(SensorEntity):
             self.async_write_ha_state()
 
         self.async_on_remove(async_dispatcher_connect(self.hass, tuya_patch.SIGNAL_STATUS, _update))
+
+
+class _GeneralSensor(_GeneralEntity, SensorEntity):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+
+class TuyaLocalApplyButton(_GeneralEntity, ButtonEntity):
+    """Anpassungen sofort einspielen (vorher werden die Originale gesichert)."""
+
+    _key = "tuya_local_apply"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:file-replace-outline"
+
+    @property
+    def available(self) -> bool:
+        return self._status["state"] != tuya_patch.STATE_NOT_FOUND
+
+    async def async_press(self) -> None:
+        await tuya_patch.async_apply_now(self.hass)
+
+
+class TuyaLocalRestoreButton(_GeneralEntity, ButtonEntity):
+    """Originaldateien aus dem Backup zurückspielen (nur verfügbar, wenn es eins gibt)."""
+
+    _key = "tuya_local_restore"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:backup-restore"
+
+    @property
+    def available(self) -> bool:
+        return self._status["backup"] is not None
+
+    async def async_press(self) -> None:
+        await tuya_patch.async_restore(self.hass)
 
 
 class TuyaLocalStatusSensor(_GeneralSensor):
@@ -124,4 +176,29 @@ class TuyaLocalBackupSensor(_GeneralSensor):
     @property
     def extra_state_attributes(self) -> dict:
         backup = self._status["backup"] or {}
-        return {"folder": backup.get("folder"), "files": backup.get("files", [])}
+        return {
+            "version": backup.get("version"),
+            "folder": backup.get("folder"),
+            "files": backup.get("files", []),
+        }
+
+
+class TuyaLocalBackupVersionSensor(_GeneralSensor):
+    """Von welcher Tuya-Local-Version das Backup stammt (das zum Wiederherstellen)."""
+
+    _key = "tuya_local_backup_version"
+    _attr_icon = "mdi:archive-outline"
+
+    @property
+    def native_value(self) -> str | None:
+        return (self._status["backup"] or {}).get("version")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        # Auch Backups früherer Versionen (bleiben im Ordner liegen)
+        return {
+            "all_backups": [
+                f"{b['version']} ({str(b['created']).replace('T', ' ')[:16]})"
+                for b in self._status.get("backups", [])
+            ]
+        }

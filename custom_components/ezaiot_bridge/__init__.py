@@ -238,7 +238,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-GENERAL_PLATFORMS = ["sensor"]
+GENERAL_PLATFORMS = ["sensor", "button"]
 
 
 def _is_general(entry: ConfigEntry) -> bool:
