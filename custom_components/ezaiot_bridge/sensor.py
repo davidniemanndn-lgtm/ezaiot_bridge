@@ -4,11 +4,13 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy, UnitOfTime
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.const import EntityCategory
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
+from .device import climate_firmware, thermostat_device_info, update_device_firmware
 from .const import CONF_KIND, DOMAIN, KIND_GENERAL
 from .general import async_setup_general
 
@@ -23,7 +25,7 @@ async def async_setup_entry(
         return
     coordinator: EzaiotBridgeCoordinator = hass.data[DOMAIN][entry.entry_id]
     tracker = coordinator.heating
-    entities: list[SensorEntity] = []
+    entities: list[SensorEntity] = [EzaiotFirmwareSensor(coordinator, entry.entry_id)]
     if tracker.track_time:
         entities.append(EzaiotHeatingTimeSensor(coordinator, entry.entry_id))
     if tracker.power > 0:
@@ -37,12 +39,7 @@ class _HeatingSensor(SensorEntity):
 
     def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
         self.tracker = coordinator.heating
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.tracker.add_listener(self.async_write_ha_state))
@@ -87,3 +84,52 @@ class EzaiotHeatingEnergySensor(_HeatingSensor):
     @property
     def extra_state_attributes(self) -> dict:
         return {**super().extra_state_attributes, "leistung_w": self.tracker.power}
+
+
+class EzaiotFirmwareSensor(SensorEntity):
+    """Firmware-Version (DP 111) des Thermostats, Hardware-Stand (DP 105) als Attribut."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "firmware"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:chip"
+
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
+        self.coordinator = coordinator
+        self._entry_id = entry_id
+        self._attr_unique_id = f"{entry_id}_firmware"
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
+        self._firmware: str | None = None
+        self._hardware: str | None = None
+
+    async def async_added_to_hass(self) -> None:
+        self._refresh()
+
+        @callback
+        def _changed(event: Event) -> None:
+            if self._refresh():
+                self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_track_state_change_event(self.hass, [self.coordinator.climate_entity], _changed)
+        )
+
+    def _refresh(self) -> bool:
+        firmware, hardware = climate_firmware(self.hass, self.coordinator.climate_entity)
+        # Wenn das Thermostat kurz offline ist, den letzten bekannten Stand behalten.
+        firmware = firmware or self._firmware
+        hardware = hardware or self._hardware
+        if (firmware, hardware) == (self._firmware, self._hardware):
+            return False
+        self._firmware, self._hardware = firmware, hardware
+        update_device_firmware(self.hass, self._entry_id, firmware, hardware)
+        return True
+
+    @property
+    def native_value(self) -> str | None:
+        return self._firmware
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"hardware": self._hardware}

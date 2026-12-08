@@ -5,10 +5,10 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
+from .device import thermostat_device_info
 from .const import CONF_KIND, DOMAIN, KIND_GENERAL
 from .general import async_setup_general_buttons
 
@@ -43,12 +43,7 @@ class EzaiotSaveScheduleButton(ButtonEntity):
         # Verknüpfung zum Thermostat, damit die Karte die Bridge-Entitäten
         # unabhängig von Sprache und Entitäts-ID findet.
         self._attr_extra_state_attributes = {"climate_entity": coordinator.climate_entity}
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_press(self) -> None:
         await self.coordinator.async_push_dp30()
@@ -65,12 +60,7 @@ class EzaiotSaveDisplayButton(ButtonEntity):
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_speichern_display"
         self._attr_translation_key = "save_display"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_press(self) -> None:
         await self.coordinator.async_push_dp106()

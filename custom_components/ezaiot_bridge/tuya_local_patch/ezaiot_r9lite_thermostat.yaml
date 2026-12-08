@@ -4,10 +4,8 @@ name: Thermostat
 # Electric Heating 16A version
 products:
   - id: dq6nlukkifyawj9n
-manufacturer: EZAIoT
-model: R9Lite
-force_dps:
-  - 115
+    manufacturer: EZAIoT
+    model: R9Lite / V8W
 entities:
   - entity: climate
     dps:
@@ -198,6 +196,19 @@ entities:
         mapping:
           - scale: 10
             step: 0.5
+  - entity: sensor
+    name: Firmware
+    category: diagnostic
+    icon: "mdi:chip"
+    dps:
+      # DP 111: Firmware-Version, z. B. 1.9.3 / 1.17.0
+      - id: 111
+        type: string
+        name: sensor
+      # DP 105: Hardware-Stand, z. B. V8W / V8W_V2
+      - id: 105
+        type: string
+        name: hardware
   - entity: sensor
     translation_key: floor_temperature
     class: temperature
