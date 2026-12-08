@@ -49,6 +49,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add custom_components/ezaiot_bridge/manifest.json
+          # Steht die Version schon in manifest.json, gibt es nichts zu committen –
+          # dann nur noch das Release erstellen.
+          if git diff --cached --quiet; then
+            echo "manifest.json hat schon ${{ steps.ver.outputs.version }}"
+            exit 0
+          fi
           git commit -m "Bump version to ${{ steps.ver.outputs.version }} [skip ci]"
           git pull --rebase origin main || {
             jq --arg v "${{ steps.ver.outputs.version }}" '.version = $v' \
