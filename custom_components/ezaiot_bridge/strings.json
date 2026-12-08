@@ -299,6 +299,14 @@
             "name": "Alle Backups"
           }
         }
+      },
+      "firmware": {
+        "name": "Firmware",
+        "state_attributes": {
+          "hardware": {
+            "name": "Hardware-Stand"
+          }
+        }
       }
     }
   },

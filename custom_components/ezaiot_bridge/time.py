@@ -7,10 +7,10 @@ from homeassistant.components.time import TimeEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
+from .device import thermostat_device_info
 from .const import DOMAIN, SLOTS_META
 
 
@@ -45,12 +45,7 @@ class EzaiotSlotTime(TimeEntity):
         self._attr_unique_id = f"{entry_id}_{key}_zeit"
         self._attr_translation_key = f"{key}_time"
         self._attr_icon = icon
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
@@ -78,12 +73,7 @@ class EzaiotDimTime(TimeEntity):
         self.kind = kind
         self._attr_unique_id = f"{entry_id}_displaydimmung_{kind}"
         self._attr_translation_key = f"dim_{kind}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
