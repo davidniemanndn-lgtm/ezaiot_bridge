@@ -34,11 +34,13 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - [Schedule profiles & boost](#schedule-profiles--boost)
 - [Heating plan hub (all thermostats at once)](#heating-plan-hub-all-thermostats-at-once)
 - [Tuya Local device definition](#tuya-local-device-definition)
+- [Data points (DP)](#data-points-dp)
 - [Card options (YAML)](#card-options-yaml)
 - [Entities created by the bridge](#entities-created-by-the-bridge)
 - [Languages](#languages)
 - [Troubleshooting](#troubleshooting)
 - [Thanks](#thanks)
+- [Copyright & trademarks](#copyright--trademarks)
 
 ---
 
@@ -65,6 +67,17 @@ Tested with the **EZAIoT** underfloor heating thermostat (electric heating, 16 A
 |---|---|
 | **EZAIoT R9Lite** | [AliExpress](https://www.aliexpress.com/item/1005006020556081.html) |
 | **EZAIoT V8W** | [AliExpress](https://www.aliexpress.com/item/1005007003776782.html) |
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/r9lite-black.jpg" alt="EZAIoT R9Lite, black" width="160">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/r9lite-white.jpg" alt="EZAIoT R9Lite, white" width="160">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/v8w-black.jpg" alt="EZAIoT V8W, black" width="160">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/v8w-white.jpg" alt="EZAIoT V8W, white" width="160">
+  <br>
+  <sub>R9Lite (black, white) and V8W (black, white). Product photos © <a href="https://www.rti-tek.com/">Rti-Tek</a>, provided by the manufacturer.</sub>
+</p>
+
+EZAIoT is a brand of **[Rti-Tek](https://www.rti-tek.com/)** (Shenzhen, China), a maker of smart HVAC and garden controls and the manufacturer of these thermostats.
 
 ---
 
@@ -485,6 +498,51 @@ Buttons on a dashboard have no confirmation by default. For the restore button, 
 
 ---
 
+## Data points (DP)
+
+The official data point list of the R9Lite / V8W, as provided by the manufacturer (Rti-Tek, dated 2026-12-08). The last column shows what the bridge and the EZAIoT device definition do with it.
+
+| DP | Name (manufacturer) | Type | Access | Used for |
+|---|---|---|---|---|
+| 1 | Switch (`switch`) | bool | read/write | Climate on/off |
+| 2 | Mode (`mode`) | enum `auto`, `manual` | read/write | Climate mode (auto = schedule, manual = heat) |
+| 8 | Window check (`window_check`) | bool | read/write | – (not supported by the tested devices, see below) |
+| 10 | Frost protection (`frost`) | bool | read/write | Anti-frost switch |
+| 16 | Set temperature (`temp_set`) | value 50–3000, step 5, scale 1 | read/write | Target temperature |
+| 19 | Set temperature ceiling (`upper_temp`) | value 50–3000, step 10, scale 1 | read/write | Maximum temperature |
+| 23 | Temperature scale (`temp_unit_convert`) | enum `c`, `f` | read/write | Temperature unit |
+| 24 | Current temperature (`temp_current`) | value −300–1000, scale 1 | read only | Room temperature |
+| 26 | Set temperature flooring (`lower_temp`) | value 50–3000, step 10, scale 1 | read/write | Minimum temperature |
+| 30 | Weekly program (`week_program3`) | raw | read/write | **Weekly schedule**: decoded and written by the bridge |
+| 31 | Working day setting (`work_days`) | enum `5_2`, `6_1`, `7` | read/write | Schedule mode |
+| 36 | Valve state (`valve_state`) | enum `close`, `open` | read only | Climate attribute |
+| 40 | Child lock (`child_lock`) | bool | read/write | Child lock |
+| 45 | Fault warning (`fault`) | fault `e1`, `e2`, `e3` | read only | Problem sensor |
+| 101 | Support features (`support_features`) | value (bit mask) | read only | Climate attribute |
+| 102 | Temperature adjust step (`temp_adjust_step`) | value 1–50 | read only | Climate attribute |
+| 105 | Mfg model (`mfg_model`) | string | read only | Climate attribute (e.g. `V8W`, `V8W_V2`) |
+| 106 | Backlight setting (`light_mode`) | raw | read/write | **Display dimming and brightness**: decoded and written by the bridge |
+| 107 | Battery power (`battery_percent`) | value 0–101 % | read only | – (battery models only) |
+| 108 | Temp calibration step (`temp_calib_step`) | value 1–50 | read only | Climate attribute |
+| 109 | Temp calibration (`temp_calib`) | value −99–99, scale 1 | read/write | Temperature calibration |
+| 110 | Valve state (`graph_valve_state`) | bool | read only | Heating / idle |
+| 111 | Software version (`soft_version`) | string | read only | Climate attribute |
+| 112 | Switch diff (`switch_diff`) | value 0–100, scale 1 | read/write | Hysteresis |
+| 113 | Sensor type (`sensor_type`) | enum `IN`, `OUT`, `ALL` | read only in practice | Climate attribute (control sensor: room, floor or both) |
+| 114 | Floor sensor type (`floor_sensor_type`) | value 0–100 | read/write | – |
+| 115 | Floor temperature (`floor_temp`) | value −300–1000, scale 1 | read/write | Floor temperature sensor |
+| 116 | Towel rack timer (`towel_config`) | raw | read/write | – (towel rail models) |
+| 120 | Self-adaptive heating (`self_adaptive_heat`) | bool | read/write | – (not supported by the tested devices) |
+| 121 | State of the window (`window_state`) | bool | read/write | – (not supported by the tested devices) |
+
+The list covers the whole product family. Tested with V8W (firmware 1.9.3) and V8W_V2 (firmware 1.17.0):
+
+- **DP 8, 120 and 121** are never reported and are ignored when sent, so the tested devices have no built-in window detection or adaptive heating. Use the bridge's [window & door shut-off](#2-window--door-shut-off-optional) and [pre-heating](#pre-heating) instead.
+- **DP 113** reports the control sensor, but the device ignores changes over Tuya, although the list says *Send and Report*. Change it on the device itself.
+- **DP 107, 114 and 116** are not reported by the tested devices either.
+
+---
+
 ## Card options (YAML)
 
 ```yaml
@@ -592,4 +650,13 @@ The card finds the bridge entities through the entity registry, so it works with
 
 A big thank you to **[make-all](https://github.com/make-all)** and all contributors of **[Tuya Local](https://github.com/make-all/tuya-local)**. Their integration makes cloud-free control of Tuya devices possible in the first place, and this bridge builds entirely on it. If you find this project useful, please consider starring and supporting [Tuya Local](https://github.com/make-all/tuya-local) as well.
 
-Thanks also to the Home Assistant community for the countless ideas and examples around thermostat dashboards.
+Thanks also to the Home Assistant community for the countless ideas and examples around thermostat dashboards, and to **[Rti-Tek](https://www.rti-tek.com/)** (EZAIoT) for providing the official data point list and product photos.
+
+---
+
+## Copyright & trademarks
+
+- **EZAIoT**, **R9Lite** and **V8W** are brands and products of **[Rti-Tek](https://www.rti-tek.com/)**, Shenzhen, China. © 2026 Rti-Tek. All rights reserved.
+- The **product photos** in [`docs/images/devices`](docs/images/devices) and the **data point list** in [Data points (DP)](#data-points-dp) are © Rti-Tek and were provided by the manufacturer. They are not covered by this project's license. Please ask Rti-Tek before using them elsewhere.
+- **Tuya** is a trademark of Tuya Inc. **[Tuya Local](https://github.com/make-all/tuya-local)** is a project by make-all and contributors.
+- This bridge is an independent community project and not an official Rti-Tek or Tuya product.
