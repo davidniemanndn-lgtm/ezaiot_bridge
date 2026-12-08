@@ -74,10 +74,10 @@ Tested with the **EZAIoT** underfloor heating thermostat (electric heating, 16 A
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/v8w-black.jpg" alt="EZAIoT V8W, black" width="160">
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/devices/v8w-white.jpg" alt="EZAIoT V8W, white" width="160">
   <br>
-  <sub>R9Lite (black, white) and V8W (black, white). Product photos © <a href="https://www.rti-tek.com/">RTI-tek</a>, provided by the manufacturer.</sub>
+  <sub>R9Lite (black, white) and V8W (black, white). Product photos © <a href="https://www.rti-tek.com/">Rti-Tek</a>, provided by the manufacturer.</sub>
 </p>
 
-EZAIoT is a brand of **[RTI-tek](https://www.rti-tek.com/)**, the manufacturer of these thermostats.
+EZAIoT is a brand of **[Rti-Tek](https://www.rti-tek.com/)** (Shenzhen, China), a maker of smart HVAC and garden controls and the manufacturer of these thermostats.
 
 ---
 
@@ -500,7 +500,7 @@ Buttons on a dashboard have no confirmation by default. For the restore button, 
 
 ## Data points (DP)
 
-The official data point list of the R9Lite / V8W, as provided by the manufacturer (RTI-tek, dated 2026-12-08). The last column shows what the bridge and the EZAIoT device definition do with it.
+The official data point list of the R9Lite / V8W, as provided by the manufacturer (Rti-Tek, dated 2026-12-08). The last column shows what the bridge and the EZAIoT device definition do with it.
 
 | DP | Name (manufacturer) | Type | Access | Used for |
 |---|---|---|---|---|
@@ -649,13 +649,13 @@ The card finds the bridge entities through the entity registry, so it works with
 
 A big thank you to **[make-all](https://github.com/make-all)** and all contributors of **[Tuya Local](https://github.com/make-all/tuya-local)**. Their integration makes cloud-free control of Tuya devices possible in the first place, and this bridge builds entirely on it. If you find this project useful, please consider starring and supporting [Tuya Local](https://github.com/make-all/tuya-local) as well.
 
-Thanks also to the Home Assistant community for the countless ideas and examples around thermostat dashboards, and to **[RTI-tek](https://www.rti-tek.com/)** (EZAIoT) for providing the official data point list and product photos.
+Thanks also to the Home Assistant community for the countless ideas and examples around thermostat dashboards, and to **[Rti-Tek](https://www.rti-tek.com/)** (EZAIoT) for providing the official data point list and product photos.
 
 ---
 
 ## Copyright & trademarks
 
-- **EZAIoT**, **R9Lite** and **V8W** are brands and products of **[RTI-tek](https://www.rti-tek.com/)**. All rights to them remain with RTI-tek.
-- The **product photos** in [`docs/images/devices`](docs/images/devices) and the **data point list** in [Data points (DP)](#data-points-dp) are © RTI-tek and were provided by the manufacturer. They are not covered by this project's license. Please ask RTI-tek before using them elsewhere.
+- **EZAIoT**, **R9Lite** and **V8W** are brands and products of **[Rti-Tek](https://www.rti-tek.com/)**, Shenzhen, China. © 2026 Rti-Tek. All rights reserved.
+- The **product photos** in [`docs/images/devices`](docs/images/devices) and the **data point list** in [Data points (DP)](#data-points-dp) are © Rti-Tek and were provided by the manufacturer. They are not covered by this project's license. Please ask Rti-Tek before using them elsewhere.
 - **Tuya** is a trademark of Tuya Inc. **[Tuya Local](https://github.com/make-all/tuya-local)** is a project by make-all and contributors.
-- This bridge is an independent community project and not an official RTI-tek or Tuya product.
+- This bridge is an independent community project and not an official Rti-Tek or Tuya product.
