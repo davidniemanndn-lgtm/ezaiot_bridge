@@ -299,6 +299,14 @@
             "name": "All backups"
           }
         }
+      },
+      "firmware": {
+        "name": "Firmware",
+        "state_attributes": {
+          "hardware": {
+            "name": "Hardware revision"
+          }
+        }
       }
     }
   },

@@ -5,10 +5,10 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import EzaiotBridgeCoordinator
+from .device import thermostat_device_info
 from .const import DOMAIN
 
 
@@ -38,12 +38,7 @@ class EzaiotAutoDimSwitch(SwitchEntity):
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_auto_dimmung"
         self._attr_translation_key = "auto_dim"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
@@ -77,12 +72,7 @@ class EzaiotDisplayOffSwitch(SwitchEntity):
         self.coordinator = coordinator
         self._attr_unique_id = f"{entry_id}_display_immer_aus"
         self._attr_translation_key = "display_always_off"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
@@ -107,12 +97,7 @@ class EzaiotContactGuardSwitch(SwitchEntity):
         self.guard = coordinator.contact_guard
         self._attr_unique_id = f"{entry_id}_fensterabschaltung"
         self._attr_translation_key = "contact_guard"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry_id)},
-            name=coordinator.name,
-            manufacturer="EZAIoT Thermostat (Tuya Local)",
-            model="R9Lite / V8W",
-        )
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.guard.add_listener(self.async_write_ha_state))
