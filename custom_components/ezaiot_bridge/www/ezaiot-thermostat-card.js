@@ -140,7 +140,7 @@ const I18N = {
         restrict_mode:
           "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
         restrict_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
-        card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und orange leuchtender Heizung, hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
+        card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und eigenem Regler (Ring grün im Leerlauf, orange beim Heizen), hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
         button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Prism-Design, aus im klassischen.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
@@ -291,7 +291,7 @@ const I18N = {
         restrict_mode:
           "Schedule, mode buttons and detail dialogs are always locked for these users.",
         restrict_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
-        card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and an orange glow while heating, light, dark or automatically following the Home Assistant light/dark mode.",
+        card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and its own dial (ring green while idle, orange while heating), light, dark or automatically following the Home Assistant light/dark mode.",
         button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the Prism design, off in the classic one.",
       },
       more_entities: "More entities (detected automatically otherwise)",

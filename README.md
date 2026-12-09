@@ -255,9 +255,7 @@ In the card editor, **Design** switches the thermostat card between:
     <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-ring.png" alt="Prism dial: green while idle, orange while heating" width="560">
   </p>
 
-  The **ring colour** shows what the thermostat is doing: a glowing **green** while idle and a stronger glowing **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*.
-
-  > **iPhone / iPad / Safari:** Apple's browser engine (used by every browser on iOS and by the Home Assistant Companion app) draws glow effects on the ring unevenly. There the ring is shown **without the glow**, in the same colours. On a PC and on Android the glow is shown.
+  The dial is built like the card of the [CLAGE WLAN](https://github.com/davidniemanndn-lgtm/clage_wlan) integration: a wide ring in a dark groove with a fine scale, and a centre disc that is lighter at the top. The **ring colour** shows what the thermostat is doing: **green** while idle and **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*. The ring has no glow effects, so it looks the same on a PC, on Android and on an iPhone.
 
 **Active profile:** in both designs the schedule header shows *Active profile: Normal* (the profile you are editing). If the card is narrow, it moves to its own line below the title.
 
