@@ -160,8 +160,11 @@ The collapsible section **Automation (optional)** is off by default as well. See
 | **Away: switch after** | How long everyone has to be away (default 30 min). |
 | **Away: return from zone** | Optional `zone`. As soon as someone is in it (e.g. *Almost home*), the previous profile is restored, so the rooms are warm on arrival. |
 | **Holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
+| **Holidays: calendars** | One or more `calendar` entities with days off, e.g. from the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (public holidays) or a school holiday calendar. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Empty = off. |
 | **Holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
-| **Calendar** | `calendar` entity. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
+| **Calendars: event = profile name** | One or more `calendar` entities. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
+| **Calendars with a fixed profile** | One or more `calendar` entities. Every running event in them selects the **fixed profile** below, whatever its title (e.g. school holiday calendar → *Holidays*). Empty = off. |
+| **Fixed profile for these calendars** | The profile for the calendars above. Create it in the card first. |
 
 The collapsible section **Heating time and energy (optional)** is off by default too:
 
@@ -329,7 +332,7 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
-<a id="holidays"></a>**Holidays:** with a Workday sensor set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). The bridge asks Workday about yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+<a id="holidays"></a>**Holidays:** with a Workday sensor and/or holiday calendars set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
 
 <a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
 
@@ -369,10 +372,43 @@ The long-press menu is also where you **rename** and **delete** a profile. The l
 Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-shut-off-optional)):
 
 - **Away:** when none of the selected persons is home for the delay, the bridge selects the away profile. When someone comes home (or enters the *return zone*), the previous profile is selected again.
-- **Calendar:** while an event is running whose title is a profile name (e.g. *Home office*, upper/lower case doesn't matter), this profile is selected. Afterwards the previous profile comes back. Events with other titles are ignored.
+- **Calendar:** while an event is running whose title is a profile name (e.g. *Home office*, upper/lower case doesn't matter), this profile is selected. Afterwards the previous profile comes back. Events with other titles are ignored. You can select several calendars; overlapping events are recognised too (the bridge asks the calendars every 5 minutes, not only when the calendar's state changes).
+- **Calendar with a fixed profile:** every running event in these calendars selects one fixed profile, whatever its title. Example: a school holiday calendar selects *Holidays* during the school holidays. A matching event title (above) wins over the fixed profile.
 - **Priority:** a [period](#periods-vacation-home-office-) from the card wins, then a calendar event, then away. Example: if you leave during a vacation period, nothing changes; when the period ends while you are still away, the away profile follows.
 - **You stay in control:** if you select a profile yourself while an automatic profile is active, the bridge doesn't switch back and doesn't force the automatic profile again until the reason has ended (e.g. you came home).
 - The card shows an automatically selected profile with its own icon on the Profile button (🏠 away, 📅 calendar). The state survives restarts.
+
+#### Public and school holidays in Germany (all 16 states)
+
+1. **Public holidays:** add the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (*Settings → Devices & services → Add integration → Holiday*), country *Germany* and your state. It creates a calendar (e.g. `calendar.germany_ni` for Lower Saxony) with the nationwide holidays plus those of the state. Choose *Germany* without a state for the nationwide holidays only. The holiday data comes from the open-source library [python-holidays](https://github.com/vacanza/holidays), works offline and is updated with Home Assistant.
+
+   Nationwide: New Year's Day, Good Friday, Easter Monday, Labor Day, Ascension Day, Whit Monday, German Unity Day, Christmas Day, Second Day of Christmas. In addition per state:
+
+   | State | Code | Additional holidays |
+   |---|---|---|
+   | Baden-Württemberg | `BW` | Epiphany, Corpus Christi, All Saints' Day |
+   | Bavaria (Bayern) | `BY` | Epiphany, Corpus Christi, All Saints' Day; Assumption Day with the *catholic* category |
+   | Berlin | `BE` | International Women's Day |
+   | Brandenburg | `BB` | Reformation Day (Easter Sunday and Whit Sunday are on a Sunday anyway) |
+   | Bremen | `HB` | Reformation Day |
+   | Hamburg | `HH` | Reformation Day |
+   | Hesse (Hessen) | `HE` | Corpus Christi |
+   | Lower Saxony (Niedersachsen) | `NI` | Reformation Day |
+   | Mecklenburg-Western Pomerania | `MV` | International Women's Day, Reformation Day |
+   | North Rhine-Westphalia | `NW` | Corpus Christi, All Saints' Day |
+   | Rhineland-Palatinate | `RP` | Corpus Christi, All Saints' Day |
+   | Saarland | `SL` | Corpus Christi, Assumption Day, All Saints' Day |
+   | Saxony (Sachsen) | `SN` | Reformation Day, Repentance and Prayer Day; Corpus Christi with the *catholic* category |
+   | Saxony-Anhalt | `ST` | Epiphany, Reformation Day |
+   | Schleswig-Holstein | `SH` | Reformation Day |
+   | Thuringia (Thüringen) | `TH` | World Children's Day, Reformation Day; Corpus Christi with the *catholic* category |
+
+   Holidays that only apply in some municipalities (e.g. Assumption Day in Bavaria) can be added under *Configure* of the Holiday integration as an additional *category*.
+
+2. **School holidays:** Home Assistant has no built-in school holiday source, and they are set per state (there are no nationwide school holidays). Add the [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) integration with the URL of an iCal/ICS file for the school holidays of your state (offered by several school holiday websites), or import such a file into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/).
+3. Under *Configure → Automation*:
+   - **Holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
+   - Or **Calendars with a fixed profile**: the school holiday calendar with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
 
 ### Boost
 

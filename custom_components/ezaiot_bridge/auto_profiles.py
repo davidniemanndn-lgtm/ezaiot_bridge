@@ -1,6 +1,7 @@
 """Profile automatisch wählen: bei Abwesenheit und nach Kalender-Terminen (standardmäßig aus)."""
 from __future__ import annotations
 
+from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -8,8 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_call_later, async_track_state_change_event
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AWAY_DELAY,
@@ -17,6 +23,8 @@ from .const import (
     CONF_AWAY_PROFILE,
     CONF_AWAY_RETURN_ZONE,
     CONF_CALENDAR_ENTITY,
+    CONF_CALENDAR_FIXED,
+    CONF_CALENDAR_FIXED_PROFILE,
     DEFAULT_AWAY_DELAY,
     DOMAIN,
 )
@@ -32,6 +40,17 @@ RETRY_DELAY = 300
 UNKNOWN = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
 REASON_AWAY = "away"
 REASON_CALENDAR = "calendar"
+# Kalender regelmäßig neu abfragen: der Zustand einer Kalender-Entität zeigt nur einen
+# Termin, überlappende Termine fallen sonst nicht auf
+CALENDAR_INTERVAL = timedelta(minutes=5)
+
+
+def _as_list(value: Any) -> list[str]:
+    if not value:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return [str(v) for v in value if v]
 
 
 class AutoProfiles:
@@ -54,7 +73,15 @@ class AutoProfiles:
         except (TypeError, ValueError):
             self.away_delay = float(DEFAULT_AWAY_DELAY)
         self.return_zone: str | None = options.get(CONF_AWAY_RETURN_ZONE) or None
-        self.calendar: str | None = options.get(CONF_CALENDAR_ENTITY) or None
+        # Kalender, deren Termin-Titel ein Profil nennen (früher eine einzelne Entität)
+        self.calendars: list[str] = _as_list(options.get(CONF_CALENDAR_ENTITY))
+        # Kalender, deren Termine immer dasselbe Profil wählen (z. B. Schulferien)
+        self.fixed_calendars: list[str] = _as_list(options.get(CONF_CALENDAR_FIXED))
+        self.fixed_profile: str = str(options.get(CONF_CALENDAR_FIXED_PROFILE) or "").strip()
+        if not self.fixed_profile:
+            self.fixed_calendars = []
+        # entity_id -> Titel der gerade laufenden Termine
+        self._running: dict[str, list[str]] = {}
 
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.auto_profiles.{entry.entry_id}")
         # Profil, das wir gewählt haben, und das Profil davor
@@ -73,7 +100,11 @@ class AutoProfiles:
 
     @property
     def enabled(self) -> bool:
-        return bool((self.persons and self.away_profile) or self.calendar)
+        return bool((self.persons and self.away_profile) or self.calendars or self.fixed_calendars)
+
+    @property
+    def all_calendars(self) -> list[str]:
+        return list(dict.fromkeys(self.calendars + self.fixed_calendars))
 
     # ------------------------------------------------------------------ Lebenszyklus
     async def async_start(self) -> None:
@@ -91,10 +122,11 @@ class AutoProfiles:
         watched = list(self.persons) if self.away_profile else []
         if self.return_zone and watched:
             watched.append(self.return_zone)
-        if self.calendar:
-            watched.append(self.calendar)
+        watched += self.all_calendars
         if watched:
             self._unsubs.append(async_track_state_change_event(self.hass, watched, self._on_state_change))
+        if self.all_calendars:
+            self._unsubs.append(async_track_time_interval(self.hass, self._calendar_tick, CALENDAR_INTERVAL))
         self._unsubs.append(self.profiles.add_listener(self._on_profiles_changed))
         # Nach einem Neustart: war die Abwesenheit aktiv und sind noch alle weg, sofort weiter
         if data.get("away_active") and self._away_condition():
@@ -182,13 +214,55 @@ class AutoProfiles:
             await self.async_evaluate()
 
     # ------------------------------------------------------------------ Kalender
+    async def _async_refresh_calendars(self) -> None:
+        """Titel aller gerade laufenden Termine holen (auch überlappende)."""
+        calendars = self.all_calendars
+        if not calendars:
+            return
+        running: dict[str, list[str]] = {}
+        if self.hass.services.has_service("calendar", "get_events"):
+            now = dt_util.now()
+            try:
+                response = await self.hass.services.async_call(
+                    "calendar",
+                    "get_events",
+                    {
+                        "entity_id": calendars,
+                        "start_date_time": now.isoformat(),
+                        "end_date_time": (now + timedelta(seconds=1)).isoformat(),
+                    },
+                    blocking=True,
+                    return_response=True,
+                )
+                for entity_id, result in (response or {}).items():
+                    running[entity_id] = [
+                        str(event.get("summary") or "") for event in (result or {}).get("events") or []
+                    ]
+            except Exception as err:  # noqa: BLE001 – dann den Zustand der Entitäten nutzen
+                _LOGGER.debug("calendar.get_events fehlgeschlagen: %s", err)
+                running = {}
+        for entity_id in calendars:
+            if entity_id in running:
+                continue
+            state = self.hass.states.get(entity_id)
+            running[entity_id] = [str(state.attributes.get("message") or "")] if state and state.state == "on" else []
+        self._running = running
+
     def _calendar_profile(self) -> str | None:
-        if not self.calendar:
-            return None
-        state = self.hass.states.get(self.calendar)
-        if not state or state.state != "on":
-            return None
-        return self._match_profile(state.attributes.get("message"))
+        # 1. Termin, der wie ein Profil heißt
+        for entity_id in self.calendars:
+            for title in self._running.get(entity_id, []):
+                profile = self._match_profile(title)
+                if profile:
+                    return profile
+        # 2. irgendein Termin in einem Kalender mit festem Profil
+        if any(self._running.get(entity_id) for entity_id in self.fixed_calendars):
+            return self._match_profile(self.fixed_profile)
+        return None
+
+    async def _calendar_tick(self, _now: Any) -> None:
+        if self._ready:
+            await self.async_evaluate()
 
     # ------------------------------------------------------------------ Auswertung
     def desired(self) -> tuple[str | None, str | None]:
@@ -203,7 +277,7 @@ class AutoProfiles:
 
     @callback
     def _on_state_change(self, event: Event) -> None:
-        if event.data.get("entity_id") != self.calendar:
+        if event.data.get("entity_id") not in self.all_calendars:
             self._update_away_timer()
         if self._ready:
             self.hass.async_create_task(self.async_evaluate())
@@ -220,6 +294,7 @@ class AutoProfiles:
             return  # Zeitraum aus der Karte hat Vorrang; danach geht es hier weiter
         self._busy = True
         try:
+            await self._async_refresh_calendars()
             await self._async_apply()
         except HomeAssistantError as err:
             _LOGGER.warning("Automatisches Profil für %s nicht umsetzbar (%s), neuer Versuch in 5 min",
