@@ -235,6 +235,21 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | the floor temperature in the dial | details and history of the floor sensor |
 | the **Auto** button | collapses / expands the schedule section |
 
+### Card design: classic or Prism
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-styles.png" alt="Thermostat card in the Prism design (dark and light) and in the classic design" width="720">
+</p>
+
+In the card editor, **Design** switches the thermostat card between:
+
+- **Classic**: the previous look (default, nothing changes for existing cards).
+- **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: frosted surfaces, raised buttons that look pressed when active with a glowing icon, inset fields and an orange accent for heating. Everything else works exactly the same.
+
+  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). The ring glows orange while heating, a small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details; the ⋮ button opens the details too.
+
+**Labels under the mode buttons** (`button_labels`) shows *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the icons. It is on by default in the Prism design and off in the classic one, and can be switched in both.
+
 ### Window countdown and week overview (optional)
 
 <p align="center">
@@ -558,6 +573,8 @@ window_sensors:
 contact_names:                               # alternative way to set display names
   binary_sensor.terrace_door: Terrace
 floor_position: dial                         # dial (default) or chip
+card_style: prism                            # classic (default), prism or prism_light
+button_labels: true                          # labels under the mode buttons (default: on for prism, off for classic)
 schedule_collapsed: true                     # always start collapsed
 show_profiles: true                          # Profile + Boost buttons (default true)
 profile_users:                               # optional: users for the profile row
@@ -582,6 +599,8 @@ lock_entity: lock.living_room_heating_child_lock
 | `name` | thermostat name | Title of the dial and the schedule section. |
 | `door_sensors` / `window_sensors` | `[]` | Contacts shown as chips. Entries can be entity IDs or `{entity, name}`. |
 | `contact_names` | `{}` | Map of entity ID → display name. |
+| `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-prism). |
+| `button_labels` | `prism`: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
