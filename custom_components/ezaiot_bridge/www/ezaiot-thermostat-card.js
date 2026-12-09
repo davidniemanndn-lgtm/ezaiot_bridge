@@ -86,7 +86,7 @@ const I18N = {
       boost_hint: "Boost: {min} min mit {temp} °C",
       auto_away: "Automatisch gewählt: niemand zu Hause",
       auto_calendar: "Automatisch gewählt: Kalender-Termin",
-      schedule_of: "Profil: {name}",
+      schedule_of: "Aktives Profil: {name}",
       error: "Fehler: {msg}",
     },
     err_entity: "Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.",
@@ -237,7 +237,7 @@ const I18N = {
       boost_hint: "Boost: {min} min at {temp} °C",
       auto_away: "Selected automatically: nobody home",
       auto_calendar: "Selected automatically: calendar event",
-      schedule_of: "Profile: {name}",
+      schedule_of: "Active profile: {name}",
       error: "Error: {msg}",
     },
     err_entity: "Please set 'entity' (e.g. climate.living_room_heating).",
@@ -1775,7 +1775,8 @@ class EzaiotThermostatCard extends HTMLElement {
         .section-header {
           display: flex;
           align-items: center;
-          gap: 10px;
+          flex-wrap: wrap;
+          gap: 4px 10px;
           color: #4da3ff;
           font-size: 20px;
           font-weight: 600;
@@ -1789,6 +1790,7 @@ class EzaiotThermostatCard extends HTMLElement {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          max-width: 100%;
         }
         .section-header ha-icon {
           --mdc-icon-size: 24px;
@@ -2270,11 +2272,10 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--pz-text);
           border-radius: 28px;
           padding: 18px;
-          /* baut auf der Kartenfarbe des Dashboard-Themes auf: oben etwas heller, unten dunkler */
-          --pz-base: var(--ha-card-background, var(--card-background-color, #1c1c1e));
           background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.12)),
-            var(--pz-base);
+            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.13), transparent 60%),
+            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.09), transparent 60%),
+            linear-gradient(160deg, rgba(30, 38, 60, 0.92), rgba(15, 20, 34, 0.94));
           border: 1px solid var(--pz-ring);
           box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           backdrop-filter: blur(22px) saturate(140%);
@@ -2289,16 +2290,16 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-inset: inset 3px 3px 7px #c8d0dc, inset -3px -3px 7px #ffffff;
           --pz-ring: rgba(255, 255, 255, 0.9);
           --state-climate-off-color: #94a3b8;
-          --pz-base: var(--ha-card-background, var(--card-background-color, #f6f8fb));
           background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(226, 232, 240, 0.35)),
-            var(--pz-base);
+            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.14), transparent 60%),
+            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.1), transparent 60%),
+            linear-gradient(160deg, rgba(248, 250, 252, 0.94), rgba(226, 232, 240, 0.94));
           box-shadow: 0 24px 50px -26px rgba(15, 23, 42, 0.35), inset 0 1px 0 #fff;
         }
         /* Thermostat-Kreis: leichter Schein dahinter */
         ha-card.prism .thermostat-wrap {
           border-radius: 24px;
-          background: transparent;
+          background: radial-gradient(closest-side, rgba(251, 146, 60, 0.1), transparent 75%);
         }
         ha-card.prism.light .thermostat-wrap {
           background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), transparent 80%);
@@ -2423,9 +2424,10 @@ class EzaiotThermostatCard extends HTMLElement {
           filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.6));
         }
         ha-card.prism .profile-badge {
-          color: var(--pz-accent);
-          border-color: rgba(251, 146, 60, 0.4);
-          background: rgba(251, 146, 60, 0.12);
+          color: var(--pz-muted);
+          background: none;
+          border: none;
+          padding: 0;
         }
         ha-card.prism .select-row select,
         ha-card.prism .custom-box input[type="time"] {
@@ -2624,7 +2626,7 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 2px;
-          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 62%), var(--pz-base, #1c1c1e);
+          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 62%), #151c2f;
           box-shadow: 12px 12px 26px rgba(0, 0, 0, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.08);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
