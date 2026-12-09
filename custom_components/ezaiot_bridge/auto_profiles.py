@@ -22,12 +22,18 @@ from .const import (
     CONF_AWAY_PERSONS,
     CONF_AWAY_PROFILE,
     CONF_AWAY_RETURN_ZONE,
+    CONF_CAL_SCHOOL,
+    CONF_CAL_SCHOOL_PROFILE,
+    CONF_CAL_VACATION,
+    CONF_CAL_VACATION_PROFILE,
     CONF_CALENDAR_ENTITY,
-    CONF_CALENDAR_FIXED,
-    CONF_CALENDAR_FIXED_PROFILE,
+    CONF_HOLIDAY_CALENDARS,
+    CONF_HOLIDAY_PROFILE,
     DEFAULT_AWAY_DELAY,
     DOMAIN,
 )
+
+from .calendars import normalize
 
 if TYPE_CHECKING:
     from .profiles import ProfileManager
@@ -73,13 +79,21 @@ class AutoProfiles:
         except (TypeError, ValueError):
             self.away_delay = float(DEFAULT_AWAY_DELAY)
         self.return_zone: str | None = options.get(CONF_AWAY_RETURN_ZONE) or None
+        cal = normalize(options)
         # Kalender, deren Termin-Titel ein Profil nennen (früher eine einzelne Entität)
-        self.calendars: list[str] = _as_list(options.get(CONF_CALENDAR_ENTITY))
-        # Kalender, deren Termine immer dasselbe Profil wählen (z. B. Schulferien)
-        self.fixed_calendars: list[str] = _as_list(options.get(CONF_CALENDAR_FIXED))
-        self.fixed_profile: str = str(options.get(CONF_CALENDAR_FIXED_PROFILE) or "").strip()
-        if not self.fixed_profile:
-            self.fixed_calendars = []
+        self.calendars: list[str] = cal[CONF_CALENDAR_ENTITY]
+        # Kalender, deren Termine immer dasselbe Profil wählen, in dieser Reihenfolge:
+        # Urlaub, Ferien, Feiertage (nur mit Profil)
+        self.fixed_rules: list[tuple[list[str], str]] = [
+            (cal[cals], cal[prof])
+            for cals, prof in (
+                (CONF_CAL_VACATION, CONF_CAL_VACATION_PROFILE),
+                (CONF_CAL_SCHOOL, CONF_CAL_SCHOOL_PROFILE),
+                (CONF_HOLIDAY_CALENDARS, CONF_HOLIDAY_PROFILE),
+            )
+            if cal[cals] and cal[prof]
+        ]
+        self.fixed_calendars: list[str] = [c for cals, _ in self.fixed_rules for c in cals]
         # entity_id -> Titel der gerade laufenden Termine
         self._running: dict[str, list[str]] = {}
 
@@ -255,9 +269,12 @@ class AutoProfiles:
                 profile = self._match_profile(title)
                 if profile:
                     return profile
-        # 2. irgendein Termin in einem Kalender mit festem Profil
-        if any(self._running.get(entity_id) for entity_id in self.fixed_calendars):
-            return self._match_profile(self.fixed_profile)
+        # 2. irgendein Termin in einem Kalender mit festem Profil (Urlaub vor Ferien vor Feiertag)
+        for calendars, profile in self.fixed_rules:
+            if any(self._running.get(entity_id) for entity_id in calendars):
+                matched = self._match_profile(profile)
+                if matched:
+                    return matched
         return None
 
     async def _calendar_tick(self, _now: Any) -> None:
