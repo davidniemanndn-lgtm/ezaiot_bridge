@@ -196,7 +196,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 </p>
 
 - **Thermostat:** the only required field.
-- **Door / window contacts:** shown as chips below the dial, doors first. Open contacts are highlighted.
+- **Door / window contacts:** shown as round icons in a frame below the dial, doors first. Open contacts are highlighted.
 - **Display names:** give every contact its own short name, e.g. *Large* instead of *Bedroom large window*. Leave a field empty to use the automatic name.
 - **More entities:** floor temperature, schedule mode, anti-frost and child lock are detected automatically. Set them here only if detection picks the wrong entity.
 - **Show floor temperature:** *In the dial* (below the room temperature) or *As chip*.
@@ -488,7 +488,9 @@ sequence:
 
 Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `custom:ezaiot-rooms-card`). The card finds all thermostats set up with the bridge automatically.
 
-**Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Always collapsed when opening*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
+**As a popup from a thermostat card:** switch on **"Heating plan hub" button** (`show_hub_button: true`) in the thermostat card. A button below the Profile row then opens the hub over the dashboard, in the design of the thermostat card and with this room selected (select more rooms as usual). Close it with ✕, a tap next to it or Esc.
+
+**Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Collapsed when opening the dashboard*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
 **Design:** like the thermostat card, the hub can be shown in the **Prism** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-prism)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, and the active profile, the selected days and the main actions in Prism blue (like the schedule section of the thermostat card). Default is `classic`.
 
@@ -665,15 +667,16 @@ lock_entity: lock.living_room_heating_child_lock
 |---|---|---|
 | `entity` | – | `climate` entity of the thermostat (**required**). |
 | `name` | thermostat name | Title of the dial and the schedule section. |
-| `door_sensors` / `window_sensors` | `[]` | Contacts shown as chips. Entries can be entity IDs or `{entity, name}`. |
+| `door_sensors` / `window_sensors` | `[]` | Contacts shown as round icons below the dial. Entries can be entity IDs or `{entity, name}`. |
 | `contact_names` | `{}` | Map of entity ID → display name. |
 | `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism_auto` (glass look, light or dark like Home Assistant), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-prism). |
 | `button_labels` | `prism`: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
-| `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account). |
-| `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. |
+| `show_hub_button` | `false` | Show a **Heating plan hub** button that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
+| `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
+| `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
 | `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
 | `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. `true`: always shown above the schedule. `schedule`: inside the schedule section, collapses with it. In *Custom* mode a tap on a day opens it. |
 | `restrict_users` | none | User IDs with a [restricted card](#restrict-the-card-per-user-optional). Empty = no restriction. |

@@ -59,6 +59,7 @@ const I18N = {
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
     btn_on: "Einschalten (Automatik)",
+    hub_btn: "Heizplan-Zentrale",
     lbl_frost: "Frost",
     lbl_lock: "Sperre",
     lbl_auto: "Auto",
@@ -106,8 +107,9 @@ const I18N = {
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
-        profile_users: "Benutzer",
-        profile_users_mode: "Profil-Reihe pro Benutzer",
+        show_hub_button: "Taste „Heizplan-Zentrale“",
+        profile_users: "Profil-Reihe nur für bestimmte Benutzer",
+        profile_users_mode: "Ausgewählte Benutzer",
         show_countdown: "Countdown der Fensterabschaltung",
         show_week_graph: "Wochenübersicht als Grafik",
         restrict_users: "Eingeschränkte Benutzer",
@@ -120,16 +122,17 @@ const I18N = {
         entity: "Die climate-Entität deines EZAIoT-Thermostats.",
         name: "Leer lassen, um den Namen des Thermostats zu verwenden.",
         window_sensors:
-          "Nur Anzeige als Chips neben der Bodentemperatur. Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren ein.",
-        door_sensors: "Nur Anzeige als Chips mit Tür-Symbol, vor den Fenstern.",
+          "Nur Anzeige: runde Fenster-Symbole im Rahmen unter dem Thermostat (offen/zu). Welche Kontakte die Heizung abschalten, stellst du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren ein.",
+        door_sensors: "Nur Anzeige: runde Tür-Symbole im Rahmen unter dem Thermostat, vor den Fenstern.",
         schedule_select: "Leer lassen für automatische Erkennung.",
         floor_sensor: "Leer lassen für automatische Erkennung.",
         frost_switch: "Leer lassen für automatische Erkennung.",
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
-        profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe.",
-        profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
+        show_hub_button: "Zeigt eine Taste, die die Heizplan-Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
+        profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe. Wählst du Benutzer aus, legst du darunter fest, ob nur sie sie sehen oder gerade sie nicht.",
+        profile_users_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
         show_countdown:
@@ -211,6 +214,7 @@ const I18N = {
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
     btn_on: "Turn on (auto)",
+    hub_btn: "Heating plan hub",
     lbl_frost: "Frost",
     lbl_lock: "Lock",
     lbl_auto: "Auto",
@@ -258,8 +262,9 @@ const I18N = {
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
-        profile_users: "Users",
-        profile_users_mode: "Profile row per user",
+        show_hub_button: "\"Heating plan hub\" button",
+        profile_users: "Profile row for specific users only",
+        profile_users_mode: "Selected users",
         show_countdown: "Window shut-off countdown",
         show_week_graph: "Week overview graph",
         restrict_users: "Restricted users",
@@ -272,16 +277,17 @@ const I18N = {
         entity: "The climate entity of your EZAIoT thermostat.",
         name: "Leave empty to use the thermostat's name.",
         window_sensors:
-          "Display only, shown as chips next to the floor temperature. Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure.",
-        door_sensors: "Display only, shown as chips with a door icon before the windows.",
+          "Display only: round window icons in the frame below the dial (open/closed). Which contacts turn the heating off is set under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure.",
+        door_sensors: "Display only: round door icons in the frame below the dial, before the windows.",
         schedule_select: "Leave empty for automatic detection.",
         floor_sensor: "Leave empty for automatic detection.",
         frost_switch: "Leave empty for automatic detection.",
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
-        profile_users: "Leave empty = all users see the profile row.",
-        profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
+        show_hub_button: "Shows a button that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
+        profile_users: "Leave empty = all users see the profile row. Once you select users, choose below whether only they see it or exactly they don't.",
+        profile_users_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
         show_countdown:
@@ -729,6 +735,36 @@ class EzaiotThermostatCard extends HTMLElement {
           name: "window_sensors",
           selector: { entity: { domain: "binary_sensor", multiple: true } },
         },
+        { name: "show_countdown", selector: { boolean: {} } },
+        {
+          name: "floor_position",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "dial", label: t(null).editor.floor_dial },
+                { value: "chip", label: t(null).editor.floor_chip },
+              ],
+            },
+          },
+        },
+        { name: "button_labels", selector: { boolean: {} } },
+        {
+          name: "show_week_graph",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "off", label: t(null).editor.wg_off },
+                { value: "always", label: t(null).editor.wg_always },
+                { value: "schedule", label: t(null).editor.wg_schedule },
+              ],
+            },
+          },
+        },
+        { name: "schedule_collapsed", selector: { boolean: {} } },
+        { name: "show_profiles", selector: { boolean: {} } },
+        { name: "show_hub_button", selector: { boolean: {} } },
         {
           type: "expandable",
           name: "",
@@ -744,35 +780,6 @@ class EzaiotThermostatCard extends HTMLElement {
             { name: "frost_switch", selector: { entity: { domain: "switch" } } },
             { name: "lock_entity", selector: { entity: { domain: ["lock", "switch"] } } },
           ],
-        },
-        {
-          name: "floor_position",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "dial", label: t(null).editor.floor_dial },
-                { value: "chip", label: t(null).editor.floor_chip },
-              ],
-            },
-          },
-        },
-        { name: "show_profiles", selector: { boolean: {} } },
-        { name: "button_labels", selector: { boolean: {} } },
-        { name: "schedule_collapsed", selector: { boolean: {} } },
-        { name: "show_countdown", selector: { boolean: {} } },
-        {
-          name: "show_week_graph",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "off", label: t(null).editor.wg_off },
-                { value: "always", label: t(null).editor.wg_always },
-                { value: "schedule", label: t(null).editor.wg_schedule },
-              ],
-            },
-          },
         },
       ],
       computeLabel: (schema) => tr().labels[schema.name],
@@ -1527,6 +1534,21 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .profile-row:empty {
           display: none;
+        }
+        .hub-row {
+          display: flex;
+          margin: -6px 0 12px;
+        }
+        .hub-row[hidden],
+        ha-card.restricted .hub-row {
+          display: none;
+        }
+        .hub-btn .hub-open {
+          --mdc-icon-size: 14px;
+          opacity: 0.6;
+        }
+        ha-card.prism .hub-btn > ha-icon:first-child {
+          color: var(--pz-blue-ink);
         }
         .pf-btn {
           flex: 1 1 0;
@@ -2954,6 +2976,12 @@ class EzaiotThermostatCard extends HTMLElement {
         </div>
 
         <div class="profile-row" id="profile-row"></div>
+
+        <div class="hub-row" ${this.config.show_hub_button === true ? "" : "hidden"}>
+          <button type="button" class="pf-btn hub-btn" title="${escapeHtml(tr.hub_btn)}">
+            <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${escapeHtml(tr.hub_btn)}</span><ha-icon class="hub-open" icon="mdi:open-in-new"></ha-icon>
+          </button>
+        </div>
         <div class="profile-panel" id="profile-panel" hidden></div>
         ${weekGraphMode(this.config.show_week_graph) === "always" ? '<div class="week-graph" id="week-graph" hidden></div>' : ""}
 
@@ -3559,9 +3587,56 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._closeHub();
     clearTimeout(this._boostTimer);
     clearInterval(this._cdTimer);
     this._cdTimer = null;
+  }
+
+  // Heizplan-Zentrale als Popup über dem Dashboard (am <body>, damit kein Kartenrahmen
+  // mit backdrop-filter das Overlay einschränkt). Dieser Raum ist vorausgewählt.
+  _openHub() {
+    if (this._hub || this._restrict || !this._rawHass) return;
+    const overlay = document.createElement("div");
+    overlay.className = "ezaiot-hub-popup";
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-start;justify-content:center;" +
+      "padding:max(16px, env(safe-area-inset-top)) 12px 16px;box-sizing:border-box;overflow-y:auto;" +
+      "background:rgba(0,0,0,0.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);" +
+      "opacity:0;transition:opacity .18s ease";
+    const box = document.createElement("div");
+    box.style.cssText = "width:min(560px,100%);margin:auto 0;transform:translateY(12px);transition:transform .18s ease";
+    const card = document.createElement("ezaiot-rooms-card");
+    card.setConfig({
+      card_style: this.config.card_style || "classic",
+      popup: true,
+      preselect_entities: [this.config.entity],
+    });
+    card.hass = this._rawHass;
+    box.appendChild(card);
+    overlay.appendChild(box);
+    const close = () => this._closeHub();
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay) close();
+    });
+    card.addEventListener("ezaiot-popup-close", close);
+    this._hubKey = (ev) => {
+      if (ev.key === "Escape") close();
+    };
+    window.addEventListener("keydown", this._hubKey);
+    document.body.appendChild(overlay);
+    this._hub = { overlay, card };
+    requestAnimationFrame(() => {
+      overlay.style.opacity = "1";
+      box.style.transform = "none";
+    });
+  }
+
+  _closeHub() {
+    if (!this._hub) return;
+    this._hub.overlay.remove();
+    window.removeEventListener("keydown", this._hubKey);
+    this._hub = null;
   }
 
   // Countdown der Fensterabschaltung im Thermostat-Kreis: ersetzt dort die Zeile
@@ -3810,6 +3885,8 @@ class EzaiotThermostatCard extends HTMLElement {
       this._bindLongPress(autoBtn, () => this._toggleScheduleCollapsed());
     }
 
+    this.shadowRoot.querySelector(".hub-btn")?.addEventListener("click", () => this._openHub());
+
     this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         if (btn._longPressFired) {
@@ -4024,6 +4101,7 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!hass || !hass.states) return;
     if (hass[GUARD_RAW]) hass = hass[GUARD_RAW];
     this._rawHass = hass;
+    if (this._hub) this._hub.card.hass = hass;
     hass = this._guardHass(hass);
     this._hass = hass;
     currentLang = hass.locale?.language || hass.language || currentLang;
@@ -4375,12 +4453,17 @@ class EzaiotThermostatCardEditor extends HTMLElement {
         schema: ids.map((id) => ({ name: id, selector: { text: {} } })),
       });
     }
-    if (this._users?.length) {
+    if (this._users?.length && data.show_profiles) {
+      // Erst die Benutzer wählen, die Art der Auswahl erscheint erst danach
       const idx = schema.findIndex((s) => s.name === "show_profiles");
-      schema.splice(
-        idx + 1,
-        0,
+      const profileFields = [
         {
+          name: "profile_users",
+          selector: { select: { multiple: true, mode: "list", options: this._users } },
+        },
+      ];
+      if (Array.isArray(data.profile_users) && data.profile_users.length) {
+        profileFields.push({
           name: "profile_users_mode",
           selector: {
             select: {
@@ -4391,12 +4474,11 @@ class EzaiotThermostatCardEditor extends HTMLElement {
               ],
             },
           },
-        },
-        {
-          name: "profile_users",
-          selector: { select: { multiple: true, mode: "list", options: this._users } },
-        }
-      );
+        });
+      }
+      schema.splice(idx + 1, 0, ...profileFields);
+    }
+    if (this._users?.length) {
       const ed = t(this._hass).editor;
       const restrictFields = [
         { name: "restrict_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
@@ -4445,7 +4527,10 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     const data = this._formData();
     const restrictKey = Array.isArray(data.restrict_users) && data.restrict_users.length ? data.restrict_mode : "";
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}`;
+    const profileKey = data.show_profiles
+      ? `p${Array.isArray(data.profile_users) && data.profile_users.length ? "u" : ""}`
+      : "";
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}|${profileKey}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -4486,6 +4571,8 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     if (wg === "always") value.show_week_graph = true;
     else if (wg === "schedule") value.show_week_graph = "schedule";
     else delete value.show_week_graph;
+    // Profil-Reihe: Auswahl-Art nur mit ausgewählten Benutzern, Standard "include" nicht speichern
+    if (!value.profile_users || value.profile_users_mode !== "exclude") delete value.profile_users_mode;
     // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
     if (!value.restrict_users) {
       delete value.restrict_mode;
@@ -4577,12 +4664,13 @@ const RC_I18N = {
     slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil der gewählten Räume (wirkt im Modus Benutzerdefiniert).",
     slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil der gewählten Räume.",
     toggle: "Ein- oder ausklappen",
+    close: "Schließen",
     display: "Display",
     display_off: "Display immer aus (0:00–0:00)",
     display_off_hint: "Gilt für die gewählten Räume und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
     display_on_done: "Display immer aus",
     display_off_done: "Display aus 20:00–8:00",
-    e_show_display: "Display anzeigen (immer aus)",
+    e_show_display: "Bereich „Display immer aus“ anzeigen",
     boost: "Boost",
     boost_start: "Boost starten",
     boost_stop: "Boost beenden",
@@ -4606,17 +4694,27 @@ const RC_I18N = {
     confirm_other: "Achtung: Angezeigt wird „{shown}“, geändert wird aber das aktive Profil.",
     confirm_do: "Überschreiben",
     // Editor
-    e_title: "Titel",
-    e_entities: "Thermostate (leer = alle mit EZAIoT Bridge)",
-    e_preselect: "Anfangs ausgewählt",
+    e_title: "Titel (optional)",
+    e_entities: "Thermostate",
+    e_preselect: "Beim Laden ausgewählte Räume",
     e_pre_all: "Alle Räume",
     e_pre_none: "Keine",
-    e_start_collapsed: "Beim Öffnen immer eingeklappt",
+    e_start_collapsed: "Beim Öffnen des Dashboards eingeklappt",
     e_card_style: "Design",
-    e_show_mode: "Zeitplan-Modus anzeigen",
-    e_show_week: "Wochenplan anzeigen",
-    e_show_boost: "Boost anzeigen",
-    e_show_backup: "Sicherung anzeigen (Export/Import)",
+    e_show_mode: "Bereich „Zeitplan-Modus“ anzeigen",
+    e_show_week: "Bereich „Wochenplan“ anzeigen",
+    e_show_boost: "Bereich „Boost“ anzeigen",
+    e_show_backup: "Bereich „Sicherung“ anzeigen (Export/Import)",
+    h_title: "Leer lassen für „Heizplan-Zentrale“.",
+    h_card_style: "Wie bei der Thermostat-Karte: „Klassisch“ oder Prism im Glas-Look (hell, dunkel oder automatisch).",
+    h_entities: "Leer lassen = alle Thermostate der EZAIoT Bridge. Sonst nur die gewählten, in dieser Reihenfolge.",
+    h_preselect: "Welche Räume beim Laden schon angehakt sind. Änderungen gelten immer nur für die angehakten Räume.",
+    h_start_collapsed: "An: Die Zentrale ist beim Öffnen des Dashboards nur ein Button. Aus: Der zuletzt gewählte Zustand bleibt erhalten.",
+    h_show_mode: "Zeitplan-Modus der gewählten Räume umstellen (z. B. auf Benutzerdefiniert).",
+    h_show_week: "Wochenplan-Grafik und Bearbeiten der Zeitfenster für die gewählten Räume.",
+    h_show_display: "Haken „Display immer aus“ für die gewählten Räume. Erscheint nur, wenn ein Thermostat die Funktion hat.",
+    h_show_boost: "Boost für die gewählten Räume starten und beenden.",
+    h_show_backup: "Profile und Zeitpläne als Datei sichern und wieder einspielen. Standardmäßig aus.",
     backup: "Sicherung",
     export: "Exportieren",
     import: "Importieren",
@@ -4678,12 +4776,13 @@ const RC_I18N = {
     slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected rooms (applies in Custom mode).",
     slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected rooms.",
     toggle: "Collapse or expand",
+    close: "Close",
     display: "Display",
     display_off: "Display always off (0:00–0:00)",
     display_off_hint: "Applies to the selected rooms and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
     display_on_done: "Display always off",
     display_off_done: "Display off 20:00–8:00",
-    e_show_display: "Show display (always off)",
+    e_show_display: "Show \"Display always off\" section",
     boost: "Boost",
     boost_start: "Start boost",
     boost_stop: "Stop boost",
@@ -4706,17 +4805,27 @@ const RC_I18N = {
     confirm_profile: "Changes the active profile: {list}",
     confirm_other: "Note: “{shown}” is shown, but the active profile is changed.",
     confirm_do: "Overwrite",
-    e_title: "Title",
-    e_entities: "Thermostats (empty = all with EZAIoT Bridge)",
-    e_preselect: "Initially selected",
+    e_title: "Title (optional)",
+    e_entities: "Thermostats",
+    e_preselect: "Rooms selected on load",
     e_pre_all: "All rooms",
     e_pre_none: "None",
-    e_start_collapsed: "Always collapsed when opening",
+    e_start_collapsed: "Collapsed when opening the dashboard",
     e_card_style: "Design",
-    e_show_mode: "Show schedule mode",
-    e_show_week: "Show week plan",
-    e_show_boost: "Show boost",
-    e_show_backup: "Show backup (export/import)",
+    e_show_mode: "Show \"Schedule mode\" section",
+    e_show_week: "Show \"Week plan\" section",
+    e_show_boost: "Show \"Boost\" section",
+    e_show_backup: "Show \"Backup\" section (export/import)",
+    h_title: "Leave empty for \"Heating plan hub\".",
+    h_card_style: "Same as the thermostat card: \"Classic\" or Prism in a glass look (light, dark or automatic).",
+    h_entities: "Leave empty = all EZAIoT Bridge thermostats. Otherwise only the selected ones, in this order.",
+    h_preselect: "Which rooms are already ticked on load. Changes always apply to the ticked rooms only.",
+    h_start_collapsed: "On: the hub is just a button when you open the dashboard. Off: the last state is kept.",
+    h_show_mode: "Change the schedule mode of the selected rooms (e.g. to custom).",
+    h_show_week: "Week plan graph and editing of the time slots for the selected rooms.",
+    h_show_display: "\"Display always off\" checkbox for the selected rooms. Only shown if a thermostat supports it.",
+    h_show_boost: "Start and stop boost for the selected rooms.",
+    h_show_backup: "Save profiles and schedules to a file and restore them. Off by default.",
     backup: "Backup",
     export: "Export",
     import: "Import",
@@ -4916,7 +5025,12 @@ class EzaiotRoomsCard extends HTMLElement {
     const demo = !rooms.length && !Object.keys(this._hass?.entities || {}).some((id) => this._hass.entities[id]?.platform === "ezaiot_bridge");
     const list = rooms.length ? rooms : demo ? this._demoRooms() : [];
     if (this._sel === null && list.length) {
-      this._sel = new Set(this.config.preselect === "none" ? [] : list.map((r) => r.id));
+      const pre = Array.isArray(this.config.preselect_entities) ? this.config.preselect_entities : null;
+      this._sel = new Set(
+        pre
+          ? list.filter((r) => pre.includes(r.climate) || pre.includes(r.id)).map((r) => r.id)
+          : this.config.preselect === "none" ? [] : list.map((r) => r.id)
+      );
       if (demo) this._sel.delete("demo.kids");
     }
     if (!this._sel) this._sel = new Set();
@@ -4966,6 +5080,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
   // start_collapsed (Standard an): beim Öffnen immer eingeklappt; false: der letzte Zustand wird gemerkt
   _isCollapsed() {
+    if (this.config.popup) return false; // als Popup immer offen
     if (this._collapsed === undefined) {
       if (this.config.start_collapsed === true) this._collapsed = true;
       else {
@@ -5321,11 +5436,12 @@ class EzaiotRoomsCard extends HTMLElement {
       : "";
 
     const collapsed = this._isCollapsed();
-    const head = `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">
+    const popup = this.config.popup === true;
+    const head = `<button type="button" class="head" data-a="${popup ? "close" : "toggle"}" aria-expanded="${!collapsed}" title="${esc(popup ? tr.close : tr.toggle)}">
         <span class="hicon"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span>
         <span class="title">${esc(this.config.title || tr.title)}</span>
         ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}
-        <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>`;
+        <ha-icon class="chev${popup ? " x" : ""}" icon="${popup ? "mdi:close" : "mdi:chevron-down"}"></ha-icon></button>`;
     const inner = list.length
       ? `${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
         <div class="row tight"><span class="stitle grow">${esc(tr.rooms)}</span>
@@ -5455,6 +5571,10 @@ class EzaiotRoomsCard extends HTMLElement {
     root.querySelectorAll("[data-a]").forEach((b) =>
       b.addEventListener("click", async () => {
         if (b.dataset.a === "toggle") return this._toggleCollapsed();
+        if (b.dataset.a === "close") {
+          this.dispatchEvent(new CustomEvent("ezaiot-popup-close", { bubbles: true, composed: true }));
+          return;
+        }
         if (this._busy) return;
         const a = b.dataset.a;
         const name = b.dataset.name;
@@ -5856,6 +5976,10 @@ class EzaiotRoomsCard extends HTMLElement {
       ha-card.prism .head[aria-expanded="false"]:hover { background: var(--pz-surface); color: var(--pz-text); }
       ha-card.prism .head .hicon { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); color: #fff;
         box-shadow: 0 4px 12px -3px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      /* Popup: runde Schließen-Taste statt Pfeil */
+      .head .chev.x { transform: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        --mdc-icon-size: 20px; background: rgba(127, 127, 127, 0.14); }
+      ha-card.prism .head .chev.x { background: var(--pz-surface); box-shadow: var(--pz-raised); color: var(--pz-text); }
       ha-card.prism .head[aria-expanded="false"] .chev { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); color: var(--pz-text); }
       /* Räume: gewählt eingedrückt mit grünem Rand */
       ha-card.prism .room.on, ha-card.prism .checkrow.all { background: var(--pz-inset-bg);
@@ -5907,6 +6031,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => tr[`e_${s.name}`] || s.name;
+      this._form.computeHelper = (s) => tr[`h_${s.name}`];
       this._form.addEventListener("value-changed", (ev) => {
         const value = { ...ev.detail.value };
         if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
