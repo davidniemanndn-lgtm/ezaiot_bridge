@@ -58,6 +58,7 @@ const I18N = {
     btn_auto: "Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)",
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
+    btn_on: "Einschalten (Automatik)",
     lbl_frost: "Frost",
     lbl_lock: "Sperre",
     lbl_auto: "Auto",
@@ -209,6 +210,7 @@ const I18N = {
     btn_auto: "Schedule mode (long press: collapse/expand schedule)",
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
+    btn_on: "Turn on (auto)",
     lbl_frost: "Frost",
     lbl_lock: "Lock",
     lbl_auto: "Auto",
@@ -373,6 +375,68 @@ function prismLight(style, hass) {
 
 // Radius des Prism-Drehreglers (SVG-Einheiten, viewBox 300)
 const PZ_R = 120;
+
+// Prism: schlanke Linien-Symbole für Fenster und Türen (offen = Flügel schwenkt heraus)
+const PZ_CONTACT_SVG = {
+  window: '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M12 3.5v17M3.5 12h17"/>',
+  window_open: '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5" opacity=".45"/><path d="M3.5 3.5 12 1.8v20.4l-8.5-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M7.75 2.65v18.7M3.5 12H12"/>',
+  door: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><circle cx="14.6" cy="12.5" r=".6" fill="currentColor"/>',
+  door_open: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16" opacity=".45"/><path d="M6.5 3.5 13.5 1.8v20.4l-7-1.7z" fill="currentColor" fill-opacity=".18"/><circle cx="11.6" cy="12.3" r=".6" fill="currentColor"/>',
+};
+const pzContactIcon = (kind, open) =>
+  `<span class="pz-ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PZ_CONTACT_SVG[kind + (open ? "_open" : "")]}</svg></span>`;
+// Grundlook „Prism“ (Farben, Flächen, Hintergrund) für Thermostat-Karte und Heizplan-Zentrale
+const PZ_CARD_CSS = `
+  ha-card.prism {
+    --pz-accent: #fb923c;
+    --pz-accent-2: #f97316;
+    --pz-blue: #38bdf8;
+    --pz-blue-2: #0ea5e9;
+    --pz-blue-ink: var(--pz-blue);
+    --pz-green: #4ade80;
+    --pz-red: #f87171;
+    --pz-text: #f4f4f5;
+    --pz-muted: #a1a1aa;
+    --pz-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+    --pz-raised: 5px 5px 12px rgba(0, 0, 0, 0.45), -3px -3px 9px rgba(255, 255, 255, 0.045);
+    --pz-inset-bg: rgba(0, 0, 0, 0.22);
+    --pz-inset: inset 3px 3px 8px rgba(0, 0, 0, 0.5), inset -2px -2px 6px rgba(255, 255, 255, 0.045);
+    --pz-ring: rgba(255, 255, 255, 0.09);
+    --primary-text-color: var(--pz-text);
+    --secondary-text-color: var(--pz-muted);
+    --state-climate-heat-color: var(--pz-accent);
+    --state-climate-auto-color: var(--pz-accent);
+    --state-climate-heat_cool-color: var(--pz-accent);
+    --state-climate-off-color: #71717a;
+    color: var(--pz-text);
+    border-radius: 28px;
+    /* dunkel: graue Kartenfarbe des Dashboard-Themes, oben etwas heller, unten dunkler */
+    --pz-base: var(--ha-card-background, var(--card-background-color, #1c1c1e));
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.12)),
+      var(--pz-base);
+    border: 1px solid var(--pz-ring);
+    box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  }
+  ha-card.prism.light {
+    --pz-text: #1e293b;
+    --pz-muted: #64748b;
+    --pz-surface: linear-gradient(145deg, #f6f8fb, #e9eef5);
+    --pz-raised: 5px 5px 11px #c3ccd9, -5px -5px 11px #ffffff;
+    --pz-inset-bg: #e6ebf2;
+    --pz-inset: inset 3px 3px 7px #c8d0dc, inset -3px -3px 7px #ffffff;
+    --pz-ring: rgba(255, 255, 255, 0.9);
+    --state-climate-off-color: #94a3b8;
+    --pz-blue-ink: #0284c7;
+    background:
+      radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.14), transparent 60%),
+      radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.1), transparent 60%),
+      linear-gradient(160deg, rgba(248, 250, 252, 0.94), rgba(226, 232, 240, 0.94));
+    box-shadow: 0 24px 50px -26px rgba(15, 23, 42, 0.35), inset 0 1px 0 #fff;
+  }
+`;
 
 // Beschriftung unter den Modus-Buttons: ohne Einstellung an im Prism-Design
 function showButtonLabels(cfg) {
@@ -783,6 +847,7 @@ class EzaiotThermostatCard extends HTMLElement {
       <div class="pz-dial">
         <div class="pz-head">
           <span class="pz-title"></span>
+          <button type="button" class="pz-icon" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:thermostat"></ha-icon></button>
           <button type="button" class="pz-more" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
         </div>
         <div class="pz-ring">
@@ -1032,6 +1097,7 @@ class EzaiotThermostatCard extends HTMLElement {
       this.dispatchEvent(e);
     };
     dial.querySelector(".pz-more").addEventListener("click", () => more({ entityId: this.config.entity }));
+    dial.querySelector(".pz-icon").addEventListener("click", () => more({ entityId: this.config.entity }));
     // Langer Druck in der Mitte wie bisher: Ziel -> Verlauf, Boden -> Bodensensor, sonst Details
     const knob = dial.querySelector(".pz-knob");
     let timer = null;
@@ -2264,52 +2330,9 @@ class EzaiotThermostatCard extends HTMLElement {
         }
 
         /* ---------- Design „Prism“: Glas-Look mit Neumorphismus ---------- */
+        ${PZ_CARD_CSS}
         ha-card.prism {
-          --pz-accent: #fb923c;
-          --pz-accent-2: #f97316;
-          --pz-blue: #38bdf8;
-          --pz-green: #4ade80;
-          --pz-red: #f87171;
-          --pz-text: #f4f4f5;
-          --pz-muted: #a1a1aa;
-          --pz-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-          --pz-raised: 5px 5px 12px rgba(0, 0, 0, 0.45), -3px -3px 9px rgba(255, 255, 255, 0.045);
-          --pz-inset-bg: rgba(0, 0, 0, 0.22);
-          --pz-inset: inset 3px 3px 8px rgba(0, 0, 0, 0.5), inset -2px -2px 6px rgba(255, 255, 255, 0.045);
-          --pz-ring: rgba(255, 255, 255, 0.09);
-          --primary-text-color: var(--pz-text);
-          --secondary-text-color: var(--pz-muted);
-          --state-climate-heat-color: var(--pz-accent);
-          --state-climate-auto-color: var(--pz-accent);
-          --state-climate-heat_cool-color: var(--pz-accent);
-          --state-climate-off-color: #71717a;
-          color: var(--pz-text);
-          border-radius: 28px;
           padding: 18px;
-          /* dunkel: graue Kartenfarbe des Dashboard-Themes, oben etwas heller, unten dunkler */
-          --pz-base: var(--ha-card-background, var(--card-background-color, #1c1c1e));
-          background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.12)),
-            var(--pz-base);
-          border: 1px solid var(--pz-ring);
-          box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-          backdrop-filter: blur(22px) saturate(140%);
-          -webkit-backdrop-filter: blur(22px) saturate(140%);
-        }
-        ha-card.prism.light {
-          --pz-text: #1e293b;
-          --pz-muted: #64748b;
-          --pz-surface: linear-gradient(145deg, #f6f8fb, #e9eef5);
-          --pz-raised: 5px 5px 11px #c3ccd9, -5px -5px 11px #ffffff;
-          --pz-inset-bg: #e6ebf2;
-          --pz-inset: inset 3px 3px 7px #c8d0dc, inset -3px -3px 7px #ffffff;
-          --pz-ring: rgba(255, 255, 255, 0.9);
-          --state-climate-off-color: #94a3b8;
-          background:
-            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.14), transparent 60%),
-            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.1), transparent 60%),
-            linear-gradient(160deg, rgba(248, 250, 252, 0.94), rgba(226, 232, 240, 0.94));
-          box-shadow: 0 24px 50px -26px rgba(15, 23, 42, 0.35), inset 0 1px 0 #fff;
         }
         /* Thermostat-Kreis: leichter Schein dahinter */
         ha-card.prism .thermostat-wrap {
@@ -2332,11 +2355,66 @@ class EzaiotThermostatCard extends HTMLElement {
           background: linear-gradient(135deg, #fb923c, #f97316);
         }
         /* Schildchen (Boden, Fenster, Türen) */
-        ha-card.prism .info-chip {
-          border: none;
-          border-radius: 14px;
+        /* Rahmen (eingelassen, so breit wie die Button-Reihe) mit runden Symbolen */
+        ha-card.prism .chip-row {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-evenly;
+          gap: 10px 4px;
+          padding: 12px 8px 10px;
+          margin-bottom: 14px;
+          border-radius: 18px;
           background: var(--pz-inset-bg);
           box-shadow: var(--pz-inset);
+        }
+        ha-card.prism .chip-row:empty {
+          display: none;
+        }
+        ha-card.prism .info-chip {
+          border: none;
+          background: none;
+          padding: 0;
+          min-width: 64px;
+          max-width: 104px;
+          flex: 0 1 auto;
+          gap: 5px;
+          color: var(--pz-muted);
+        }
+        ha-card.prism .info-chip ha-icon,
+        ha-card.prism .info-chip .pz-ci {
+          --mdc-icon-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          width: 42px;
+          height: 42px;
+          margin: 0;
+          border-radius: 50%;
+          border: 1.5px solid transparent;
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
+          color: var(--pz-text);
+          transition: box-shadow 0.2s, color 0.2s, border-color 0.2s;
+        }
+        ha-card.prism .info-chip .pz-ci svg {
+          width: 22px;
+          height: 22px;
+        }
+        ha-card.prism .info-chip.open ha-icon,
+        ha-card.prism .info-chip.open .pz-ci {
+          border-color: var(--pz-accent-2);
+          background: var(--pz-inset-bg);
+          box-shadow: var(--pz-inset);
+          color: var(--pz-accent);
+        }
+        ha-card.prism .info-chip > span:not(.pz-ci) {
+          font-size: 11px;
+          max-width: 100%;
+          line-height: 1.2;
+        }
+        ha-card.prism .info-chip.open > span:not(.pz-ci) {
+          color: var(--pz-accent);
         }
         /* Modus-Buttons: erhaben, aktiv eingedrückt mit leuchtendem Symbol */
         ha-card.prism .mode-row {
@@ -2359,7 +2437,7 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .mode-btn[class*="active-"] {
           --pz-c: var(--pz-accent);
           background: var(--pz-inset-bg);
-          box-shadow: var(--pz-inset), 0 0 0 1px color-mix(in srgb, var(--pz-c) 45%, transparent);
+          box-shadow: var(--pz-inset), 0 0 0 1.5px color-mix(in srgb, var(--pz-c) 60%, transparent);
           color: var(--pz-c);
         }
         ha-card.prism .mode-btn[class*="active-"] ha-icon {
@@ -2399,7 +2477,7 @@ class EzaiotThermostatCard extends HTMLElement {
           color: #fff;
           background: linear-gradient(135deg, rgba(251, 146, 60, 0.42), rgba(249, 115, 22, 0.22));
           box-shadow: 0 0 14px rgba(251, 146, 60, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-          outline: 1px solid rgba(251, 146, 60, 0.5);
+          outline: 1.5px solid rgba(251, 146, 60, 0.65);
         }
         ha-card.prism.light .pf-btn.active,
         ha-card.prism.light .pf-btn.open {
@@ -2428,15 +2506,15 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .blue-divider {
           height: 1px;
           opacity: 1;
-          background: linear-gradient(90deg, transparent, rgba(251, 146, 60, 0.55), transparent);
+          background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55), transparent);
         }
         ha-card.prism .section-header {
           color: var(--pz-text);
           font-size: 18px;
         }
         ha-card.prism .section-header ha-icon {
-          color: var(--pz-accent);
-          filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.6));
+          color: var(--pz-blue-ink);
+          filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
         }
         ha-card.prism .profile-badge {
           color: var(--pz-muted);
@@ -2473,8 +2551,8 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .custom-box .cm-day.on,
         ha-card.prism .custom-box .cm-btn.primary {
           color: #fff;
-          background: linear-gradient(135deg, rgba(251, 146, 60, 0.55), rgba(249, 115, 22, 0.3));
-          box-shadow: 0 0 12px rgba(251, 146, 60, 0.35);
+          background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(14, 165, 233, 0.3));
+          box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
         }
         ha-card.prism .slot-row {
           margin: 8px 0;
@@ -2484,7 +2562,7 @@ class EzaiotThermostatCard extends HTMLElement {
           box-shadow: var(--pz-raised);
         }
         ha-card.prism .slot-label ha-icon {
-          color: var(--pz-accent);
+          color: var(--pz-blue-ink);
         }
         ha-card.prism .time-box input[type="time"] {
           border: none;
@@ -2500,7 +2578,7 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--pz-text);
         }
         ha-card.prism .stepper span {
-          color: var(--pz-accent);
+          color: var(--pz-blue-ink);
           font-weight: 500;
         }
         ha-card.prism .toggle-btn,
@@ -2511,15 +2589,15 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         ha-card.prism .toggle-btn.on,
         ha-card.prism .dim-off input:checked + .toggle-btn {
-          background: rgba(251, 146, 60, 0.4);
-          box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.35), 0 0 10px rgba(251, 146, 60, 0.35);
+          background: rgba(56, 189, 248, 0.4);
+          box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.35), 0 0 10px rgba(56, 189, 248, 0.35);
         }
         ha-card.prism .save-btn {
           border: none;
           border-radius: 14px;
           color: #fff;
-          background: linear-gradient(135deg, #fb923c, #f97316);
-          box-shadow: 0 6px 16px -4px rgba(249, 115, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+          background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+          box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
         ha-card.prism .save-btn:hover {
           filter: brightness(1.06);
@@ -2544,7 +2622,7 @@ class EzaiotThermostatCard extends HTMLElement {
           font-weight: 600;
           letter-spacing: 0.2px;
           color: var(--pz-text);
-          max-width: calc(100% - 90px);
+          max-width: calc(100% - 104px);
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -2562,6 +2640,40 @@ class EzaiotThermostatCard extends HTMLElement {
           cursor: pointer;
           display: grid;
           place-items: center;
+        }
+        /* rundes Thermostat-Symbol oben links (wie die Clage-Karte): erhaben, beim Heizen
+           eingedrückt mit farbigem Rand */
+        .pz-icon {
+          position: absolute;
+          left: 0;
+          top: -2px;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          box-sizing: border-box;
+          border: 1.5px solid transparent;
+          border-radius: 50%;
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
+          color: var(--pz-muted);
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          -webkit-tap-highlight-color: transparent;
+          transition: color 0.3s, box-shadow 0.3s, border-color 0.3s, background 0.3s;
+        }
+        .pz-icon ha-icon {
+          --mdc-icon-size: 22px;
+          display: flex;
+        }
+        .pz-dial.heating .pz-icon {
+          color: var(--pz-tone);
+          border-color: var(--pz-tone);
+          background: var(--pz-inset-bg);
+          box-shadow: var(--pz-inset), 0 0 8px color-mix(in srgb, var(--pz-tone) 60%, transparent);
+        }
+        .pz-dial.heating .pz-icon ha-icon {
+          filter: drop-shadow(0 0 5px var(--pz-tone));
         }
         .pz-ring {
           position: relative;
@@ -3733,6 +3845,15 @@ class EzaiotThermostatCard extends HTMLElement {
           return;
         }
 
+        // Ein/Aus-Taste: ist die Heizung schon aus, wieder einschalten (Automatik)
+        if (mode === "off" && climateObj?.state === "off" && hvacModes.includes("auto")) {
+          this._hass.callService("climate", "set_hvac_mode", {
+            entity_id: resolved.climateId,
+            hvac_mode: "auto",
+          });
+          return;
+        }
+
         if (hvacModes.includes(mode)) {
           this._hass.callService("climate", "set_hvac_mode", {
             entity_id: resolved.climateId,
@@ -3952,7 +4073,7 @@ class EzaiotThermostatCard extends HTMLElement {
           kind === "door"
             ? isOpen ? "mdi:door-open" : "mdi:door-closed"
             : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
-        chips.push({ entity: id, icon, label, open: isOpen });
+        chips.push({ entity: id, icon, label, open: isOpen, kind });
       }
       // Countdown der Fensterabschaltung (Bridge-Schalter liefert off_at/restore_at)
       // Er steht im Thermostat-Kreis statt „Leerlauf“/„Heizen“, als Schildchen nur als Rückfall.
@@ -3995,11 +4116,12 @@ class EzaiotThermostatCard extends HTMLElement {
       const chipSig = JSON.stringify(chips);
       if (chipSig !== this._chipSig) {
       this._chipSig = chipSig;
+      const prismChips = cardStyle(this.config.card_style) !== "classic";
       chipRow.innerHTML = chips
         .map(
           (c) => `
         <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.until ? c.label.replace("{t}", "") : c.label)}">
-          <ha-icon icon="${c.icon}"></ha-icon>
+          ${c.kind && prismChips ? pzContactIcon(c.kind, c.open) : `<ha-icon icon="${c.icon}"></ha-icon>`}
           <span${c.until ? ` data-until="${escapeHtml(c.until)}" data-tpl="${escapeHtml(c.label)}"` : ""}>${escapeHtml(c.until ? fmtCountdown(c.label, c.until) : c.label)}</span>
         </div>
       `
@@ -4039,6 +4161,7 @@ class EzaiotThermostatCard extends HTMLElement {
         if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
         if (m === "heat" && manualOn) btn.classList.add("active-orange");
         if (m === "off" && hvacMode === "off") btn.classList.add("active-red");
+        if (m === "off") btn.title = hvacMode === "off" ? t(hass).btn_on : t(hass).btn_off;
       });
 
       this._renderProfiles(hass, resolved);
@@ -4462,6 +4585,7 @@ const RC_I18N = {
     e_pre_all: "Alle Räume",
     e_pre_none: "Keine",
     e_start_collapsed: "Beim Öffnen immer eingeklappt",
+    e_card_style: "Design",
     e_show_mode: "Zeitplan-Modus anzeigen",
     e_show_week: "Wochenplan anzeigen",
     e_show_boost: "Boost anzeigen",
@@ -4561,6 +4685,7 @@ const RC_I18N = {
     e_pre_all: "All rooms",
     e_pre_none: "None",
     e_start_collapsed: "Always collapsed when opening",
+    e_card_style: "Design",
     e_show_mode: "Show schedule mode",
     e_show_week: "Show week plan",
     e_show_boost: "Show boost",
@@ -4737,6 +4862,7 @@ class EzaiotRoomsCard extends HTMLElement {
   setConfig(config) {
     const before = this.config?.start_collapsed;
     this.config = { preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_boost: true, show_display: true, ...(config || {}) };
+    this.config.card_style = cardStyle(this.config.card_style);
     if (before !== this.config.start_collapsed) this._collapsed = undefined;
     this._sel = null;
     this._sig = null;
@@ -4978,7 +5104,9 @@ class EzaiotRoomsCard extends HTMLElement {
     if (!allowed.includes(Number(w0.dslot))) w0.dslot = allowed[0];
     const pdata = src && this.config.show_week ? this._planData(src.room) : null;
     const minute = Math.floor(Date.now() / 60000);
-    const sig = JSON.stringify([list, [...this._sel], this._ui, !!this._busy, detectLang(this._hass), this.config,
+    const style = this.config.card_style;
+    const cardClass = style === "classic" ? "" : "prism" + (prismLight(style, this._hass) ? " light" : "");
+    const sig = JSON.stringify([list, [...this._sel], this._ui, !!this._busy, detectLang(this._hass), this.config, cardClass,
       this._planVer || 0, minute, src && [src.room.id, src.name], !!pdata]);
     if (!force && sig === this._sig) return;
     // Eingaben nicht zerstören, solange getippt wird
@@ -5186,7 +5314,7 @@ class EzaiotRoomsCard extends HTMLElement {
       : `<div class="hint">${esc(tr.no_rooms)}</div>`;
     const body = `${head}<div class="panel ${collapsed ? "collapsed" : ""}"><div class="panel-inner">${inner}</div></div>`;
 
-    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card><div class="wrap ${this._busy ? "busy" : ""} ${collapsed ? "collapsed" : ""}">${body}</div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card class="${cardClass}"><div class="wrap ${this._busy ? "busy" : ""} ${collapsed ? "collapsed" : ""}">${body}</div></ha-card>`;
     this._bind(list, chosen, profiles);
   }
 
@@ -5665,6 +5793,8 @@ class EzaiotRoomsCard extends HTMLElement {
       input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
         background: rgba(127, 127, 127, 0.1); color: var(--primary-text-color); font: inherit; font-size: 13px; color-scheme: light dark; }
       input[type=number] { flex: 0 1 90px; }
+      /* lange Einträge (Raum · Profil): bei schmaler Karte unter die Beschriftung, volle Breite */
+      select[data-f="source"], select[data-f="dest"] { flex: 1 1 250px; }
       .unit-wrap { position: relative; flex: 0 1 110px; display: flex; min-width: 0; }
       .unit-wrap input { flex: 1 1 auto; width: 100%; padding-right: 34px; }
       .unit-wrap .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
@@ -5678,6 +5808,54 @@ class EzaiotRoomsCard extends HTMLElement {
       .err { color: #ef5350; font-size: 12px; }
       .ok:empty, .err:empty { display: none; }
       .wrap.busy button { opacity: 0.6; pointer-events: none; }
+
+      /* ---------- Design „Prism“ wie die Thermostat-Karte ---------- */
+      ${PZ_CARD_CSS}
+      ha-card.prism .wrap { padding: 18px; }
+      ha-card.prism .wrap.collapsed { padding: 12px; }
+      /* Der aufklappbare Bereich schneidet über den Rand Ragendes ab (für die Animation):
+         etwas Luft rundum, damit Schatten und Ränder der Tasten und Felder ganz zu sehen sind */
+      ha-card.prism .panel > .panel-inner { padding: 14px 10px 12px; margin: 0 -10px -12px; }
+      ha-card.prism .title { font-weight: 600; }
+      ha-card.prism .section { border: none; border-radius: 18px; background: var(--pz-inset-bg); box-shadow: var(--pz-inset); padding: 12px 14px; }
+      ha-card.prism button { border: none; border-radius: 12px; background: var(--pz-surface); box-shadow: var(--pz-raised); color: var(--pz-text);
+        transition: box-shadow 0.2s, background 0.2s, color 0.2s, transform 0.1s; }
+      ha-card.prism button:active { box-shadow: var(--pz-inset); }
+      ha-card.prism input, ha-card.prism select { border: none; border-radius: 12px; background: var(--pz-inset-bg); box-shadow: var(--pz-inset); color: var(--pz-text); }
+      ha-card.prism .pedit { border-radius: 14px; background: var(--pz-inset-bg); box-shadow: var(--pz-inset); }
+      /* Kopfzeile: aufgeklappt flach, eingeklappt als erhabene Taste */
+      ha-card.prism button.head { background: none; box-shadow: none; border-radius: 18px; }
+      ha-card.prism .head[aria-expanded="false"] { padding: 10px 12px; background: var(--pz-surface); box-shadow: var(--pz-raised); }
+      ha-card.prism .head[aria-expanded="false"]:hover { background: var(--pz-surface); color: var(--pz-text); }
+      ha-card.prism .head .hicon { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); color: #fff;
+        box-shadow: 0 4px 12px -3px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      ha-card.prism .head[aria-expanded="false"] .chev { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); color: var(--pz-text); }
+      /* Räume: gewählt eingedrückt mit grünem Rand */
+      ha-card.prism .room.on, ha-card.prism .checkrow.all { background: var(--pz-inset-bg);
+        box-shadow: var(--pz-inset), 0 0 0 1px color-mix(in srgb, var(--pz-green) 55%, transparent); }
+      ha-card.prism .room.on .check, ha-card.prism .checkrow.all ha-icon, ha-card.prism .checkrow.some ha-icon { color: var(--pz-green); }
+      ha-card.prism .checkrow.some { box-shadow: var(--pz-raised), inset 4px 0 0 var(--pz-green); }
+      /* Profile: aktiv blau hinterlegt (Prism-Blau für Zeitpläne) */
+      ha-card.prism .pitem.active { color: #fff; background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(14, 165, 233, 0.22));
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18); outline: 1px solid rgba(56, 189, 248, 0.5); }
+      ha-card.prism.light .pitem.active { color: #0c4a6e; }
+      ha-card.prism.light .pitem.active .pper { color: rgba(12, 74, 110, 0.8); }
+      ha-card.prism .pitem.partial { box-shadow: var(--pz-raised), inset 4px 0 0 var(--pz-blue-ink); }
+      ha-card.prism .pitem.add { background: none; box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--pz-muted) 60%, transparent); }
+      ha-card.prism .pcount { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); }
+      /* Tage, Hauptaktion, Boost */
+      ha-card.prism .day.on, ha-card.prism button.primary { color: #fff; background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(14, 165, 233, 0.3));
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+      ha-card.prism.light .day.on, ha-card.prism.light button.primary { background: linear-gradient(135deg, #38bdf8, #0ea5e9); }
+      ha-card.prism button.boost ha-icon { color: var(--pz-red); }
+      ha-card.prism .flame { color: var(--pz-accent); }
+      ha-card.prism .mini.boost { color: var(--pz-red); }
+      ha-card.prism .demo { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); }
+      ha-card.prism .confirm { border-radius: 14px; }
+      ha-card.prism .pick-rooms { border-radius: 16px; border-color: color-mix(in srgb, var(--pz-muted) 50%, transparent); }
+      ha-card.prism .pick-rooms ha-icon { color: var(--pz-blue-ink); }
+      ha-card.prism .wg .wg-row.tap:hover .wg-day { fill: var(--pz-blue-ink); }
+      ha-card.prism .check input[type="checkbox"] { accent-color: var(--pz-blue-ink); }
     `;
   }
 }
@@ -5707,6 +5885,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
         if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
         if (!value.title) delete value.title;
         if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
+        if (!value.card_style || value.card_style === "classic") delete value.card_style;
         this._config = value;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
       });
@@ -5715,6 +5894,15 @@ class EzaiotRoomsCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.schema = [
       { name: "title", selector: { text: {} } },
+      {
+        name: "card_style",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: ["classic", "prism", "prism_auto", "prism_light"].map((v) => ({ value: v, label: t(this._hass).editor[`style_${v}`] })),
+          },
+        },
+      },
       { name: "entities", selector: { entity: { multiple: true, domain: "climate", include_entities: climates } } },
       { name: "preselect", selector: { select: { mode: "dropdown", options: [{ value: "all", label: tr.e_pre_all }, { value: "none", label: tr.e_pre_none }] } } },
       { name: "start_collapsed", selector: { boolean: {} } },
@@ -5724,7 +5912,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
+    this._form.data = { card_style: "classic", preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
   }
 }
 

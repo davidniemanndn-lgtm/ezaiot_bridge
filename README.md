@@ -213,7 +213,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | ✋ **Child lock** | Locks / unlocks the buttons on the thermostat. Orange with a crossed-out hand while locked. |
 | 🅰️ **Auto** | Switches to the weekly schedule. **Long press** collapses / expands the schedule section. |
 | 🔥 **Manual** | Fixed target temperature (manual mode). Highlighted while active. |
-| ⏻ **Off** | Turns the thermostat off. Red while off. |
+| ⏻ **Off** | Turns the thermostat off. Red while off; tap again to switch back on in auto mode. |
 | 📅 **Profile** | Shows the selected schedule profile; tap to open the profile list (see [profiles](#schedule-profiles--boost)). |
 | 🚀 **Boost** | Heats for a while at a higher temperature, with a countdown; tap again to stop. |
 
@@ -440,6 +440,12 @@ Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `cu
 
 **Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Always collapsed when opening*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
+**Design:** like the thermostat card, the hub can be shown in the **Prism** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-prism)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, the active profile in orange. Default is `classic`.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-prism.png" alt="Heating plan hub in the Prism design, dark and light" width="720">
+</p>
+
 1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
 2. **Profiles:** all profiles of the selected rooms are listed with the number of rooms that have them (e.g. *2/3*). A green profile is active in all selected rooms, a green edge means it is active in some of them.
    - **Tap** a profile: all selected rooms that have it switch to it. Rooms without it are skipped and listed below the card. If it is already active everywhere, nothing is sent to the thermostats.
@@ -459,6 +465,7 @@ The result is shown at the bottom, e.g. *Vacation: 3 rooms · skipped: Bathroom*
 ```yaml
 type: custom:ezaiot-rooms-card
 title: Heating plan hub       # optional
+card_style: prism_auto        # classic (default), prism_auto, prism or prism_light
 entities:                     # optional, default: all thermostats with the bridge
   - climate.living_room_heating
   - climate.bathroom_heating
