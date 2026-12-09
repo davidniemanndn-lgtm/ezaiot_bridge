@@ -246,6 +246,8 @@ In the card editor, **Design** switches the thermostat card between:
 - **Classic**: the previous look (default, nothing changes for existing cards).
 - **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: frosted surfaces, raised buttons that look pressed when active with a glowing icon, inset fields and an orange accent for heating. Everything else works exactly the same.
 
+  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). The ring glows orange while heating, a small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details; the ⋮ button opens the details too.
+
 **Labels under the mode buttons** (`button_labels`) shows *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the icons. It is on by default in the Prism design and off in the classic one, and can be switched in both.
 
 ### Window countdown and week overview (optional)

@@ -32,6 +32,7 @@ const I18N = {
       holiday: "Feiertag: Plan von {day}",
     },
     cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
+    dial: { heating: "Heizen", idle: "Leerlauf", off: "Aus", minus: "Kälter", plus: "Wärmer", more: "Details" },
     wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten", preheat: "Vorheizen: {rate} °C/h" },
     rs: {
       chip_range: "Eingeschränkt: ±{r} °C",
@@ -181,6 +182,7 @@ const I18N = {
       holiday: "Holiday: plan of {day}",
     },
     cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
+    dial: { heating: "Heating", idle: "Idle", off: "Off", minus: "Cooler", plus: "Warmer", more: "Details" },
     wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it", preheat: "Pre-heating: {rate} °C/h" },
     rs: {
       chip_range: "Restricted: ±{r} °C",
@@ -358,6 +360,9 @@ const WG_STOPS = [
 function cardStyle(v) {
   return v === "prism" || v === "prism_light" ? v : "classic";
 }
+
+// Radius des Prism-Drehreglers (SVG-Einheiten, viewBox 300)
+const PZ_R = 120;
 
 // Beschriftung unter den Modus-Buttons: ohne Einstellung an im Prism-Design
 function showButtonLabels(cfg) {
@@ -750,7 +755,302 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   // Zieltemperatur des Thermostats neu aus dem Zustand lesen (nach gesperrter/begrenzter Eingabe)
+  // ------------------------------------------------ Prism-Drehregler
+  // Im Prism-Design ersetzt ein eigener Kreis die HA-Thermostat-Karte: Ziehen am Ring,
+  // −/+ Tasten, Status (oder Countdown), Ziel-, Raum- und Bodentemperatur in der Mitte.
+  _isPrism() {
+    return cardStyle(this.config?.card_style) !== "classic";
+  }
+
+  _buildPrismDial(hass) {
+    const slot = this.shadowRoot.querySelector("#thermostat-slot");
+    if (!slot) return;
+    const tr = t(hass);
+    const R = PZ_R;
+    const C = 2 * Math.PI * R;
+    slot.innerHTML = `
+      <div class="pz-dial">
+        <div class="pz-head">
+          <span class="pz-title"></span>
+          <button type="button" class="pz-more" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
+        </div>
+        <div class="pz-ring">
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <circle class="pz-track-shadow" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
+            <circle class="pz-track" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
+            <g class="pz-ticks"></g>
+            <circle class="pz-arc" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
+            <circle class="pz-cur" r="4"></circle>
+            <g class="pz-handle"><circle class="pz-handle-outer" r="13"></circle><circle class="pz-handle-inner" r="5.5"></circle></g>
+          </svg>
+          <div class="pz-knob">
+            <div class="pz-status" data-more="climate"><ha-icon></ha-icon><span></span></div>
+            <div class="pz-target" data-more="history"><span class="pz-num"></span><span class="pz-unit"></span></div>
+            <div class="pz-line pz-current" data-more="climate"><ha-icon icon="mdi:thermometer"></ha-icon><span></span></div>
+            <div class="pz-line pz-floor" data-more="floor" hidden><ha-icon icon="mdi:heating-coil"></ha-icon><span></span></div>
+          </div>
+          <button type="button" class="pz-step pz-minus" title="${escapeHtml(tr.dial.minus)}"><ha-icon icon="mdi:minus"></ha-icon></button>
+          <button type="button" class="pz-step pz-plus" title="${escapeHtml(tr.dial.plus)}"><ha-icon icon="mdi:plus"></ha-icon></button>
+        </div>
+      </div>`;
+    const ticks = slot.querySelector(".pz-ticks");
+    // feine Striche innen am Ring (alle 7,5°), wie eine Skala
+    let tk = "";
+    for (let i = 0; i <= 36; i++) {
+      const a = ((135 + i * 7.5) * Math.PI) / 180;
+      const r1 = R - 20;
+      const r2 = R - (i % 4 === 0 ? 27 : 24);
+      tk += `<line x1="${150 + r1 * Math.cos(a)}" y1="${150 + r1 * Math.sin(a)}" x2="${150 + r2 * Math.cos(a)}" y2="${150 + r2 * Math.sin(a)}"></line>`;
+    }
+    ticks.innerHTML = tk;
+    this._pzDial = slot.querySelector(".pz-dial");
+    this._bindPrismDial();
+  }
+
+  _pzLimits(st) {
+    const a = st?.attributes || {};
+    const min = Number.isFinite(+a.min_temp) ? +a.min_temp : 5;
+    const max = Number.isFinite(+a.max_temp) && +a.max_temp > min ? +a.max_temp : 35;
+    const step = +a.target_temp_step > 0 ? +a.target_temp_step : 0.5;
+    return { min, max, step };
+  }
+
+  _pzFormat(v, step, hass) {
+    const digits = step < 1 ? 1 : 0;
+    return Number(v).toLocaleString(fmtLocale(hass), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  _pzPoint(frac) {
+    const a = ((135 + frac * 270) * Math.PI) / 180;
+    return [150 + PZ_R * Math.cos(a), 150 + PZ_R * Math.sin(a)];
+  }
+
+  // Zielwert, der gerade angezeigt wird: eigene Eingabe (bis das Thermostat sie meldet) oder Zustand
+  _pzShownTarget(st) {
+    const real = parseFloat(st?.attributes?.temperature);
+    if (this._pzPending != null) {
+      if ((Number.isFinite(real) && Math.abs(real - this._pzPending) < 0.01 && !this._pzDragging && !this._pzSendTimer) ||
+          (Date.now() > (this._pzPendingUntil || 0) && !this._pzDragging && !this._pzSendTimer)) {
+        this._pzPending = null;
+      }
+    }
+    return this._pzPending != null ? this._pzPending : real;
+  }
+
+  _updatePrismDial(hass) {
+    const dial = this._pzDial;
+    if (!dial || !hass) return;
+    const tr = t(hass);
+    const st = hass.states[this.config.entity];
+    const a = st?.attributes || {};
+    const { min, max, step } = this._pzLimits(st);
+    const unit = hass.config?.unit_system?.temperature || "°C";
+    const off = !st || st.state === "off" || st.state === "unavailable" || st.state === "unknown";
+    const action = a.hvac_action;
+    const heating = !off && action === "heating";
+    dial.classList.toggle("off", off);
+    dial.classList.toggle("heating", heating);
+    dial.querySelector(".pz-title").textContent =
+      this.config.name || a.friendly_name || this.config.entity;
+
+    const target = this._pzShownTarget(st);
+    const hasTarget = Number.isFinite(target);
+    const frac = hasTarget ? Math.min(1, Math.max(0, (target - min) / (max - min))) : 0;
+    const C = 2 * Math.PI * PZ_R;
+    const arc = dial.querySelector(".pz-arc");
+    arc.setAttribute("stroke-dasharray", `${off ? 0 : frac * 0.75 * C} ${C}`);
+    // Länge 0 mit runden Enden wäre ein Punkt: ausgeschaltet den Bogen ganz ausblenden
+    arc.style.display = off || !hasTarget ? "none" : "";
+    const [hx, hy] = this._pzPoint(frac);
+    const handle = dial.querySelector(".pz-handle");
+    handle.setAttribute("transform", `translate(${hx} ${hy})`);
+    handle.style.display = off || !hasTarget ? "none" : "";
+
+    const cur = parseFloat(a.current_temperature);
+    const curDot = dial.querySelector(".pz-cur");
+    if (Number.isFinite(cur)) {
+      const [cx, cy] = this._pzPoint(Math.min(1, Math.max(0, (cur - min) / (max - min))));
+      curDot.setAttribute("cx", cx);
+      curDot.setAttribute("cy", cy);
+      curDot.style.display = "";
+    } else {
+      curDot.style.display = "none";
+    }
+
+    // Status oder Countdown der Fensterabschaltung
+    const status = dial.querySelector(".pz-status");
+    const cd = this._dialCd;
+    let label;
+    let icon;
+    if (cd) {
+      label = cd.until ? fmtCountdown(cd.label, cd.until) : cd.label;
+      icon = cd.icon;
+      status.dataset.tone = cd.open ? "warn" : "ok";
+    } else {
+      status.dataset.tone = heating ? "heat" : "";
+      if (off) {
+        // „Aus“ steht groß in der Mitte; nur „nicht verfügbar“ als Status zeigen
+        label = st && st.state !== "off" ? (hass.localize?.("state.default.unavailable") || st.state) : "";
+        icon = label ? "mdi:lan-disconnect" : "";
+      } else {
+        try {
+          label = action && typeof hass.formatEntityAttributeValue === "function" ? hass.formatEntityAttributeValue(st, "hvac_action") : "";
+        } catch (e) {
+          label = "";
+        }
+        if (!label) label = heating ? tr.dial.heating : tr.dial.idle;
+        icon = heating ? "mdi:fire" : "mdi:sleep";
+      }
+    }
+    status.hidden = !label;
+    status.querySelector("span").textContent = label;
+    status.querySelector("ha-icon").setAttribute("icon", icon || "mdi:information-outline");
+
+    const unavailable = !st || st.state === "unavailable" || st.state === "unknown";
+    dial.querySelector(".pz-num").textContent = unavailable ? "–" : off ? tr.dial.off : hasTarget ? this._pzFormat(target, step, hass) : "–";
+    dial.querySelector(".pz-unit").textContent = off || !hasTarget ? "" : unit;
+    const curRow = dial.querySelector(".pz-current");
+    curRow.hidden = !Number.isFinite(cur);
+    curRow.querySelector("span").textContent = Number.isFinite(cur) ? `${this._pzFormat(cur, 0.1, hass)} ${unit}` : "";
+
+    const floorRow = dial.querySelector(".pz-floor");
+    const fid = this._pzFloor;
+    const fs = fid ? hass.states[fid] : null;
+    floorRow.hidden = !fs;
+    if (fs) {
+      const num = parseFloat(fs.state);
+      const fu = fs.attributes.unit_of_measurement || unit;
+      floorRow.querySelector("span").textContent = isNaN(num) ? fs.state : `${this._pzFormat(num, 0.1, hass)} ${fu}`;
+      floorRow.title = fs.attributes.friendly_name || fid;
+    }
+    const canStep = !off && hasTarget;
+    dial.querySelector(".pz-minus").disabled = !canStep || target <= min;
+    dial.querySelector(".pz-plus").disabled = !canStep || target >= max;
+  }
+
+  _pzSetTarget(value, sendNow) {
+    const hass = this._hass;
+    const st = hass?.states?.[this.config.entity];
+    if (!st || st.state === "off") return;
+    const { min, max, step } = this._pzLimits(st);
+    const v = Math.min(max, Math.max(min, Math.round(value / step) * step));
+    this._pzPending = Math.round(v * 100) / 100;
+    this._pzPendingUntil = Date.now() + 8000;
+    this._updatePrismDial(hass);
+    clearTimeout(this._pzSendTimer);
+    this._pzSendTimer = null;
+    const send = () => {
+      this._pzSendTimer = null;
+      const real = parseFloat(this._hass?.states?.[this.config.entity]?.attributes?.temperature);
+      if (Number.isFinite(real) && Math.abs(real - this._pzPending) < 0.01) return;
+      this._pzPendingUntil = Date.now() + 8000;
+      this._hass.callService("climate", "set_temperature", { entity_id: this.config.entity, temperature: this._pzPending });
+    };
+    if (sendNow) send();
+    else this._pzSendTimer = setTimeout(send, 900);
+  }
+
+  _bindPrismDial() {
+    const dial = this._pzDial;
+    const svg = dial.querySelector("svg");
+    const valueAt = (ev) => {
+      const r = svg.getBoundingClientRect();
+      const x = ((ev.clientX - r.left) / r.width) * 300 - 150;
+      const y = ((ev.clientY - r.top) / r.height) * 300 - 150;
+      const dist = Math.hypot(x, y);
+      let rel = ((Math.atan2(y, x) * 180) / Math.PI - 135 + 720) % 360;
+      if (rel > 270) rel = rel > 315 ? 0 : 270;
+      const st = this._hass?.states?.[this.config.entity];
+      const { min, max } = this._pzLimits(st);
+      return { dist, value: min + (rel / 270) * (max - min) };
+    };
+    svg.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      const st = this._hass?.states?.[this.config.entity];
+      if (!st || st.state === "off") return;
+      const { dist, value } = valueAt(ev);
+      if (dist < PZ_R - 38 || dist > PZ_R + 30) return;
+      ev.preventDefault();
+      svg.setPointerCapture?.(ev.pointerId);
+      this._pzDragging = true;
+      dial.classList.add("dragging");
+      this._pzSetTarget(value, false);
+      clearTimeout(this._pzSendTimer);
+      this._pzSendTimer = null;
+    });
+    svg.addEventListener("pointermove", (ev) => {
+      if (!this._pzDragging) return;
+      this._pzSetTarget(valueAt(ev).value, false);
+      clearTimeout(this._pzSendTimer);
+      this._pzSendTimer = null;
+    });
+    const end = () => {
+      if (!this._pzDragging) return;
+      this._pzDragging = false;
+      dial.classList.remove("dragging");
+      if (this._pzPending != null) this._pzSetTarget(this._pzPending, true);
+    };
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => svg.addEventListener(n, end));
+
+    const stepBy = (dir) => {
+      const st = this._hass?.states?.[this.config.entity];
+      const { step } = this._pzLimits(st);
+      const base = this._pzShownTarget(st);
+      if (!Number.isFinite(base)) return;
+      this._pzSetTarget(base + dir * step, false);
+    };
+    dial.querySelector(".pz-minus").addEventListener("click", () => stepBy(-1));
+    dial.querySelector(".pz-plus").addEventListener("click", () => stepBy(1));
+
+    const more = (detail) => {
+      const e = new Event("hass-more-info", { bubbles: true, composed: true });
+      e.detail = detail;
+      this.dispatchEvent(e);
+    };
+    dial.querySelector(".pz-more").addEventListener("click", () => more({ entityId: this.config.entity }));
+    // Langer Druck in der Mitte wie bisher: Ziel -> Verlauf, Boden -> Bodensensor, sonst Details
+    const knob = dial.querySelector(".pz-knob");
+    let timer = null;
+    let sx = 0;
+    let sy = 0;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+    };
+    const targetOf = (ev) => {
+      const el = ev.composedPath().find((n) => n instanceof Element && n.dataset?.more);
+      const kind = el?.dataset.more || "climate";
+      if (kind === "history") return { entityId: this.config.entity, view: "history" };
+      if (kind === "floor" && this._pzFloor) return { entityId: this._pzFloor };
+      return { entityId: this.config.entity };
+    };
+    knob.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      sx = ev.clientX;
+      sy = ev.clientY;
+      cancel();
+      const detail = targetOf(ev);
+      timer = setTimeout(() => {
+        timer = null;
+        more(detail);
+      }, 500);
+    });
+    knob.addEventListener("pointermove", (ev) => {
+      if (timer && (Math.abs(ev.clientX - sx) > 10 || Math.abs(ev.clientY - sy) > 10)) cancel();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((n) => knob.addEventListener(n, cancel));
+    knob.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  }
+
   _resyncDial() {
+    if (this._pzDial) {
+      // eigene Eingabe verwerfen und wieder den Zustand des Thermostats zeigen
+      clearTimeout(this._pzSendTimer);
+      this._pzSendTimer = null;
+      this._pzPending = null;
+      this._updatePrismDial(this._hass);
+      return;
+    }
     clearTimeout(this._resyncTimer);
     this._resyncTimer = setTimeout(() => {
       const card = this._thermostatCard;
@@ -2183,6 +2483,249 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .save-btn:hover {
           filter: brightness(1.06);
         }
+        /* ---------- Prism-Drehregler ---------- */
+        .pz-dial {
+          position: relative;
+          padding: 2px 0 6px;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+        .pz-head {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          min-height: 36px;
+        }
+        .pz-title {
+          font-size: 17px;
+          font-weight: 600;
+          letter-spacing: 0.2px;
+          color: var(--pz-text);
+          max-width: calc(100% - 90px);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pz-more {
+          position: absolute;
+          right: 0;
+          top: 0;
+          width: 36px;
+          height: 36px;
+          border: none;
+          border-radius: 50%;
+          background: transparent;
+          color: var(--pz-muted);
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+        }
+        .pz-ring {
+          position: relative;
+          width: min(100%, 300px);
+          aspect-ratio: 1;
+          margin: 0 auto;
+        }
+        .pz-ring svg {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: visible;
+          touch-action: none;
+          cursor: pointer;
+        }
+        .pz-dial.off .pz-ring svg {
+          cursor: default;
+        }
+        .pz-track-shadow,
+        .pz-track,
+        .pz-arc {
+          fill: none;
+          stroke-linecap: round;
+        }
+        .pz-track-shadow {
+          stroke: rgba(0, 0, 0, 0.45);
+          stroke-width: 24;
+        }
+        .pz-track {
+          stroke: rgba(255, 255, 255, 0.05);
+          stroke-width: 18;
+        }
+        .pz-ticks line {
+          stroke: rgba(255, 255, 255, 0.14);
+          stroke-width: 1.4;
+          stroke-linecap: round;
+        }
+        .pz-arc {
+          stroke: var(--pz-accent);
+          stroke-width: 13;
+          opacity: 0.75;
+          filter: drop-shadow(0 0 3px rgba(251, 146, 60, 0.45));
+          transition: stroke-dasharray 0.25s ease, opacity 0.3s, filter 0.3s;
+        }
+        .pz-dial.dragging .pz-arc {
+          transition: none;
+        }
+        .pz-dial.heating .pz-arc {
+          opacity: 1;
+          filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.85)) drop-shadow(0 0 16px rgba(249, 115, 22, 0.45));
+        }
+        .pz-cur {
+          fill: var(--pz-text);
+          opacity: 0.85;
+          filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
+        }
+        .pz-handle {
+          transition: transform 0.25s ease;
+        }
+        .pz-dial.dragging .pz-handle {
+          transition: none;
+        }
+        .pz-handle-outer {
+          fill: #fff;
+          filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px rgba(251, 146, 60, 0.55));
+        }
+        .pz-handle-inner {
+          fill: var(--pz-accent-2);
+        }
+        .pz-knob {
+          position: absolute;
+          inset: 21%;
+          border-radius: 50%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 62%), #151c2f;
+          box-shadow: 12px 12px 26px rgba(0, 0, 0, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+          cursor: default;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .pz-status {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 12px;
+          letter-spacing: 1.2px;
+          text-transform: uppercase;
+          color: var(--pz-muted);
+          white-space: nowrap;
+        }
+        .pz-status ha-icon {
+          --mdc-icon-size: 15px;
+        }
+        .pz-status[hidden] {
+          display: none;
+        }
+        .pz-status[data-tone="heat"] {
+          color: var(--pz-accent);
+        }
+        .pz-status[data-tone="heat"] ha-icon {
+          filter: drop-shadow(0 0 5px var(--pz-accent));
+        }
+        .pz-status[data-tone="warn"] {
+          color: var(--warning-color, #ff9800);
+          text-transform: none;
+          letter-spacing: 0.2px;
+          font-weight: 500;
+        }
+        .pz-status[data-tone="ok"] {
+          color: var(--pz-green);
+          text-transform: none;
+          letter-spacing: 0.2px;
+          font-weight: 500;
+        }
+        .pz-target {
+          display: flex;
+          align-items: flex-start;
+          line-height: 1;
+          color: var(--pz-text);
+          margin: 2px 0 4px;
+        }
+        .pz-num {
+          font-size: clamp(38px, 13vw, 54px);
+          font-weight: 300;
+          letter-spacing: -1px;
+        }
+        .pz-unit {
+          font-size: 18px;
+          margin: 4px 0 0 3px;
+          color: var(--pz-muted);
+        }
+        .pz-dial.off .pz-num {
+          font-size: 34px;
+          color: var(--pz-muted);
+        }
+        .pz-line {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 13px;
+          color: var(--pz-muted);
+        }
+        .pz-line[hidden] {
+          display: none;
+        }
+        .pz-line ha-icon {
+          --mdc-icon-size: 15px;
+        }
+        .pz-line span {
+          color: var(--pz-text);
+        }
+        .pz-step {
+          position: absolute;
+          bottom: 1%;
+          width: 44px;
+          height: 44px;
+          border: none;
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+          color: var(--pz-text);
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
+          transition: box-shadow 0.15s, transform 0.1s;
+        }
+        .pz-step:active {
+          box-shadow: var(--pz-inset);
+          transform: scale(0.96);
+        }
+        .pz-step:disabled {
+          opacity: 0.35;
+          cursor: default;
+        }
+        .pz-minus {
+          left: 9%;
+        }
+        .pz-plus {
+          right: 9%;
+        }
+        /* hell */
+        ha-card.prism.light .pz-track-shadow {
+          stroke: #cfd7e3;
+        }
+        ha-card.prism.light .pz-track {
+          stroke: rgba(255, 255, 255, 0.55);
+        }
+        ha-card.prism.light .pz-ticks line {
+          stroke: rgba(100, 116, 139, 0.3);
+        }
+        ha-card.prism.light .pz-cur {
+          fill: #475569;
+          filter: none;
+        }
+        ha-card.prism.light .pz-knob {
+          background: radial-gradient(circle at 35% 28%, #ffffff, #eef2f7 70%);
+          box-shadow: 12px 12px 24px #bfc8d6, -10px -10px 22px #ffffff;
+        }
+        ha-card.restricted .pz-ring svg {
+          cursor: not-allowed;
+        }
       </style>
 
       <ha-card class="${cardStyle(this.config.card_style) === "classic" ? "" : "prism" + (cardStyle(this.config.card_style) === "prism_light" ? " light" : "")} ${showButtonLabels(this.config) ? "labels" : ""}">
@@ -2310,8 +2853,11 @@ class EzaiotThermostatCard extends HTMLElement {
       </ha-card>
     `;
 
+    this._thermostatCard = null;
+    this._pzDial = null;
     try {
-      const CardClass = customElements.get("hui-thermostat-card");
+      const CardClass = this._isPrism() ? null : customElements.get("hui-thermostat-card");
+      if (this._isPrism()) this._buildPrismDial(hass);
       if (CardClass) {
         const thermoEl = new CardClass();
         thermoEl.setConfig({
@@ -2515,6 +3061,11 @@ class EzaiotThermostatCard extends HTMLElement {
   // eigene Zeile in deren Info-Bereich (gleicher Stil wie die Raumtemperatur).
   // Gibt false zurück, wenn der Info-Bereich (noch) nicht gefunden wurde.
   _renderFloorInDial(hass, floorId) {
+    if (this._pzDial) {
+      this._pzFloor = floorId && hass.states[floorId] ? floorId : null;
+      this._updatePrismDial(hass);
+      return true;
+    }
     const ctrl = this._thermostatCard?.shadowRoot?.querySelector(
       "ha-state-control-climate-temperature"
     );
@@ -2814,6 +3365,10 @@ class EzaiotThermostatCard extends HTMLElement {
   // „Leerlauf“/„Heizen“ (Status der eingebetteten HA-Thermostatkarte). cd = null stellt sie wieder her.
   _renderCountdownInDial(cd) {
     this._dialCd = cd;
+    if (this._pzDial) {
+      this._updatePrismDial(this._hass);
+      return true;
+    }
     const ctrl = this._thermostatCard?.shadowRoot?.querySelector("ha-state-control-climate-temperature");
     const info = ctrl?.shadowRoot?.querySelector(".info");
     if (!info) return false;
@@ -3274,6 +3829,10 @@ class EzaiotThermostatCard extends HTMLElement {
 
       if (this._thermostatCard) {
         this._thermostatCard.hass = hass;
+      }
+      if (this._pzDial) {
+        if (this.config.floor_position !== "dial") this._pzFloor = null;
+        this._updatePrismDial(hass);
       }
       this.shadowRoot.querySelector("ha-card")?.classList.toggle("restricted", !!this._restrict);
 
