@@ -789,6 +789,7 @@ class EzaiotThermostatCard extends HTMLElement {
           <svg viewBox="0 0 300 300" aria-hidden="true">
             <circle class="pz-track-shadow" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-track" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
+            <circle class="pz-groove" cx="150" cy="150" r="99"></circle>
             <g class="pz-ticks"></g>
             <circle class="pz-arc" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-cur" r="4"></circle>
@@ -805,12 +806,12 @@ class EzaiotThermostatCard extends HTMLElement {
         </div>
       </div>`;
     const ticks = slot.querySelector(".pz-ticks");
-    // feine Striche innen am Ring (alle 7,5°), wie eine Skala
+    // dichter Strichkranz rundum direkt am Knopf (alle 3°), wie eine feine Skala
     let tk = "";
-    for (let i = 0; i <= 36; i++) {
-      const a = ((135 + i * 7.5) * Math.PI) / 180;
-      const r1 = R - 20;
-      const r2 = R - (i % 4 === 0 ? 27 : 24);
+    for (let i = 0; i < 120; i++) {
+      const a = ((i * 3) * Math.PI) / 180;
+      const r1 = 95.5;
+      const r2 = 102.5;
       tk += `<line x1="${150 + r1 * Math.cos(a)}" y1="${150 + r1 * Math.sin(a)}" x2="${150 + r2 * Math.cos(a)}" y2="${150 + r2 * Math.sin(a)}"></line>`;
     }
     ticks.innerHTML = tk;
@@ -1381,7 +1382,8 @@ class EzaiotThermostatCard extends HTMLElement {
           border-radius: var(--ha-card-border-radius, 12px);
           padding: 12px;
           color: var(--primary-text-color);
-          font-family: var(--paper-font-body1_-_font-family, sans-serif);
+          font-family: var(--ha-font-family-body, var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, "Noto Sans", sans-serif)));
+          -webkit-font-smoothing: antialiased;
         }
         .thermostat-wrap {
           margin-bottom: 8px;
@@ -2581,9 +2583,14 @@ class EzaiotThermostatCard extends HTMLElement {
           stroke: rgba(255, 255, 255, 0.05);
           stroke-width: 18;
         }
+        .pz-groove {
+          fill: none;
+          stroke: rgba(0, 0, 0, 0.32);
+          stroke-width: 14;
+        }
         .pz-ticks line {
-          stroke: rgba(255, 255, 255, 0.14);
-          stroke-width: 1.4;
+          stroke: rgba(255, 255, 255, 0.16);
+          stroke-width: 1;
           stroke-linecap: round;
         }
         /* Farbe des Rings: Leerlauf scheinendes Grün, Heizen Orange */
@@ -2647,15 +2654,16 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .pz-knob {
           position: absolute;
-          inset: 21%;
+          inset: 19.5%;
           border-radius: 50%;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 2px;
-          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035) 62%), var(--pz-base, #1c1c1e);
-          box-shadow: 12px 12px 26px rgba(0, 0, 0, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+          /* flache, leicht aufgehellte Scheibe mit feinem Rand */
+          background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03) 70%), var(--pz-base, #1c1c1e);
+          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
         }
@@ -2663,13 +2671,14 @@ class EzaiotThermostatCard extends HTMLElement {
           display: flex;
           align-items: center;
           gap: 3px;
-          font-size: 11px;
-          letter-spacing: 0.2px;
-          color: var(--pz-muted);
+          font-size: 13px;
+          letter-spacing: 0.1px;
+          color: var(--pz-text);
+          opacity: 0.88;
           white-space: nowrap;
         }
         .pz-status ha-icon {
-          --mdc-icon-size: 12px;
+          --mdc-icon-size: 14px;
         }
         .pz-status[hidden] {
           display: none;
@@ -2696,14 +2705,16 @@ class EzaiotThermostatCard extends HTMLElement {
           margin: 2px 0 4px;
         }
         .pz-num {
-          font-size: clamp(38px, 13vw, 54px);
-          font-weight: 300;
-          letter-spacing: -1px;
+          font-size: clamp(40px, 14vw, 58px);
+          font-weight: 400;
+          letter-spacing: -0.5px;
+          font-variant-numeric: tabular-nums;
         }
         .pz-unit {
-          font-size: 18px;
-          margin: 4px 0 0 3px;
-          color: var(--pz-muted);
+          font-size: 15px;
+          margin: 6px 0 0 3px;
+          color: var(--pz-text);
+          opacity: 0.85;
         }
         .pz-dial.off .pz-num {
           font-size: 34px;
@@ -2715,6 +2726,7 @@ class EzaiotThermostatCard extends HTMLElement {
           gap: 4px;
           font-size: 13px;
           color: var(--pz-muted);
+          line-height: 1.35;
         }
         .pz-line[hidden] {
           display: none;
@@ -2762,7 +2774,10 @@ class EzaiotThermostatCard extends HTMLElement {
           stroke: rgba(255, 255, 255, 0.55);
         }
         ha-card.prism.light .pz-ticks line {
-          stroke: rgba(100, 116, 139, 0.3);
+          stroke: rgba(100, 116, 139, 0.35);
+        }
+        ha-card.prism.light .pz-groove {
+          stroke: rgba(148, 163, 184, 0.16);
         }
         ha-card.prism.light .pz-cur {
           fill: #475569;
