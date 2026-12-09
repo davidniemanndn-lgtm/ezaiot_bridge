@@ -131,7 +131,7 @@ const I18N = {
         profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe.",
         profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
-          "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
+          "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
           "Zeigt im Thermostat-Kreis statt „Leerlauf“/„Heizen“ „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
@@ -283,7 +283,7 @@ const I18N = {
         profile_users: "Leave empty = all users see the profile row.",
         profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
         schedule_collapsed:
-          "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
+          "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
           "Shows \"Off in 25 s\" / \"On in 8 s\" in the dial instead of \"Idle\" / \"Heating\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
