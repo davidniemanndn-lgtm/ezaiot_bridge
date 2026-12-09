@@ -488,7 +488,7 @@ sequence:
 
 Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `custom:ezaiot-rooms-card`). The card finds all thermostats set up with the bridge automatically.
 
-**As a popup from a thermostat card:** switch on **"Heating plan hub" button** (`show_hub_button: true`) in the thermostat card. A button below the Profile row then opens the hub over the dashboard, in the design of the thermostat card and with this room selected (select more rooms as usual). Close it with ✕, a tap next to it or Esc.
+**As a popup from a thermostat card:** switch on **"Heating plan hub" button** (`show_hub_button: true`) in the thermostat card. When you expand the schedule, a button at its top opens the hub over the dashboard, in the design of the thermostat card and with this room selected (select more rooms as usual). Close it with ✕, a tap next to it or Esc.
 
 **Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Collapsed when opening the dashboard*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
@@ -674,7 +674,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
-| `show_hub_button` | `false` | Show a **Heating plan hub** button that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
+| `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
 | `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
 | `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
 | `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |

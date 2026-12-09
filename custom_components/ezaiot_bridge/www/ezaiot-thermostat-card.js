@@ -130,11 +130,11 @@ const I18N = {
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
-        show_hub_button: "Zeigt eine Taste, die die Heizplan-Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
+        show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizplan-Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
         profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe. Wählst du Benutzer aus, legst du darunter fest, ob nur sie sie sehen oder gerade sie nicht.",
         profile_users_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
-          "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit per langem Druck auf den Auto-Button.",
+          "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
           "Zeigt im Thermostat-Kreis statt „Leerlauf“/„Heizen“ „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
@@ -285,11 +285,11 @@ const I18N = {
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
-        show_hub_button: "Shows a button that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
+        show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
         profile_users: "Leave empty = all users see the profile row. Once you select users, choose below whether only they see it or exactly they don't.",
         profile_users_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
         schedule_collapsed:
-          "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Long press the auto button to collapse/expand at any time.",
+          "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
           "Shows \"Off in 25 s\" / \"On in 8 s\" in the dial instead of \"Idle\" / \"Heating\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
@@ -1537,7 +1537,7 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .hub-row {
           display: flex;
-          margin: -6px 0 12px;
+          margin: 2px 0 12px;
         }
         .hub-row[hidden],
         ha-card.restricted .hub-row {
@@ -2977,16 +2977,16 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="profile-row" id="profile-row"></div>
 
-        <div class="hub-row" ${this.config.show_hub_button === true ? "" : "hidden"}>
-          <button type="button" class="pf-btn hub-btn" title="${escapeHtml(tr.hub_btn)}">
-            <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${escapeHtml(tr.hub_btn)}</span><ha-icon class="hub-open" icon="mdi:open-in-new"></ha-icon>
-          </button>
-        </div>
         <div class="profile-panel" id="profile-panel" hidden></div>
         ${weekGraphMode(this.config.show_week_graph) === "always" ? '<div class="week-graph" id="week-graph" hidden></div>' : ""}
 
         <div class="schedule-panel" id="schedule-panel">
         <div class="schedule-panel-inner">
+        <div class="hub-row" ${this.config.show_hub_button === true ? "" : "hidden"}>
+          <button type="button" class="pf-btn hub-btn" title="${escapeHtml(tr.hub_btn)}">
+            <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${escapeHtml(tr.hub_btn)}</span><ha-icon class="hub-open" icon="mdi:open-in-new"></ha-icon>
+          </button>
+        </div>
         <div class="blue-divider"></div>
 
         <div class="section-header">
