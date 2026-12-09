@@ -793,7 +793,7 @@ class EzaiotThermostatCard extends HTMLElement {
             <g class="pz-ticks"></g>
             <circle class="pz-arc" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-cur" r="4"></circle>
-            <g class="pz-handle"><circle class="pz-handle-outer" r="13"></circle><circle class="pz-handle-inner" r="5.5"></circle></g>
+            <g class="pz-handle"><circle class="pz-handle-outer" r="10"></circle><circle class="pz-handle-inner" r="5"></circle></g>
           </svg>
           <div class="pz-knob">
             <div class="pz-status" data-more="climate"><ha-icon></ha-icon><span></span></div>
@@ -2576,12 +2576,13 @@ class EzaiotThermostatCard extends HTMLElement {
           stroke-linecap: round;
         }
         .pz-track-shadow {
-          stroke: rgba(0, 0, 0, 0.45);
-          stroke-width: 24;
+          stroke: rgba(0, 0, 0, 0.3);
+          stroke-width: 26;
         }
+        /* breites, flaches Band: dunkle Bahn, die der farbige Bogen ganz ausfüllt */
         .pz-track {
-          stroke: rgba(255, 255, 255, 0.05);
-          stroke-width: 18;
+          stroke: rgba(0, 0, 0, 0.35);
+          stroke-width: 22;
         }
         .pz-groove {
           fill: none;
@@ -2593,27 +2594,17 @@ class EzaiotThermostatCard extends HTMLElement {
           stroke-width: 1;
           stroke-linecap: round;
         }
-        /* Farbe des Rings: Leerlauf scheinendes Grün, Heizen Orange */
+        /* Farbe des Rings, flach und ohne Schein: Leerlauf Grün, Heizen Rot */
         .pz-dial {
-          --pz-tone: var(--pz-green);
-          --pz-tone-2: #22c55e;
+          --pz-tone: #3fb950;
         }
         .pz-dial.heating {
-          --pz-tone: var(--pz-accent);
-          --pz-tone-2: var(--pz-accent-2);
+          --pz-tone: #e5484d;
         }
-        /* Schein: weicher CSS-Filter (PC, Android). Safari/iPhone zeichnet Filter an
-           SVG-Elementen unsauber, dort ohne Schein (siehe @supports). */
         .pz-arc {
           stroke: var(--pz-tone);
-          stroke-width: 13;
-          opacity: 0.95;
-          filter: drop-shadow(0 0 5px rgba(74, 222, 128, 0.8)) drop-shadow(0 0 13px rgba(34, 197, 94, 0.4));
-          transition: stroke-dasharray 0.25s ease, stroke 0.4s, opacity 0.3s, filter 0.3s;
-        }
-        .pz-dial.heating .pz-arc {
-          opacity: 1;
-          filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.85)) drop-shadow(0 0 16px rgba(249, 115, 22, 0.45));
+          stroke-width: 22;
+          transition: stroke-dasharray 0.25s ease, stroke 0.4s;
         }
         .pz-dial.dragging .pz-arc {
           transition: none;
@@ -2621,7 +2612,6 @@ class EzaiotThermostatCard extends HTMLElement {
         .pz-cur {
           fill: var(--pz-text);
           opacity: 0.85;
-          filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
         }
         .pz-handle {
           transition: transform 0.25s ease;
@@ -2631,26 +2621,10 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .pz-handle-outer {
           fill: #fff;
-          filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px var(--pz-tone));
         }
         .pz-handle-inner {
-          fill: var(--pz-tone-2);
+          fill: var(--pz-tone);
           transition: fill 0.4s;
-        }
-        /* nur Apple-WebKit (iPhone/iPad in jedem Browser und der Companion-App, Safari am Mac):
-           Filter an SVG-Elementen werden dort unsauber gezeichnet, daher ganz ohne Schein */
-        @supports (font: -apple-system-body) {
-          .pz-arc,
-          .pz-dial.heating .pz-arc {
-            opacity: 1;
-            filter: none;
-          }
-          .pz-cur {
-            filter: none;
-          }
-          .pz-handle-outer {
-            filter: none;
-          }
         }
         .pz-knob {
           position: absolute;
@@ -2661,8 +2635,8 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 2px;
-          /* Scheibe mit Verlauf: oben in der Mitte heller, zum Rand dunkler, feiner Rand */
-          background: radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 48%, rgba(0, 0, 0, 0.22) 100%), var(--pz-base, #1c1c1e);
+          /* flache, leicht aufgehellte Scheibe mit feinem Rand */
+          background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03) 70%), var(--pz-base, #1c1c1e);
           box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
@@ -2684,10 +2658,7 @@ class EzaiotThermostatCard extends HTMLElement {
           display: none;
         }
         .pz-status[data-tone="heat"] {
-          color: var(--pz-accent);
-        }
-        .pz-status[data-tone="heat"] ha-icon {
-          filter: drop-shadow(0 0 5px var(--pz-accent));
+          color: var(--pz-tone);
         }
         .pz-status[data-tone="warn"] {
           color: var(--warning-color, #ff9800);
@@ -2768,10 +2739,10 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         /* hell */
         ha-card.prism.light .pz-track-shadow {
-          stroke: #cfd7e3;
+          stroke: #d5dce6;
         }
         ha-card.prism.light .pz-track {
-          stroke: rgba(255, 255, 255, 0.55);
+          stroke: #e3e8ef;
         }
         ha-card.prism.light .pz-ticks line {
           stroke: rgba(100, 116, 139, 0.35);
@@ -2784,7 +2755,7 @@ class EzaiotThermostatCard extends HTMLElement {
           filter: none;
         }
         ha-card.prism.light .pz-knob {
-          background: radial-gradient(circle at 50% 32%, #ffffff, #f1f4f8 50%, #dfe5ee 100%);
+          background: radial-gradient(circle at 35% 28%, #ffffff, #eef2f7 70%);
           box-shadow: 12px 12px 24px #bfc8d6, -10px -10px 22px #ffffff;
         }
         ha-card.restricted .pz-ring svg {
