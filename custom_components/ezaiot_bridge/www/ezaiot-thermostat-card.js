@@ -2606,8 +2606,8 @@ class EzaiotThermostatCard extends HTMLElement {
         .pz-arc {
           stroke: var(--pz-tone);
           stroke-width: 13;
-          opacity: 0.8;
-          filter: drop-shadow(0 0 4px var(--pz-tone));
+          opacity: 0.95;
+          filter: drop-shadow(0 0 5px rgba(74, 222, 128, 0.8)) drop-shadow(0 0 13px rgba(34, 197, 94, 0.4));
           transition: stroke-dasharray 0.25s ease, stroke 0.4s, opacity 0.3s, filter 0.3s;
         }
         .pz-dial.heating .pz-arc {
