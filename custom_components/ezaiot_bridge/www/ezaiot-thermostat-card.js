@@ -373,6 +373,16 @@ function prismLight(style, hass) {
 
 // Radius des Prism-Drehreglers (SVG-Einheiten, viewBox 300)
 const PZ_R = 120;
+
+// Prism: schlanke Linien-Symbole für Fenster und Türen (offen = Flügel schwenkt heraus)
+const PZ_CONTACT_SVG = {
+  window: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M12 3.5v17M4.5 12h15"/>',
+  window_open: '<rect x="3.5" y="3.5" width="11" height="17" rx="2"/><path d="M9 3.5v17M3.5 12h11"/><path d="M14.5 3.5 20.5 6v12l-6 2.5z" fill="currentColor" fill-opacity=".18"/><path d="M14.5 12h6"/>',
+  door: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><circle cx="14.6" cy="12.5" r=".6" fill="currentColor"/>',
+  door_open: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><path d="M6.5 3.5 13 5.3v13.5l-6.5 1.7z" fill="currentColor" fill-opacity=".18"/><circle cx="11.3" cy="12.4" r=".6" fill="currentColor"/>',
+};
+const pzContactIcon = (kind, open) =>
+  `<span class="pz-ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PZ_CONTACT_SVG[kind + (open ? "_open" : "")]}</svg></span>`;
 // Grundlook „Prism“ (Farben, Flächen, Hintergrund) für Thermostat-Karte und Heizplan-Zentrale
 const PZ_CARD_CSS = `
   ha-card.prism {
@@ -2340,11 +2350,66 @@ class EzaiotThermostatCard extends HTMLElement {
           background: linear-gradient(135deg, #fb923c, #f97316);
         }
         /* Schildchen (Boden, Fenster, Türen) */
-        ha-card.prism .info-chip {
-          border: none;
-          border-radius: 14px;
+        /* Rahmen (eingelassen, so breit wie die Button-Reihe) mit runden Symbolen */
+        ha-card.prism .chip-row {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-evenly;
+          gap: 10px 4px;
+          padding: 12px 8px 10px;
+          margin-bottom: 14px;
+          border-radius: 18px;
           background: var(--pz-inset-bg);
           box-shadow: var(--pz-inset);
+        }
+        ha-card.prism .chip-row:empty {
+          display: none;
+        }
+        ha-card.prism .info-chip {
+          border: none;
+          background: none;
+          padding: 0;
+          min-width: 64px;
+          max-width: 104px;
+          flex: 0 1 auto;
+          gap: 5px;
+          color: var(--pz-muted);
+        }
+        ha-card.prism .info-chip ha-icon,
+        ha-card.prism .info-chip .pz-ci {
+          --mdc-icon-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          width: 42px;
+          height: 42px;
+          margin: 0;
+          border-radius: 50%;
+          border: 1.5px solid transparent;
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
+          color: var(--pz-text);
+          transition: box-shadow 0.2s, color 0.2s, border-color 0.2s;
+        }
+        ha-card.prism .info-chip .pz-ci svg {
+          width: 22px;
+          height: 22px;
+        }
+        ha-card.prism .info-chip.open ha-icon,
+        ha-card.prism .info-chip.open .pz-ci {
+          border-color: var(--pz-accent-2);
+          background: var(--pz-inset-bg);
+          box-shadow: var(--pz-inset);
+          color: var(--pz-accent);
+        }
+        ha-card.prism .info-chip > span:not(.pz-ci) {
+          font-size: 11px;
+          max-width: 100%;
+          line-height: 1.2;
+        }
+        ha-card.prism .info-chip.open > span:not(.pz-ci) {
+          color: var(--pz-accent);
         }
         /* Modus-Buttons: erhaben, aktiv eingedrückt mit leuchtendem Symbol */
         ha-card.prism .mode-row {
@@ -3994,7 +4059,7 @@ class EzaiotThermostatCard extends HTMLElement {
           kind === "door"
             ? isOpen ? "mdi:door-open" : "mdi:door-closed"
             : isOpen ? "mdi:window-open-variant" : "mdi:window-closed-variant";
-        chips.push({ entity: id, icon, label, open: isOpen });
+        chips.push({ entity: id, icon, label, open: isOpen, kind });
       }
       // Countdown der Fensterabschaltung (Bridge-Schalter liefert off_at/restore_at)
       // Er steht im Thermostat-Kreis statt „Leerlauf“/„Heizen“, als Schildchen nur als Rückfall.
@@ -4037,11 +4102,12 @@ class EzaiotThermostatCard extends HTMLElement {
       const chipSig = JSON.stringify(chips);
       if (chipSig !== this._chipSig) {
       this._chipSig = chipSig;
+      const prismChips = cardStyle(this.config.card_style) !== "classic";
       chipRow.innerHTML = chips
         .map(
           (c) => `
         <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.until ? c.label.replace("{t}", "") : c.label)}">
-          <ha-icon icon="${c.icon}"></ha-icon>
+          ${c.kind && prismChips ? pzContactIcon(c.kind, c.open) : `<ha-icon icon="${c.icon}"></ha-icon>`}
           <span${c.until ? ` data-until="${escapeHtml(c.until)}" data-tpl="${escapeHtml(c.label)}"` : ""}>${escapeHtml(c.until ? fmtCountdown(c.label, c.until) : c.label)}</span>
         </div>
       `
