@@ -378,10 +378,34 @@ Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-
 - **You stay in control:** if you select a profile yourself while an automatic profile is active, the bridge doesn't switch back and doesn't force the automatic profile again until the reason has ended (e.g. you came home).
 - The card shows an automatically selected profile with its own icon on the Profile button (🏠 away, 📅 calendar). The state survives restarts.
 
-#### Example: public and school holidays in Lower Saxony
+#### Public and school holidays in Germany (all 16 states)
 
-1. **Public holidays:** add the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (*Settings → Devices & services → Add integration → Holiday*), country *Germany*, state *Lower Saxony* (*Niedersachsen*). It creates a calendar (e.g. `calendar.germany_ni`) with the nationwide holidays plus those of the state (e.g. Reformation Day on 31 October). Choose *Germany* without a state for the nationwide holidays only.
-2. **School holidays:** Home Assistant has no built-in school holiday source. Add the [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) integration with the URL of an iCal/ICS file for the school holidays of your state (offered by several school holiday websites), or import such a file into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/). School holidays are set per state, there are no nationwide ones.
+1. **Public holidays:** add the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (*Settings → Devices & services → Add integration → Holiday*), country *Germany* and your state. It creates a calendar (e.g. `calendar.germany_ni` for Lower Saxony) with the nationwide holidays plus those of the state. Choose *Germany* without a state for the nationwide holidays only. The holiday data comes from the open-source library [python-holidays](https://github.com/vacanza/holidays), works offline and is updated with Home Assistant.
+
+   Nationwide: New Year's Day, Good Friday, Easter Monday, Labor Day, Ascension Day, Whit Monday, German Unity Day, Christmas Day, Second Day of Christmas. In addition per state:
+
+   | State | Code | Additional holidays |
+   |---|---|---|
+   | Baden-Württemberg | `BW` | Epiphany, Corpus Christi, All Saints' Day |
+   | Bavaria (Bayern) | `BY` | Epiphany, Corpus Christi, All Saints' Day; Assumption Day with the *catholic* category |
+   | Berlin | `BE` | International Women's Day |
+   | Brandenburg | `BB` | Reformation Day (Easter Sunday and Whit Sunday are on a Sunday anyway) |
+   | Bremen | `HB` | Reformation Day |
+   | Hamburg | `HH` | Reformation Day |
+   | Hesse (Hessen) | `HE` | Corpus Christi |
+   | Lower Saxony (Niedersachsen) | `NI` | Reformation Day |
+   | Mecklenburg-Western Pomerania | `MV` | International Women's Day, Reformation Day |
+   | North Rhine-Westphalia | `NW` | Corpus Christi, All Saints' Day |
+   | Rhineland-Palatinate | `RP` | Corpus Christi, All Saints' Day |
+   | Saarland | `SL` | Corpus Christi, Assumption Day, All Saints' Day |
+   | Saxony (Sachsen) | `SN` | Reformation Day, Repentance and Prayer Day; Corpus Christi with the *catholic* category |
+   | Saxony-Anhalt | `ST` | Epiphany, Reformation Day |
+   | Schleswig-Holstein | `SH` | Reformation Day |
+   | Thuringia (Thüringen) | `TH` | World Children's Day, Reformation Day; Corpus Christi with the *catholic* category |
+
+   Holidays that only apply in some municipalities (e.g. Assumption Day in Bavaria) can be added under *Configure* of the Holiday integration as an additional *category*.
+
+2. **School holidays:** Home Assistant has no built-in school holiday source, and they are set per state (there are no nationwide school holidays). Add the [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) integration with the URL of an iCal/ICS file for the school holidays of your state (offered by several school holiday websites), or import such a file into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/).
 3. Under *Configure → Automation*:
    - **Holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
    - Or **Calendars with a fixed profile**: the school holiday calendar with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
