@@ -59,6 +59,7 @@ const I18N = {
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
     btn_on: "Einschalten (Automatik)",
+    hub_btn: "Heizplan-Zentrale",
     lbl_frost: "Frost",
     lbl_lock: "Sperre",
     lbl_auto: "Auto",
@@ -106,6 +107,7 @@ const I18N = {
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
+        show_hub_button: "Taste „Heizplan-Zentrale“",
         profile_users: "Benutzer",
         profile_users_mode: "Profil-Reihe pro Benutzer",
         show_countdown: "Countdown der Fensterabschaltung",
@@ -128,6 +130,7 @@ const I18N = {
         lock_entity: "Leer lassen für automatische Erkennung.",
         floor_position: "„Im Thermostat“ zeigt sie unter der Raumtemperatur, „Als Schildchen“ in der Reihe darunter.",
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
+        show_hub_button: "Zeigt eine Taste, die die Heizplan-Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
         profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe.",
         profile_users_mode: "Legt fest, ob die ausgewählten Benutzer die Profil- und Boost-Buttons sehen oder nicht. Der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
@@ -211,6 +214,7 @@ const I18N = {
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
     btn_on: "Turn on (auto)",
+    hub_btn: "Heating plan hub",
     lbl_frost: "Frost",
     lbl_lock: "Lock",
     lbl_auto: "Auto",
@@ -258,6 +262,7 @@ const I18N = {
         schedule_collapsed: "Always collapse schedule when opening",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
+        show_hub_button: "\"Heating plan hub\" button",
         profile_users: "Users",
         profile_users_mode: "Profile row per user",
         show_countdown: "Window shut-off countdown",
@@ -280,6 +285,7 @@ const I18N = {
         lock_entity: "Leave empty for automatic detection.",
         floor_position: "\"In the dial\" shows it below the room temperature, \"As chip\" in the row below.",
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
+        show_hub_button: "Shows a button that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
         profile_users: "Leave empty = all users see the profile row.",
         profile_users_mode: "Whether the selected users see the profile and boost buttons or not. The rest of the card stays visible for everyone.",
         schedule_collapsed:
@@ -758,6 +764,7 @@ class EzaiotThermostatCard extends HTMLElement {
           },
         },
         { name: "show_profiles", selector: { boolean: {} } },
+        { name: "show_hub_button", selector: { boolean: {} } },
         { name: "button_labels", selector: { boolean: {} } },
         { name: "schedule_collapsed", selector: { boolean: {} } },
         { name: "show_countdown", selector: { boolean: {} } },
@@ -1526,6 +1533,21 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .profile-row:empty {
           display: none;
+        }
+        .hub-row {
+          display: flex;
+          margin: -6px 0 12px;
+        }
+        .hub-row[hidden],
+        ha-card.restricted .hub-row {
+          display: none;
+        }
+        .hub-btn .hub-open {
+          --mdc-icon-size: 14px;
+          opacity: 0.6;
+        }
+        ha-card.prism .hub-btn > ha-icon:first-child {
+          color: var(--pz-blue-ink);
         }
         .pf-btn {
           flex: 1 1 0;
@@ -2931,6 +2953,12 @@ class EzaiotThermostatCard extends HTMLElement {
         </div>
 
         <div class="profile-row" id="profile-row"></div>
+
+        <div class="hub-row" ${this.config.show_hub_button === true ? "" : "hidden"}>
+          <button type="button" class="pf-btn hub-btn" title="${escapeHtml(tr.hub_btn)}">
+            <ha-icon icon="mdi:home-thermometer-outline"></ha-icon><span>${escapeHtml(tr.hub_btn)}</span><ha-icon class="hub-open" icon="mdi:open-in-new"></ha-icon>
+          </button>
+        </div>
         <div class="profile-panel" id="profile-panel" hidden></div>
         ${weekGraphMode(this.config.show_week_graph) === "always" ? '<div class="week-graph" id="week-graph" hidden></div>' : ""}
 
@@ -3535,9 +3563,56 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._closeHub();
     clearTimeout(this._boostTimer);
     clearInterval(this._cdTimer);
     this._cdTimer = null;
+  }
+
+  // Heizplan-Zentrale als Popup über dem Dashboard (am <body>, damit kein Kartenrahmen
+  // mit backdrop-filter das Overlay einschränkt). Dieser Raum ist vorausgewählt.
+  _openHub() {
+    if (this._hub || this._restrict || !this._rawHass) return;
+    const overlay = document.createElement("div");
+    overlay.className = "ezaiot-hub-popup";
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-start;justify-content:center;" +
+      "padding:max(16px, env(safe-area-inset-top)) 12px 16px;box-sizing:border-box;overflow-y:auto;" +
+      "background:rgba(0,0,0,0.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);" +
+      "opacity:0;transition:opacity .18s ease";
+    const box = document.createElement("div");
+    box.style.cssText = "width:min(560px,100%);margin:auto 0;transform:translateY(12px);transition:transform .18s ease";
+    const card = document.createElement("ezaiot-rooms-card");
+    card.setConfig({
+      card_style: this.config.card_style || "classic",
+      popup: true,
+      preselect_entities: [this.config.entity],
+    });
+    card.hass = this._rawHass;
+    box.appendChild(card);
+    overlay.appendChild(box);
+    const close = () => this._closeHub();
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay) close();
+    });
+    card.addEventListener("ezaiot-popup-close", close);
+    this._hubKey = (ev) => {
+      if (ev.key === "Escape") close();
+    };
+    window.addEventListener("keydown", this._hubKey);
+    document.body.appendChild(overlay);
+    this._hub = { overlay, card };
+    requestAnimationFrame(() => {
+      overlay.style.opacity = "1";
+      box.style.transform = "none";
+    });
+  }
+
+  _closeHub() {
+    if (!this._hub) return;
+    this._hub.overlay.remove();
+    window.removeEventListener("keydown", this._hubKey);
+    this._hub = null;
   }
 
   // Countdown der Fensterabschaltung im Thermostat-Kreis: ersetzt dort die Zeile
@@ -3786,6 +3861,8 @@ class EzaiotThermostatCard extends HTMLElement {
       this._bindLongPress(autoBtn, () => this._toggleScheduleCollapsed());
     }
 
+    this.shadowRoot.querySelector(".hub-btn")?.addEventListener("click", () => this._openHub());
+
     this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         if (btn._longPressFired) {
@@ -4000,6 +4077,7 @@ class EzaiotThermostatCard extends HTMLElement {
     if (!hass || !hass.states) return;
     if (hass[GUARD_RAW]) hass = hass[GUARD_RAW];
     this._rawHass = hass;
+    if (this._hub) this._hub.card.hass = hass;
     hass = this._guardHass(hass);
     this._hass = hass;
     currentLang = hass.locale?.language || hass.language || currentLang;
@@ -4553,6 +4631,7 @@ const RC_I18N = {
     slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil der gewählten Räume (wirkt im Modus Benutzerdefiniert).",
     slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil der gewählten Räume.",
     toggle: "Ein- oder ausklappen",
+    close: "Schließen",
     display: "Display",
     display_off: "Display immer aus (0:00–0:00)",
     display_off_hint: "Gilt für die gewählten Räume und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
@@ -4654,6 +4733,7 @@ const RC_I18N = {
     slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected rooms (applies in Custom mode).",
     slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected rooms.",
     toggle: "Collapse or expand",
+    close: "Close",
     display: "Display",
     display_off: "Display always off (0:00–0:00)",
     display_off_hint: "Applies to the selected rooms and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
@@ -4892,7 +4972,12 @@ class EzaiotRoomsCard extends HTMLElement {
     const demo = !rooms.length && !Object.keys(this._hass?.entities || {}).some((id) => this._hass.entities[id]?.platform === "ezaiot_bridge");
     const list = rooms.length ? rooms : demo ? this._demoRooms() : [];
     if (this._sel === null && list.length) {
-      this._sel = new Set(this.config.preselect === "none" ? [] : list.map((r) => r.id));
+      const pre = Array.isArray(this.config.preselect_entities) ? this.config.preselect_entities : null;
+      this._sel = new Set(
+        pre
+          ? list.filter((r) => pre.includes(r.climate) || pre.includes(r.id)).map((r) => r.id)
+          : this.config.preselect === "none" ? [] : list.map((r) => r.id)
+      );
       if (demo) this._sel.delete("demo.kids");
     }
     if (!this._sel) this._sel = new Set();
@@ -4942,6 +5027,7 @@ class EzaiotRoomsCard extends HTMLElement {
 
   // start_collapsed (Standard an): beim Öffnen immer eingeklappt; false: der letzte Zustand wird gemerkt
   _isCollapsed() {
+    if (this.config.popup) return false; // als Popup immer offen
     if (this._collapsed === undefined) {
       if (this.config.start_collapsed === true) this._collapsed = true;
       else {
@@ -5297,11 +5383,12 @@ class EzaiotRoomsCard extends HTMLElement {
       : "";
 
     const collapsed = this._isCollapsed();
-    const head = `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">
+    const popup = this.config.popup === true;
+    const head = `<button type="button" class="head" data-a="${popup ? "close" : "toggle"}" aria-expanded="${!collapsed}" title="${esc(popup ? tr.close : tr.toggle)}">
         <span class="hicon"><ha-icon icon="mdi:home-thermometer-outline"></ha-icon></span>
         <span class="title">${esc(this.config.title || tr.title)}</span>
         ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}
-        <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>`;
+        <ha-icon class="chev${popup ? " x" : ""}" icon="${popup ? "mdi:close" : "mdi:chevron-down"}"></ha-icon></button>`;
     const inner = list.length
       ? `${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
         <div class="row tight"><span class="stitle grow">${esc(tr.rooms)}</span>
@@ -5431,6 +5518,10 @@ class EzaiotRoomsCard extends HTMLElement {
     root.querySelectorAll("[data-a]").forEach((b) =>
       b.addEventListener("click", async () => {
         if (b.dataset.a === "toggle") return this._toggleCollapsed();
+        if (b.dataset.a === "close") {
+          this.dispatchEvent(new CustomEvent("ezaiot-popup-close", { bubbles: true, composed: true }));
+          return;
+        }
         if (this._busy) return;
         const a = b.dataset.a;
         const name = b.dataset.name;
@@ -5832,6 +5923,10 @@ class EzaiotRoomsCard extends HTMLElement {
       ha-card.prism .head[aria-expanded="false"]:hover { background: var(--pz-surface); color: var(--pz-text); }
       ha-card.prism .head .hicon { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); color: #fff;
         box-shadow: 0 4px 12px -3px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      /* Popup: runde Schließen-Taste statt Pfeil */
+      .head .chev.x { transform: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        --mdc-icon-size: 20px; background: rgba(127, 127, 127, 0.14); }
+      ha-card.prism .head .chev.x { background: var(--pz-surface); box-shadow: var(--pz-raised); color: var(--pz-text); }
       ha-card.prism .head[aria-expanded="false"] .chev { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); color: var(--pz-text); }
       /* Räume: gewählt eingedrückt mit grünem Rand */
       ha-card.prism .room.on, ha-card.prism .checkrow.all { background: var(--pz-inset-bg);
