@@ -213,7 +213,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | ✋ **Child lock** | Locks / unlocks the buttons on the thermostat. Orange with a crossed-out hand while locked. |
 | 🅰️ **Auto** | Switches to the weekly schedule. **Long press** collapses / expands the schedule section. |
 | 🔥 **Manual** | Fixed target temperature (manual mode). Highlighted while active. |
-| ⏻ **Off** | Turns the thermostat off. Red while off. |
+| ⏻ **Off** | Turns the thermostat off. Red while off; tap again to switch back on in auto mode. |
 | 📅 **Profile** | Shows the selected schedule profile; tap to open the profile list (see [profiles](#schedule-profiles--boost)). |
 | 🚀 **Boost** | Heats for a while at a higher temperature, with a countdown; tap again to stop. |
 

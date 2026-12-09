@@ -58,6 +58,7 @@ const I18N = {
     btn_auto: "Zeitplan-Automatik (lange drücken: Zeitplan ein-/ausklappen)",
     btn_heat: "Handbetrieb (manuelle Temperatur)",
     btn_off: "Ausschalten",
+    btn_on: "Einschalten (Automatik)",
     lbl_frost: "Frost",
     lbl_lock: "Sperre",
     lbl_auto: "Auto",
@@ -209,6 +210,7 @@ const I18N = {
     btn_auto: "Schedule mode (long press: collapse/expand schedule)",
     btn_heat: "Manual mode (fixed temperature)",
     btn_off: "Turn off",
+    btn_on: "Turn on (auto)",
     lbl_frost: "Frost",
     lbl_lock: "Lock",
     lbl_auto: "Auto",
@@ -3840,6 +3842,15 @@ class EzaiotThermostatCard extends HTMLElement {
           return;
         }
 
+        // Ein/Aus-Taste: ist die Heizung schon aus, wieder einschalten (Automatik)
+        if (mode === "off" && climateObj?.state === "off" && hvacModes.includes("auto")) {
+          this._hass.callService("climate", "set_hvac_mode", {
+            entity_id: resolved.climateId,
+            hvac_mode: "auto",
+          });
+          return;
+        }
+
         if (hvacModes.includes(mode)) {
           this._hass.callService("climate", "set_hvac_mode", {
             entity_id: resolved.climateId,
@@ -4147,6 +4158,7 @@ class EzaiotThermostatCard extends HTMLElement {
         if (m === "auto" && hvacMode === "auto") btn.classList.add("active-green");
         if (m === "heat" && manualOn) btn.classList.add("active-orange");
         if (m === "off" && hvacMode === "off") btn.classList.add("active-red");
+        if (m === "off") btn.title = hvacMode === "off" ? t(hass).btn_on : t(hass).btn_off;
       });
 
       this._renderProfiles(hass, resolved);
