@@ -2365,7 +2365,7 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .mode-btn[class*="active-"] {
           --pz-c: var(--pz-accent);
           background: var(--pz-inset-bg);
-          box-shadow: var(--pz-inset), 0 0 0 1px color-mix(in srgb, var(--pz-c) 45%, transparent);
+          box-shadow: var(--pz-inset), 0 0 0 1.5px color-mix(in srgb, var(--pz-c) 60%, transparent);
           color: var(--pz-c);
         }
         ha-card.prism .mode-btn[class*="active-"] ha-icon {
@@ -2405,7 +2405,7 @@ class EzaiotThermostatCard extends HTMLElement {
           color: #fff;
           background: linear-gradient(135deg, rgba(251, 146, 60, 0.42), rgba(249, 115, 22, 0.22));
           box-shadow: 0 0 14px rgba(251, 146, 60, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-          outline: 1px solid rgba(251, 146, 60, 0.5);
+          outline: 1.5px solid rgba(251, 146, 60, 0.65);
         }
         ha-card.prism.light .pf-btn.active,
         ha-card.prism.light .pf-btn.open {
