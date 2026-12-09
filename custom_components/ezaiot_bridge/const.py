@@ -73,6 +73,11 @@ CONF_HOLIDAY_SENSOR = "holiday_sensor"
 CONF_HOLIDAY_PLAN_DAY = "holiday_plan_day"
 DEFAULT_HOLIDAY_PLAN_DAY = "6"
 CONF_CALENDAR_ENTITY = "calendar_entity"
+# Feiertags-/Ferienkalender (z. B. aus der Integration „Holiday“): ganztägige Termine = freier Tag
+CONF_HOLIDAY_CALENDARS = "holiday_calendars"
+# Kalender, deren Termine immer ein festes Profil wählen (z. B. Schulferien -> „Ferien“)
+CONF_CALENDAR_FIXED = "calendar_fixed_entities"
+CONF_CALENDAR_FIXED_PROFILE = "calendar_fixed_profile"
 
 # Heizdauer und Energie (Optionen, standardmäßig aus)
 CONF_TRACK_HEATING = "track_heating"
