@@ -69,30 +69,18 @@
           },
           "automation": {
             "name": "Automation (optional)",
-            "description": "Everything here is off by default. Priority: a period from the card, then a calendar event, then away. If you pick a profile yourself, nothing is switched back.",
+            "description": "Everything here is off by default. Priority: a period from the card, then a calendar event (section Calendars), then away. If you select a profile yourself, nothing is reset.",
             "data": {
               "away_persons": "Away: persons",
               "away_profile": "Away: profile",
               "away_delay": "Away: switch after",
-              "away_return_zone": "Away: return from zone",
-              "holiday_sensor": "Holidays: Workday sensor",
-              "holiday_calendars": "Holidays: calendars",
-              "holiday_plan_day": "Holidays: use the plan of",
-              "calendar_entity": "Calendars: event = profile name",
-              "calendar_fixed_entities": "Calendars with a fixed profile",
-              "calendar_fixed_profile": "Fixed profile for these calendars"
+              "away_return_zone": "Away: return from zone"
             },
             "data_description": {
               "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
               "away_profile": "For example a profile \"Away\" with lower temperatures. Create it in the card first.",
               "away_delay": "How long everyone has to be away before switching.",
-              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already.",
-              "holiday_sensor": "Sensor of the Workday integration. Only in Custom mode: on a day off from Monday to Friday (e.g. a public holiday) the plan of the day below is used. Leave empty = off.",
-              "holiday_calendars": "Calendars with days off, e.g. from the Holiday integration (public holidays), a school holiday calendar or your own. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Leave empty = off.",
-              "holiday_plan_day": "This weekday's plan is used on holidays.",
-              "calendar_entity": "When a running event in one of these calendars is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off.",
-              "calendar_fixed_entities": "Every running event in these calendars selects the profile below, whatever its title. Example: school holiday calendar → profile \"Holidays\". Leave empty = off.",
-              "calendar_fixed_profile": "Create the profile in the card first."
+              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already."
             }
           },
           "energy": {
@@ -117,6 +105,32 @@
             "data_description": {
               "preheat_learn": "Measures how fast the room warms up (°C per hour) whenever the target temperature rises. After two measurements, warmer slots of the custom week plan start early enough to reach the temperature at the set time. The saved plan stays unchanged.",
               "preheat_max_minutes": "Upper limit for the head start in minutes."
+            }
+          },
+          "calendars": {
+            "name": "Calendars (optional)",
+            "description": "Like Cover Control & Schedule: vacation, school holidays and public holidays from calendars, each with a profile. Priority: event = profile name, then vacation, school holidays, public holiday. If you set calendars in the \"EZAIoT Bridge\" entry, they are copied to all thermostats; here you can deviate for this thermostat.",
+            "data": {
+              "calendar_vacation_entities": "Vacation: calendars",
+              "calendar_vacation_profile": "Vacation: profile",
+              "calendar_school_entities": "School holidays: calendars",
+              "calendar_school_profile": "School holidays: profile",
+              "holiday_calendars": "Public holidays: calendars",
+              "holiday_sensor": "Public holidays: Workday sensor",
+              "holiday_plan_day": "Public holidays: use the plan of",
+              "holiday_profile": "Public holidays: profile (optional)",
+              "calendar_entity": "Calendars: event = profile name"
+            },
+            "data_description": {
+              "calendar_vacation_entities": "Every running event in these calendars selects the vacation profile, whatever its title. Empty = off.",
+              "calendar_vacation_profile": "E.g. \"Vacation\". Create the profile in the card first.",
+              "calendar_school_entities": "E.g. school holidays via the \"Remote calendar\" integration (ICS). Every running event selects the school holiday profile. Empty = off.",
+              "calendar_school_profile": "E.g. \"Holidays\".",
+              "holiday_calendars": "E.g. from the \"Holiday\" integration. Every all-day event from Monday to Friday counts as a public holiday. Empty = off.",
+              "holiday_sensor": "Sensor of the Workday integration, with or without calendars. Empty = off.",
+              "holiday_plan_day": "In \"Custom\" mode the plan of this weekday is used on public holidays.",
+              "holiday_profile": "Optional: on public holidays (event in a holiday calendar) also select this profile. Empty = only the plan above.",
+              "calendar_entity": "While an event in one of these calendars is named exactly like a profile (e.g. \"Home office\"), that profile is selected. Empty = off."
             }
           }
         }
@@ -156,12 +170,52 @@
               "pv_power_entity": "Current power of the PV system (W or kW), e.g. from the Kostal integration. Leave empty without PV.",
               "house_power_entity": "Current consumption of the house (W or kW). The PV share is PV power ÷ house consumption (at most 100 %)."
             }
+          },
+          "calendars": {
+            "name": "Calendars (optional)",
+            "description": "Copied to every thermostat when you save (each then has its own copy). If a thermostat currently deviates in a changed field, you are asked first. Deviations you set in a single thermostat are kept.",
+            "data": {
+              "calendar_vacation_entities": "Vacation: calendars",
+              "calendar_vacation_profile": "Vacation: profile",
+              "calendar_school_entities": "School holidays: calendars",
+              "calendar_school_profile": "School holidays: profile",
+              "holiday_calendars": "Public holidays: calendars",
+              "holiday_sensor": "Public holidays: Workday sensor",
+              "holiday_plan_day": "Public holidays: use the plan of",
+              "holiday_profile": "Public holidays: profile (optional)",
+              "calendar_entity": "Calendars: event = profile name"
+            },
+            "data_description": {
+              "calendar_vacation_entities": "Every running event in these calendars selects the vacation profile, whatever its title. Empty = off.",
+              "calendar_vacation_profile": "E.g. \"Vacation\". Create the profile in the card first.",
+              "calendar_school_entities": "E.g. school holidays via the \"Remote calendar\" integration (ICS). Every running event selects the school holiday profile. Empty = off.",
+              "calendar_school_profile": "E.g. \"Holidays\".",
+              "holiday_calendars": "E.g. from the \"Holiday\" integration. Every all-day event from Monday to Friday counts as a public holiday. Empty = off.",
+              "holiday_sensor": "Sensor of the Workday integration, with or without calendars. Empty = off.",
+              "holiday_plan_day": "In \"Custom\" mode the plan of this weekday is used on public holidays.",
+              "holiday_profile": "Optional: on public holidays (event in a holiday calendar) also select this profile. Empty = only the plan above.",
+              "calendar_entity": "While an event in one of these calendars is named exactly like a profile (e.g. \"Home office\"), that profile is selected. Empty = off."
+            }
           }
         }
       },
       "restore": {
         "title": "Restore Tuya Local",
         "description": "Restores the original Tuya Local files from the backup and turns off applying the EZAIoT changes automatically.\n\nBackup: {tuya_backup}\n\nA restart is then offered under Settings → Repairs. Without the EZAIoT device definition, the bridge is missing the schedule and display settings after the restart until you turn the automatic option back on."
+      },
+      "calendar_deviation": {
+        "title": "Calendar differs from the hub",
+        "description": "With this change the thermostat differs from the calendars in the \"EZAIoT Bridge\" entry:\n\n{items}\n\nWhat should be saved?",
+        "data": {
+          "choice": "Choice"
+        }
+      },
+      "calendar_distribute": {
+        "title": "Differing calendars",
+        "description": "The calendar differs for these thermostats:\n\n{items}\n\nWhat should happen? Thermostats without a difference are updated without asking.",
+        "data": {
+          "choice": "Choice"
+        }
       }
     },
     "error": {
@@ -172,8 +226,8 @@
       "tuya_local_not_found": "Tuya Local was not found as a custom integration.",
       "tuya_local_no_backup": "There is no backup for the installed Tuya Local version. The bridge did not change this version.",
       "tuya_local_restore_failed": "Tuya Local could not be restored. See the log for details.",
-      "calendar_profile_missing": "Please choose a profile for the calendars with a fixed profile.",
-      "calendar_profile_unknown": "The profile for the calendars does not exist. Create it in the card first."
+      "calendar_profile_missing": "The profile for the vacation or school holiday calendars is missing.",
+      "calendar_profile_unknown": "A calendar profile does not exist in this thermostat. Create it in the card first."
     }
   },
   "entity": {
@@ -630,6 +684,18 @@
       "options": {
         "merge": "Merge",
         "replace": "Replace"
+      }
+    },
+    "deviation_own": {
+      "options": {
+        "own": "Save the difference",
+        "hub": "Use the hub's value"
+      }
+    },
+    "distribute_choice": {
+      "options": {
+        "overwrite": "Overwrite all",
+        "keep": "Keep differences"
       }
     }
   },

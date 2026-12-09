@@ -149,7 +149,7 @@ The collapsible section **Notifications (optional)** is off by default:
 | **Thermostat unavailable: notify after** | One notification when the thermostat has been unavailable this long (minutes, 0 = off), and one when it is back. |
 | **Repair notice for missing entities** | Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
 
-The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar) and [holidays](#holidays):
+The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar):
 
 | Option | Description |
 |---|---|
@@ -157,12 +157,20 @@ The collapsible section **Automation (optional)** is off by default as well. See
 | **Away: profile** | Profile used while away, e.g. *Away* with lower temperatures. Create it in the card first. |
 | **Away: switch after** | How long everyone has to be away (default 30 min). |
 | **Away: return from zone** | Optional `zone`. As soon as someone is in it (e.g. *Almost home*), the previous profile is restored, so the rooms are warm on arrival. |
-| **Holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
-| **Holidays: calendars** | One or more `calendar` entities with days off, e.g. from the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (public holidays) or a school holiday calendar. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Empty = off. |
-| **Holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
+
+The collapsible section **Calendars (optional)** works like in Cover Control & Schedule: vacation, school holidays and public holidays come from calendars, each with its own profile. See [Calendars](#calendars) and [holidays](#holidays):
+
+| Option | Description |
+|---|---|
+| **Vacation: calendars** / **profile** | One or more `calendar` entities. Every running event in them selects the vacation profile, whatever its title. Empty = off. |
+| **School holidays: calendars** / **profile** | E.g. a school holiday calendar (ICS, see below). Every running event selects the school holiday profile. Empty = off. |
+| **Public holidays: calendars** | One or more `calendar` entities with days off, e.g. from the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Empty = off. |
+| **Public holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
+| **Public holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
+| **Public holidays: profile (optional)** | Also select this profile on public holidays (event in a holiday calendar). Empty = only the plan above. |
 | **Calendars: event = profile name** | One or more `calendar` entities. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
-| **Calendars with a fixed profile** | One or more `calendar` entities. Every running event in them selects the **fixed profile** below, whatever its title (e.g. school holiday calendar → *Holidays*). Empty = off. |
-| **Fixed profile for these calendars** | The profile for the calendars above. Create it in the card first. |
+
+Profiles have to exist in the card first. Older settings (*Calendars with a fixed profile*) are taken over as **School holidays** automatically.
 
 The collapsible section **Heating time and energy (optional)** is off by default too:
 
@@ -346,7 +354,7 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
-<a id="holidays"></a>**Holidays:** with a Workday sensor and/or holiday calendars set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+<a id="holidays"></a>**Holidays:** with a Workday sensor and/or holiday calendars set under *Configure → Calendars*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
 
 <a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
 
@@ -383,11 +391,11 @@ The long-press menu is also where you **rename** and **delete** a profile. The l
 
 ### Automatic profiles (away, calendar)
 
-Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-shut-off-optional)):
+Optional, set up under *Configure → Automation* and *Configure → Calendars* (see [step 2](#2-window--door-shut-off-optional)):
 
 - **Away:** when none of the selected persons is home for the delay, the bridge selects the away profile. When someone comes home (or enters the *return zone*), the previous profile is selected again.
 - **Calendar:** while an event is running whose title is a profile name (e.g. *Home office*, upper/lower case doesn't matter), this profile is selected. Afterwards the previous profile comes back. Events with other titles are ignored. You can select several calendars; overlapping events are recognised too (the bridge asks the calendars every 5 minutes, not only when the calendar's state changes).
-- **Calendar with a fixed profile:** every running event in these calendars selects one fixed profile, whatever its title. Example: a school holiday calendar selects *Holidays* during the school holidays. A matching event title (above) wins over the fixed profile.
+- **Vacation, school holidays, public holidays:** every running event in these calendars selects their profile, whatever its title (see [Calendars](#calendars)). Order: event title = profile name, then vacation, school holidays, public holiday.
 - **Priority:** a [period](#periods-vacation-home-office-) from the card wins, then a calendar event, then away. Example: if you leave during a vacation period, nothing changes; when the period ends while you are still away, the away profile follows.
 - **You stay in control:** if you select a profile yourself while an automatic profile is active, the bridge doesn't switch back and doesn't force the automatic profile again until the reason has ended (e.g. you came home).
 - The card shows an automatically selected profile with its own icon on the Profile button (🏠 away, 📅 calendar). The state survives restarts.
@@ -420,9 +428,17 @@ Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-
    Holidays that only apply in some municipalities (e.g. Assumption Day in Bavaria) can be added under *Configure* of the Holiday integration as an additional *category*.
 
 2. **School holidays:** Home Assistant has no built-in school holiday source, and they are set per state (there are no nationwide school holidays). Add the [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) integration with the URL of an iCal/ICS file for the school holidays of your state (offered by several school holiday websites), or import such a file into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/).
-3. Under *Configure → Automation*:
-   - **Holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
-   - Or **Calendars with a fixed profile**: the school holiday calendar with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
+3. Under *Configure → Calendars* (of a thermostat, or for all of them in the *EZAIoT Bridge* entry):
+   - **Public holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
+   - Or **School holidays: calendars** with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
+
+<a id="calendars"></a>
+### Calendars for all thermostats
+
+In the **EZAIoT Bridge** entry (*Settings → Devices & services → EZAIoT Thermostat → EZAIoT Bridge → Configure*) you choose the calendars for vacation, school holidays and public holidays and their profiles once. On saving they are copied into every thermostat, so each thermostat has its own copy. If nothing is set there, every thermostat keeps its own settings.
+
+- **Deviate in one thermostat:** choose another calendar under *Configure → Calendars* of that thermostat. The deviation is kept. If the change makes it differ from the central setting, you are asked once: *keep own setting* or *use the central setting*.
+- **Change centrally:** if a thermostat has a different calendar than the central setting had before, a second step lists them (e.g. *Office – School holidays: Family (hub before: School holidays)*) and asks: **Overwrite all** or **Keep deviations**. Thermostats without a deviation are updated without asking.
 
 ### Boost
 
