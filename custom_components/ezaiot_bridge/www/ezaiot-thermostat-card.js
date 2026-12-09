@@ -2256,8 +2256,8 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-blue: #38bdf8;
           --pz-green: #4ade80;
           --pz-red: #f87171;
-          --pz-text: #f1f5f9;
-          --pz-muted: #94a3b8;
+          --pz-text: #f4f4f5;
+          --pz-muted: #a1a1aa;
           --pz-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
           --pz-raised: 5px 5px 12px rgba(0, 0, 0, 0.45), -3px -3px 9px rgba(255, 255, 255, 0.045);
           --pz-inset-bg: rgba(0, 0, 0, 0.22);
@@ -2268,14 +2268,15 @@ class EzaiotThermostatCard extends HTMLElement {
           --state-climate-heat-color: var(--pz-accent);
           --state-climate-auto-color: var(--pz-accent);
           --state-climate-heat_cool-color: var(--pz-accent);
-          --state-climate-off-color: #64748b;
+          --state-climate-off-color: #71717a;
           color: var(--pz-text);
           border-radius: 28px;
           padding: 18px;
+          /* dunkel: graue Kartenfarbe des Dashboard-Themes, oben etwas heller, unten dunkler */
+          --pz-base: var(--ha-card-background, var(--card-background-color, #1c1c1e));
           background:
-            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.13), transparent 60%),
-            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.09), transparent 60%),
-            linear-gradient(160deg, rgba(30, 38, 60, 0.92), rgba(15, 20, 34, 0.94));
+            linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.12)),
+            var(--pz-base);
           border: 1px solid var(--pz-ring);
           box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           backdrop-filter: blur(22px) saturate(140%);
@@ -2626,7 +2627,7 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 2px;
-          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 62%), #151c2f;
+          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035) 62%), var(--pz-base, #1c1c1e);
           box-shadow: 12px 12px 26px rgba(0, 0, 0, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.08);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
