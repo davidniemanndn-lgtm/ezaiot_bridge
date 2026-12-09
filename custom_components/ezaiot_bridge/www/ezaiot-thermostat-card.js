@@ -376,10 +376,10 @@ const PZ_R = 120;
 
 // Prism: schlanke Linien-Symbole für Fenster und Türen (offen = Flügel schwenkt heraus)
 const PZ_CONTACT_SVG = {
-  window: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M12 3.5v17M4.5 12h15"/>',
-  window_open: '<rect x="3.5" y="3.5" width="17" height="17" rx="2" opacity=".45"/><path d="M3.5 3.5 12 1.8v20.4l-8.5-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M7.75 2.65v18.7M3.5 12H12"/>',
+  window: '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M12 3.5v17M3.5 12h17"/>',
+  window_open: '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5" opacity=".45"/><path d="M3.5 3.5 12 1.8v20.4l-8.5-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M7.75 2.65v18.7M3.5 12H12"/>',
   door: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><circle cx="14.6" cy="12.5" r=".6" fill="currentColor"/>',
-  door_open: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><path d="M6.5 3.5 13 5.3v13.5l-6.5 1.7z" fill="currentColor" fill-opacity=".18"/><circle cx="11.3" cy="12.4" r=".6" fill="currentColor"/>',
+  door_open: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16" opacity=".45"/><path d="M6.5 3.5 13.5 1.8v20.4l-7-1.7z" fill="currentColor" fill-opacity=".18"/><circle cx="11.6" cy="12.3" r=".6" fill="currentColor"/>',
 };
 const pzContactIcon = (kind, open) =>
   `<span class="pz-ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PZ_CONTACT_SVG[kind + (open ? "_open" : "")]}</svg></span>`;
