@@ -790,11 +790,9 @@ class EzaiotThermostatCard extends HTMLElement {
             <circle class="pz-track-shadow" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-track" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
             <g class="pz-ticks"></g>
-            <circle class="pz-glow pz-glow-2" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
-            <circle class="pz-glow pz-glow-1" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-arc" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-cur" r="4"></circle>
-            <g class="pz-handle"><circle class="pz-handle-halo" r="19"></circle><circle class="pz-handle-outer" r="13"></circle><circle class="pz-handle-inner" r="5.5"></circle></g>
+            <g class="pz-handle"><circle class="pz-handle-outer" r="13"></circle><circle class="pz-handle-inner" r="5.5"></circle></g>
           </svg>
           <div class="pz-knob">
             <div class="pz-status" data-more="climate"><ha-icon></ha-icon><span></span></div>
@@ -870,13 +868,10 @@ class EzaiotThermostatCard extends HTMLElement {
     const hasTarget = Number.isFinite(target);
     const frac = hasTarget ? Math.min(1, Math.max(0, (target - min) / (max - min))) : 0;
     const C = 2 * Math.PI * PZ_R;
-    // Bogen plus zwei breitere, halbtransparente Kopien als Schein (ohne CSS-Filter,
-    // die auf dem Smartphone in der App unsauber oder gar nicht gezeichnet werden)
-    for (const arc of dial.querySelectorAll(".pz-arc, .pz-glow")) {
-      arc.setAttribute("stroke-dasharray", `${off ? 0 : frac * 0.75 * C} ${C}`);
-      // Länge 0 mit runden Enden wäre ein Punkt: ausgeschaltet den Bogen ganz ausblenden
-      arc.style.display = off || !hasTarget ? "none" : "";
-    }
+    const arc = dial.querySelector(".pz-arc");
+    arc.setAttribute("stroke-dasharray", `${off ? 0 : frac * 0.75 * C} ${C}`);
+    // Länge 0 mit runden Enden wäre ein Punkt: ausgeschaltet den Bogen ganz ausblenden
+    arc.style.display = off || !hasTarget ? "none" : "";
     const [hx, hy] = this._pzPoint(frac);
     const handle = dial.querySelector(".pz-handle");
     handle.setAttribute("transform", `translate(${hx} ${hy})`);
@@ -2574,7 +2569,6 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .pz-track-shadow,
         .pz-track,
-        .pz-glow,
         .pz-arc {
           fill: none;
           stroke-linecap: round;
@@ -2602,7 +2596,7 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-tone-2: var(--pz-accent-2);
         }
         /* Schein: weicher CSS-Filter (PC, Android). Safari/iPhone zeichnet Filter an
-           SVG-Elementen unsauber, dort übernehmen die .pz-glow-Bahnen (siehe @supports). */
+           SVG-Elementen unsauber, dort ohne Schein (siehe @supports). */
         .pz-arc {
           stroke: var(--pz-tone);
           stroke-width: 13;
@@ -2614,29 +2608,7 @@ class EzaiotThermostatCard extends HTMLElement {
           opacity: 1;
           filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.85)) drop-shadow(0 0 16px rgba(249, 115, 22, 0.45));
         }
-        .pz-glow {
-          display: none;
-          stroke: var(--pz-tone);
-          transition: stroke-dasharray 0.25s ease, stroke 0.4s, opacity 0.4s, stroke-width 0.4s;
-        }
-        .pz-glow-1 {
-          stroke-width: 20;
-          opacity: 0.3;
-        }
-        .pz-glow-2 {
-          stroke-width: 30;
-          opacity: 0.13;
-        }
-        .pz-dial.heating .pz-glow-1 {
-          stroke-width: 22;
-          opacity: 0.38;
-        }
-        .pz-dial.heating .pz-glow-2 {
-          stroke-width: 36;
-          opacity: 0.18;
-        }
-        .pz-dial.dragging .pz-arc,
-        .pz-dial.dragging .pz-glow {
+        .pz-dial.dragging .pz-arc {
           transition: none;
         }
         .pz-cur {
@@ -2650,12 +2622,6 @@ class EzaiotThermostatCard extends HTMLElement {
         .pz-dial.dragging .pz-handle {
           transition: none;
         }
-        .pz-handle-halo {
-          display: none;
-          fill: var(--pz-tone);
-          opacity: 0.28;
-          transition: fill 0.4s;
-        }
         .pz-handle-outer {
           fill: #fff;
           filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px var(--pz-tone));
@@ -2664,11 +2630,9 @@ class EzaiotThermostatCard extends HTMLElement {
           fill: var(--pz-tone-2);
           transition: fill 0.4s;
         }
-        /* nur Apple-WebKit (iPhone/iPad in jedem Browser und der Companion-App, Safari am Mac) */
+        /* nur Apple-WebKit (iPhone/iPad in jedem Browser und der Companion-App, Safari am Mac):
+           Filter an SVG-Elementen werden dort unsauber gezeichnet, daher ganz ohne Schein */
         @supports (font: -apple-system-body) {
-          .pz-glow {
-            display: inline;
-          }
           .pz-arc,
           .pz-dial.heating .pz-arc {
             opacity: 1;
@@ -2679,9 +2643,6 @@ class EzaiotThermostatCard extends HTMLElement {
           }
           .pz-handle-outer {
             filter: none;
-          }
-          .pz-handle-halo {
-            display: inline;
           }
         }
         .pz-knob {
