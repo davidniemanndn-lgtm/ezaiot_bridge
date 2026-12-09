@@ -787,13 +787,24 @@ class EzaiotThermostatCard extends HTMLElement {
         </div>
         <div class="pz-ring">
           <svg viewBox="0 0 300 300" aria-hidden="true">
-            <circle class="pz-track-shadow" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
+            <defs>
+              <!-- Rille: Schatten an der Innen- und Außenkante der Bahn (wie die Clage-Karte) -->
+              <radialGradient id="pz-groove" gradientUnits="userSpaceOnUse" cx="150" cy="150" r="${R + 14.5}">
+                <stop offset="${((R - 14.5) / (R + 14.5)).toFixed(3)}" style="stop-color:var(--pz-groove-sh)"></stop>
+                <stop offset="0.85" style="stop-color:var(--pz-groove-sh);stop-opacity:0"></stop>
+                <stop offset="0.93" style="stop-color:var(--pz-groove-sh);stop-opacity:0"></stop>
+                <stop offset="1" style="stop-color:var(--pz-groove-sh)"></stop>
+              </radialGradient>
+            </defs>
+            <circle class="pz-rim-hi" cx="150" cy="151.3" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 151.3)"></circle>
+            <circle class="pz-rim" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-track" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
-            <circle class="pz-groove" cx="150" cy="150" r="99"></circle>
-            <g class="pz-ticks"></g>
+            <circle class="pz-track-groove" cx="150" cy="150" r="${R}" stroke-dasharray="${0.75 * C} ${C}" transform="rotate(135 150 150)"></circle>
+            <circle class="pz-arc-edge" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
             <circle class="pz-arc" cx="150" cy="150" r="${R}" stroke-dasharray="0 ${C}" transform="rotate(135 150 150)"></circle>
+            <g class="pz-ticks"></g>
             <circle class="pz-cur" r="4"></circle>
-            <g class="pz-handle"><circle class="pz-handle-outer" r="10"></circle><circle class="pz-handle-inner" r="5"></circle></g>
+            <g class="pz-handle"><circle class="pz-handle-outer" r="14.4"></circle><circle class="pz-handle-inner" r="6.7"></circle></g>
           </svg>
           <div class="pz-knob">
             <div class="pz-status" data-more="climate"><ha-icon></ha-icon><span></span></div>
@@ -806,12 +817,12 @@ class EzaiotThermostatCard extends HTMLElement {
         </div>
       </div>`;
     const ticks = slot.querySelector(".pz-ticks");
-    // dichter Strichkranz rundum direkt am Knopf (alle 3°), wie eine feine Skala
+    // Skala zwischen Ring und Scheibe über den Bogen, jeder zehnte Strich länger (wie die Clage-Karte)
     let tk = "";
-    for (let i = 0; i < 120; i++) {
-      const a = ((i * 3) * Math.PI) / 180;
-      const r1 = 95.5;
-      const r2 = 102.5;
+    for (let i = 0; i <= 100; i++) {
+      const a = ((135 + i * 2.7) * Math.PI) / 180;
+      const r1 = i % 10 ? 94.4 : 90;
+      const r2 = 100;
       tk += `<line x1="${150 + r1 * Math.cos(a)}" y1="${150 + r1 * Math.sin(a)}" x2="${150 + r2 * Math.cos(a)}" y2="${150 + r2 * Math.sin(a)}"></line>`;
     }
     ticks.innerHTML = tk;
@@ -869,10 +880,11 @@ class EzaiotThermostatCard extends HTMLElement {
     const hasTarget = Number.isFinite(target);
     const frac = hasTarget ? Math.min(1, Math.max(0, (target - min) / (max - min))) : 0;
     const C = 2 * Math.PI * PZ_R;
-    const arc = dial.querySelector(".pz-arc");
-    arc.setAttribute("stroke-dasharray", `${off ? 0 : frac * 0.75 * C} ${C}`);
-    // Länge 0 mit runden Enden wäre ein Punkt: ausgeschaltet den Bogen ganz ausblenden
-    arc.style.display = off || !hasTarget ? "none" : "";
+    for (const arc of dial.querySelectorAll(".pz-arc, .pz-arc-edge")) {
+      arc.setAttribute("stroke-dasharray", `${off ? 0 : frac * 0.75 * C} ${C}`);
+      // Länge 0 mit runden Enden wäre ein Punkt: ausgeschaltet den Bogen ganz ausblenden
+      arc.style.display = off || !hasTarget ? "none" : "";
+    }
     const [hx, hy] = this._pzPoint(frac);
     const handle = dial.querySelector(".pz-handle");
     handle.setAttribute("transform", `translate(${hx} ${hy})`);
@@ -2569,44 +2581,77 @@ class EzaiotThermostatCard extends HTMLElement {
         .pz-dial.off .pz-ring svg {
           cursor: default;
         }
-        .pz-track-shadow,
+        /* Ring wie die Clage-Karte: heller/dunkler Rand, dunkle Bahn mit Rille, Bogen mit dunkler Kante */
+        .pz-dial {
+          --pz-rim-hi: rgba(0, 0, 0, 0.5);
+          --pz-rim: rgba(255, 255, 255, 0.09);
+          --pz-track-c: #0f1012;
+          --pz-groove-sh: rgba(0, 0, 0, 0.6);
+          --pz-arc-mix: #000;
+          --pz-tick: rgba(255, 255, 255, 0.16);
+          --pz-disc: #36373c;
+          --pz-disc2: #1e1f22;
+          --pz-disc-sh: rgba(0, 0, 0, 0.6);
+        }
+        ha-card.prism.light .pz-dial {
+          --pz-rim-hi: rgba(255, 255, 255, 0.95);
+          --pz-rim: rgba(0, 0, 0, 0.1);
+          --pz-track-c: #e2e4e8;
+          --pz-groove-sh: rgba(0, 0, 0, 0.1);
+          --pz-arc-mix: #fff;
+          --pz-tick: rgba(30, 40, 60, 0.18);
+          --pz-disc: #ffffff;
+          --pz-disc2: #e9ebee;
+          --pz-disc-sh: rgba(0, 0, 0, 0.16);
+        }
+        .pz-rim-hi,
+        .pz-rim,
         .pz-track,
+        .pz-track-groove,
+        .pz-arc-edge,
         .pz-arc {
           fill: none;
           stroke-linecap: round;
         }
-        .pz-track-shadow {
-          stroke: rgba(0, 0, 0, 0.3);
-          stroke-width: 26;
+        .pz-rim-hi {
+          stroke: var(--pz-rim-hi);
+          stroke-width: 33;
         }
-        /* breites, flaches Band: dunkle Bahn, die der farbige Bogen ganz ausfüllt */
+        .pz-rim {
+          stroke: var(--pz-rim);
+          stroke-width: 33;
+        }
         .pz-track {
-          stroke: rgba(0, 0, 0, 0.35);
-          stroke-width: 22;
+          stroke: var(--pz-track-c);
+          stroke-width: 29;
         }
-        .pz-groove {
-          fill: none;
-          stroke: rgba(0, 0, 0, 0.32);
-          stroke-width: 14;
+        .pz-track-groove {
+          stroke: url(#pz-groove);
+          stroke-width: 29;
+        }
+        .pz-arc-edge {
+          stroke: rgba(0, 0, 0, 0.3);
+          stroke-width: 21;
         }
         .pz-ticks line {
-          stroke: rgba(255, 255, 255, 0.16);
+          stroke: var(--pz-tick);
           stroke-width: 1;
-          stroke-linecap: round;
         }
-        /* Farbe des Rings, flach und ohne Schein: Leerlauf Grün, Heizen Rot */
+        /* Farbe des Bogens, flach und ohne Schein: Leerlauf Grün, Heizen Orange */
         .pz-dial {
-          --pz-tone: #3fb950;
+          --pz-tone: #22c55e;
         }
         .pz-dial.heating {
-          --pz-tone: #e5484d;
+          --pz-tone: #f97316;
         }
         .pz-arc {
           stroke: var(--pz-tone);
-          stroke-width: 22;
+          stroke: color-mix(in srgb, var(--pz-tone) 78%, var(--pz-arc-mix));
+          stroke-width: 18;
           transition: stroke-dasharray 0.25s ease, stroke 0.4s;
         }
-        .pz-dial.dragging .pz-arc {
+        .pz-dial.dragging .pz-arc,
+        .pz-dial.dragging .pz-arc-edge {
           transition: none;
         }
         .pz-cur {
@@ -2628,16 +2673,16 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .pz-knob {
           position: absolute;
-          inset: 19.5%;
+          inset: 21.9%;
           border-radius: 50%;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 2px;
-          /* flache, leicht aufgehellte Scheibe mit feinem Rand */
-          background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03) 70%), var(--pz-base, #1c1c1e);
-          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+          /* Scheibe wie die Clage-Karte: Verlauf von oben (heller) nach unten (dunkler) */
+          background: radial-gradient(78% 78% at 50% 28%, var(--pz-disc), var(--pz-disc2));
+          box-shadow: 0 8px 14px var(--pz-disc-sh);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
         }
@@ -2738,25 +2783,9 @@ class EzaiotThermostatCard extends HTMLElement {
           right: 9%;
         }
         /* hell */
-        ha-card.prism.light .pz-track-shadow {
-          stroke: #d5dce6;
-        }
-        ha-card.prism.light .pz-track {
-          stroke: #e3e8ef;
-        }
-        ha-card.prism.light .pz-ticks line {
-          stroke: rgba(100, 116, 139, 0.35);
-        }
-        ha-card.prism.light .pz-groove {
-          stroke: rgba(148, 163, 184, 0.16);
-        }
         ha-card.prism.light .pz-cur {
           fill: #475569;
           filter: none;
-        }
-        ha-card.prism.light .pz-knob {
-          background: radial-gradient(circle at 35% 28%, #ffffff, #eef2f7 70%);
-          box-shadow: 12px 12px 24px #bfc8d6, -10px -10px 22px #ffffff;
         }
         ha-card.restricted .pz-ring svg {
           cursor: not-allowed;
