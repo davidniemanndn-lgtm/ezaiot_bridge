@@ -2352,7 +2352,10 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         ha-card.prism.light .custom-box .cm-day.on,
         ha-card.prism.light .custom-box .cm-btn.primary {
-          background: linear-gradient(135deg, #fb923c, #f97316);
+          background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+        }
+        ha-card.prism .custom-box .cm-editing {
+          color: var(--pz-blue-ink);
         }
         /* Schildchen (Boden, Fenster, Türen) */
         /* Rahmen (eingelassen, so breit wie die Button-Reihe) mit runden Symbolen */
