@@ -86,7 +86,7 @@ const I18N = {
       boost_hint: "Boost: {min} min mit {temp} °C",
       auto_away: "Automatisch gewählt: niemand zu Hause",
       auto_calendar: "Automatisch gewählt: Kalender-Termin",
-      schedule_of: "Profil: {name}",
+      schedule_of: "Aktives Profil: {name}",
       error: "Fehler: {msg}",
     },
     err_entity: "Bitte 'entity' (z. B. climate.wohnzimmer_heizung) angeben.",
@@ -140,7 +140,7 @@ const I18N = {
         restrict_mode:
           "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
         restrict_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
-        card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und orange leuchtender Heizung, hell oder dunkel.",
+        card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und orange leuchtender Heizung, hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
         button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Prism-Design, aus im klassischen.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
@@ -153,6 +153,7 @@ const I18N = {
       style_classic: "Klassisch",
       style_prism: "Prism (dunkel)",
       style_prism_light: "Prism (hell)",
+      style_prism_auto: "Prism (automatisch hell/dunkel)",
       restrict: "Einschränkung pro Benutzer (Kindersicherung)",
       restrict_opt_range: "Temperatur ändern, aber begrenzt",
       restrict_opt_profile: "Nur das Profil wechseln",
@@ -236,7 +237,7 @@ const I18N = {
       boost_hint: "Boost: {min} min at {temp} °C",
       auto_away: "Selected automatically: nobody home",
       auto_calendar: "Selected automatically: calendar event",
-      schedule_of: "Profile: {name}",
+      schedule_of: "Active profile: {name}",
       error: "Error: {msg}",
     },
     err_entity: "Please set 'entity' (e.g. climate.living_room_heating).",
@@ -290,7 +291,7 @@ const I18N = {
         restrict_mode:
           "Schedule, mode buttons and detail dialogs are always locked for these users.",
         restrict_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
-        card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and an orange glow while heating, light or dark.",
+        card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and an orange glow while heating, light, dark or automatically following the Home Assistant light/dark mode.",
         button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the Prism design, off in the classic one.",
       },
       more_entities: "More entities (detected automatically otherwise)",
@@ -303,6 +304,7 @@ const I18N = {
       style_classic: "Classic",
       style_prism: "Prism (dark)",
       style_prism_light: "Prism (light)",
+      style_prism_auto: "Prism (automatic light/dark)",
       restrict: "Restriction per user (child lock)",
       restrict_opt_range: "Change the temperature, within limits",
       restrict_opt_profile: "Only switch the profile",
@@ -356,9 +358,17 @@ const WG_STOPS = [
   [25, [153, 27, 27]],
 ];
 // show_week_graph: false/fehlt = aus, true oder "always" = immer, "schedule" = mit dem Zeitplan
-// Design der Karte: "classic" (bisher), "prism" (Glas-Look dunkel), "prism_light" (hell)
+// Design der Karte: "classic" (bisher), "prism" (Glas-Look dunkel), "prism_light" (hell),
+// "prism_auto" (hell oder dunkel wie Home Assistant)
 function cardStyle(v) {
-  return v === "prism" || v === "prism_light" ? v : "classic";
+  return v === "prism" || v === "prism_light" || v === "prism_auto" ? v : "classic";
+}
+
+// Helles Prism? Bei "prism_auto" nach dem Dunkelmodus von Home Assistant
+function prismLight(style, hass) {
+  if (style === "prism_light") return true;
+  if (style === "prism_auto") return hass?.themes?.darkMode === false;
+  return false;
 }
 
 // Radius des Prism-Drehreglers (SVG-Einheiten, viewBox 300)
@@ -641,6 +651,7 @@ class EzaiotThermostatCard extends HTMLElement {
               options: [
                 { value: "classic", label: t(null).editor.style_classic },
                 { value: "prism", label: t(null).editor.style_prism },
+                { value: "prism_auto", label: t(null).editor.style_prism_auto },
                 { value: "prism_light", label: t(null).editor.style_prism_light },
               ],
             },
@@ -1764,7 +1775,8 @@ class EzaiotThermostatCard extends HTMLElement {
         .section-header {
           display: flex;
           align-items: center;
-          gap: 10px;
+          flex-wrap: wrap;
+          gap: 4px 10px;
           color: #4da3ff;
           font-size: 20px;
           font-weight: 600;
@@ -1778,6 +1790,7 @@ class EzaiotThermostatCard extends HTMLElement {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          max-width: 100%;
         }
         .section-header ha-icon {
           --mdc-icon-size: 24px;
@@ -2347,12 +2360,24 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-c: var(--pz-red);
         }
         /* Profil- und Boost-Buttons */
+        /* Profil- und Boost-Buttons: erhaben wie die Modus-Buttons */
         ha-card.prism .pf-btn {
-          height: 40px;
+          height: 42px;
           border-radius: 14px;
-          background: var(--pz-inset-bg);
-          box-shadow: var(--pz-inset);
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
           color: var(--pz-text);
+          transition: box-shadow 0.2s, background 0.2s, color 0.2s;
+        }
+        ha-card.prism .pf-btn:active {
+          box-shadow: var(--pz-inset);
+        }
+        ha-card.prism .pf-btn[data-kind="boost"] ha-icon {
+          color: var(--pz-red);
+        }
+        ha-card.prism .pf-btn.boost-active ha-icon {
+          color: #fff;
+          filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
         }
         ha-card.prism .pf-btn.active,
         ha-card.prism .pf-btn.open {
@@ -2399,9 +2424,10 @@ class EzaiotThermostatCard extends HTMLElement {
           filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.6));
         }
         ha-card.prism .profile-badge {
-          color: var(--pz-accent);
-          border-color: rgba(251, 146, 60, 0.4);
-          background: rgba(251, 146, 60, 0.12);
+          color: var(--pz-muted);
+          background: none;
+          border: none;
+          padding: 0;
         }
         ha-card.prism .select-row select,
         ha-card.prism .custom-box input[type="time"] {
@@ -2723,7 +2749,7 @@ class EzaiotThermostatCard extends HTMLElement {
         }
       </style>
 
-      <ha-card class="${cardStyle(this.config.card_style) === "classic" ? "" : "prism" + (cardStyle(this.config.card_style) === "prism_light" ? " light" : "")} ${showButtonLabels(this.config) ? "labels" : ""}">
+      <ha-card class="${cardStyle(this.config.card_style) === "classic" ? "" : "prism" + (prismLight(cardStyle(this.config.card_style), hass) ? " light" : "")} ${showButtonLabels(this.config) ? "labels" : ""}">
         <div class="thermostat-wrap" id="thermostat-slot"></div>
 
         <div class="chip-row" id="chip-row"></div>
@@ -3829,7 +3855,12 @@ class EzaiotThermostatCard extends HTMLElement {
         if (this.config.floor_position !== "dial") this._pzFloor = null;
         this._updatePrismDial(hass);
       }
-      this.shadowRoot.querySelector("ha-card")?.classList.toggle("restricted", !!this._restrict);
+      const haCard = this.shadowRoot.querySelector("ha-card");
+      haCard?.classList.toggle("restricted", !!this._restrict);
+      // Prism automatisch: Theme-Wechsel in Home Assistant sofort übernehmen
+      if (haCard && cardStyle(this.config.card_style) === "prism_auto") {
+        haCard.classList.toggle("light", prismLight("prism_auto", hass));
+      }
 
       const chipRow = this.shadowRoot.querySelector("#chip-row");
       const chips = [];
