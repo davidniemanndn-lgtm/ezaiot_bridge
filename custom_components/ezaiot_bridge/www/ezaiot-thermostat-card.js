@@ -2270,10 +2270,11 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--pz-text);
           border-radius: 28px;
           padding: 18px;
+          /* baut auf der Kartenfarbe des Dashboard-Themes auf: oben etwas heller, unten dunkler */
+          --pz-base: var(--ha-card-background, var(--card-background-color, #1c1c1e));
           background:
-            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.13), transparent 60%),
-            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.09), transparent 60%),
-            linear-gradient(160deg, rgba(30, 38, 60, 0.92), rgba(15, 20, 34, 0.94));
+            linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(0, 0, 0, 0.12)),
+            var(--pz-base);
           border: 1px solid var(--pz-ring);
           box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           backdrop-filter: blur(22px) saturate(140%);
@@ -2288,16 +2289,16 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-inset: inset 3px 3px 7px #c8d0dc, inset -3px -3px 7px #ffffff;
           --pz-ring: rgba(255, 255, 255, 0.9);
           --state-climate-off-color: #94a3b8;
+          --pz-base: var(--ha-card-background, var(--card-background-color, #f6f8fb));
           background:
-            radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.14), transparent 60%),
-            radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.1), transparent 60%),
-            linear-gradient(160deg, rgba(248, 250, 252, 0.94), rgba(226, 232, 240, 0.94));
+            linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(226, 232, 240, 0.35)),
+            var(--pz-base);
           box-shadow: 0 24px 50px -26px rgba(15, 23, 42, 0.35), inset 0 1px 0 #fff;
         }
         /* Thermostat-Kreis: leichter Schein dahinter */
         ha-card.prism .thermostat-wrap {
           border-radius: 24px;
-          background: radial-gradient(closest-side, rgba(251, 146, 60, 0.1), transparent 75%);
+          background: transparent;
         }
         ha-card.prism.light .thermostat-wrap {
           background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), transparent 80%);
@@ -2623,7 +2624,7 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 2px;
-          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 62%), #151c2f;
+          background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 62%), var(--pz-base, #1c1c1e);
           box-shadow: 12px 12px 26px rgba(0, 0, 0, 0.6), -8px -8px 20px rgba(255, 255, 255, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.08);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
