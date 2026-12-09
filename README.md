@@ -518,6 +518,8 @@ The result is shown at the bottom, e.g. *Vacation: 3 rooms · skipped: Bathroom*
 type: custom:ezaiot-rooms-card
 title: Heating plan hub       # optional
 card_style: prism_auto        # classic (default), prism_auto, prism or prism_light
+icon_color: light-blue        # optional, a Home Assistant colour name, "#rrggbb" or [r, g, b]
+text_color: white             # optional
 entities:                     # optional, default: all thermostats with the bridge
   - climate.living_room_heating
   - climate.bathroom_heating
@@ -670,6 +672,8 @@ lock_entity: lock.living_room_heating_child_lock
 | `door_sensors` / `window_sensors` | `[]` | Contacts shown as round icons below the dial. Entries can be entity IDs or `{entity, name}`. |
 | `contact_names` | `{}` | Map of entity ID → display name. |
 | `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism_auto` (glass look, light or dark like Home Assistant), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-prism). |
+| `icon_color` | blue | Colour of all icons without a status colour (orange = heating, green = idle etc. stay). In the editor: a Home Assistant colour, in YAML also `"#rrggbb"` or `[r, g, b]`. Also used by the hub popup. |
+| `text_color` | white (dark in the light design) | Colour of the texts. Same values as `icon_color`. |
 | `button_labels` | `prism`: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
