@@ -40,8 +40,6 @@
           "contact_sensors": "Kontakte, die die Heizung abschalten",
           "open_delay": "Verzögerung beim Öffnen",
           "close_delay": "Verzögerung beim Schließen",
-          "boost_duration": "Boost-Dauer",
-          "boost_temperature": "Boost-Temperatur",
           "custom_day_time": "Wochenplan: Übertragung tagsüber",
           "custom_evening_time": "Wochenplan: Übertragung abends"
         },
@@ -49,8 +47,6 @@
           "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
           "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
           "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird.",
-          "boost_duration": "So lange heizt der Boost mit erhöhter Temperatur, danach kehrt das Thermostat in den vorherigen Modus zurück.",
-          "boost_temperature": "Solltemperatur während des Boosts.",
           "custom_day_time": "Nur für den Modus „Benutzerdefiniert“: Um diese Uhrzeit bekommt das Thermostat den Tagesplan von heute. Das Display leuchtet beim Schreiben kurz auf, deshalb nicht um Mitternacht.",
           "custom_evening_time": "Um diese Uhrzeit bekommt das Thermostat den Rest von heute und den Morgen von morgen (bis zur Tageszeit). Muss nach der Tageszeit liegen."
         },
@@ -220,6 +216,12 @@
       },
       "brightness": {
         "name": "4. Display Helligkeit"
+      },
+      "boost_duration": {
+        "name": "Boost-Dauer"
+      },
+      "boost_temperature": {
+        "name": "Boost-Temperatur"
       }
     },
     "button": {

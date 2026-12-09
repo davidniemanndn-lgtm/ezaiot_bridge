@@ -40,8 +40,6 @@
           "contact_sensors": "Contacts that turn the heating off",
           "open_delay": "Delay when opening",
           "close_delay": "Delay when closing",
-          "boost_duration": "Boost duration",
-          "boost_temperature": "Boost temperature",
           "custom_day_time": "Week plan: daytime transfer",
           "custom_evening_time": "Week plan: evening transfer"
         },
@@ -49,8 +47,6 @@
           "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
           "open_delay": "How long a contact must be open before the heating is switched off.",
           "close_delay": "How long all contacts must be closed before the heating is switched back on.",
-          "boost_duration": "How long the boost heats with a higher temperature before returning to the previous mode.",
-          "boost_temperature": "Target temperature during the boost.",
           "custom_day_time": "Only for the Custom mode: at this time the thermostat receives today's day plan. The display lights up briefly while writing, so not at midnight.",
           "custom_evening_time": "At this time the thermostat receives the rest of today and tomorrow morning (until the daytime transfer). Must be after the daytime transfer."
         },
@@ -220,6 +216,12 @@
       },
       "brightness": {
         "name": "4. Display brightness"
+      },
+      "boost_duration": {
+        "name": "Boost duration"
+      },
+      "boost_temperature": {
+        "name": "Boost temperature"
       }
     },
     "button": {

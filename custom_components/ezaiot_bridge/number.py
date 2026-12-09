@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -23,7 +23,59 @@ async def async_setup_entry(
     ]
     if coordinator.dp106_entity:
         entities.append(EzaiotDisplayBrightness(coordinator, entry.entry_id))
+    entities.append(EzaiotBoostDuration(coordinator, entry.entry_id))
+    entities.append(EzaiotBoostTemperature(coordinator, entry.entry_id))
     async_add_entities(entities)
+
+
+class _BoostSetting(NumberEntity):
+    """Einstellung für künftige Boosts (im Zeitplan der Karte und unter Konfiguration)."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+    _key = ""
+
+    def __init__(self, coordinator: EzaiotBridgeCoordinator, entry_id: str) -> None:
+        self.manager = coordinator.profiles
+        self._attr_unique_id = f"{entry_id}_{self._key}"
+        self._attr_translation_key = self._key
+        self._attr_device_info = thermostat_device_info(coordinator, entry_id)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self.manager.add_listener(self.async_write_ha_state))
+
+
+class EzaiotBoostDuration(_BoostSetting):
+    _key = "boost_duration"
+    _attr_native_min_value = 5
+    _attr_native_max_value = 240
+    _attr_native_step = 5
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_icon = "mdi:timer-outline"
+
+    @property
+    def native_value(self) -> float:
+        return float(self.manager.boost_duration)
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.manager.set_boost_settings(duration=value)
+
+
+class EzaiotBoostTemperature(_BoostSetting):
+    _key = "boost_temperature"
+    _attr_native_min_value = 10.0
+    _attr_native_max_value = 35.0
+    _attr_native_step = 0.5
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_icon = "mdi:rocket-launch-outline"
+
+    @property
+    def native_value(self) -> float:
+        return float(self.manager.boost_temperature)
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.manager.set_boost_settings(temperature=value)
 
 
 class EzaiotSlotTemp(NumberEntity):

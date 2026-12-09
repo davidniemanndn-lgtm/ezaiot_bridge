@@ -47,6 +47,8 @@ const I18N = {
     title_suffix: "Zeitplan",
     schedule_used: "verwendeter Zeitplan:",
     display_dimming: "Display-<br/>dimmung",
+    boost_settings: "Boost",
+    boost_settings_title: "Boost-Dauer und -Temperatur (gelten beim nächsten Boost)",
     auto_dim: "Auto-Dimmung",
     brightness: "Helligkeit",
     display_off: "Display immer aus",
@@ -206,6 +208,8 @@ const I18N = {
     title_suffix: "Schedule",
     schedule_used: "Schedule mode:",
     display_dimming: "Display<br/>dimming",
+    boost_settings: "Boost",
+    boost_settings_title: "Boost duration and temperature (used for the next boost)",
     auto_dim: "Auto dimming",
     brightness: "Brightness",
     display_off: "Display always off",
@@ -1489,6 +1493,8 @@ class EzaiotThermostatCard extends HTMLElement {
       sendScheduleBtn,
       sendDisplayBtn,
       displayOffId: byBridgeKey("display_always_off"),
+      boostDurId: byBridgeKey("boost_duration"),
+      boostTempId: byBridgeKey("boost_temperature"),
       guardSwitch: byBridgeKey("contact_guard"),
     };
   }
@@ -2082,6 +2088,9 @@ class EzaiotThermostatCard extends HTMLElement {
           outline: none;
         }
 
+        .boost-row .stepper .val {
+          white-space: nowrap;
+        }
         .slot-row {
           display: grid;
           grid-template-columns: 92px 1fr 122px;
@@ -3076,6 +3085,24 @@ class EzaiotThermostatCard extends HTMLElement {
             )
             .join("")}
         </div>
+
+        ${resolved.boostDurId && resolved.boostTempId ? `
+        <div class="slot-row boost-row" title="${escapeHtml(tr.boost_settings_title)}">
+          <div class="slot-label">
+            <ha-icon icon="mdi:rocket-launch-outline"></ha-icon>
+            <span>${tr.boost_settings}</span>
+          </div>
+          <div class="stepper boost-dur" data-temp-entity="${resolved.boostDurId}">
+            <button type="button" class="dec">−</button>
+            <span class="val">-- min</span>
+            <button type="button" class="inc">+</button>
+          </div>
+          <div class="stepper boost-temp" data-temp-entity="${resolved.boostTempId}">
+            <button type="button" class="dec">−</button>
+            <span class="val">-- °C</span>
+            <button type="button" class="inc">+</button>
+          </div>
+        </div>` : ""}
 
         <div class="blue-divider"></div>
 
@@ -4401,6 +4428,15 @@ class EzaiotThermostatCard extends HTMLElement {
       const toggle = this.shadowRoot.querySelector("#auto-dim-toggle");
       if (resolved.autoDimId && hass.states[resolved.autoDimId]) {
         toggle.classList.toggle("on", hass.states[resolved.autoDimId].state === "on");
+      }
+
+      for (const [sel, id, fmt] of [
+        [".boost-dur .val", resolved.boostDurId, (v) => `${Math.round(v)} min`],
+        [".boost-temp .val", resolved.boostTempId, (v) => `${v.toLocaleString(fmtLocale(hass), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`],
+      ]) {
+        const el = this.shadowRoot.querySelector(sel);
+        const v = id ? parseFloat(hass.states[id]?.state) : NaN;
+        if (el && !isNaN(v)) el.textContent = fmt(v);
       }
 
       const bVal = this.shadowRoot.querySelector("#brightness-stepper .val");
