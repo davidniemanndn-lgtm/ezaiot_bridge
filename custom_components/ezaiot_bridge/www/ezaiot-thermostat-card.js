@@ -832,6 +832,7 @@ class EzaiotThermostatCard extends HTMLElement {
       <div class="pz-dial">
         <div class="pz-head">
           <span class="pz-title"></span>
+          <button type="button" class="pz-icon" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:thermostat"></ha-icon></button>
           <button type="button" class="pz-more" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
         </div>
         <div class="pz-ring">
@@ -1081,6 +1082,7 @@ class EzaiotThermostatCard extends HTMLElement {
       this.dispatchEvent(e);
     };
     dial.querySelector(".pz-more").addEventListener("click", () => more({ entityId: this.config.entity }));
+    dial.querySelector(".pz-icon").addEventListener("click", () => more({ entityId: this.config.entity }));
     // Langer Druck in der Mitte wie bisher: Ziel -> Verlauf, Boden -> Bodensensor, sonst Details
     const knob = dial.querySelector(".pz-knob");
     let timer = null;
@@ -2550,7 +2552,7 @@ class EzaiotThermostatCard extends HTMLElement {
           font-weight: 600;
           letter-spacing: 0.2px;
           color: var(--pz-text);
-          max-width: calc(100% - 90px);
+          max-width: calc(100% - 104px);
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -2568,6 +2570,40 @@ class EzaiotThermostatCard extends HTMLElement {
           cursor: pointer;
           display: grid;
           place-items: center;
+        }
+        /* rundes Thermostat-Symbol oben links (wie die Clage-Karte): erhaben, beim Heizen
+           eingedrückt mit farbigem Rand */
+        .pz-icon {
+          position: absolute;
+          left: 0;
+          top: -2px;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          box-sizing: border-box;
+          border: 1.5px solid transparent;
+          border-radius: 50%;
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
+          color: var(--pz-muted);
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          -webkit-tap-highlight-color: transparent;
+          transition: color 0.3s, box-shadow 0.3s, border-color 0.3s, background 0.3s;
+        }
+        .pz-icon ha-icon {
+          --mdc-icon-size: 22px;
+          display: flex;
+        }
+        .pz-dial.heating .pz-icon {
+          color: var(--pz-tone);
+          border-color: var(--pz-tone);
+          background: var(--pz-inset-bg);
+          box-shadow: var(--pz-inset), 0 0 8px color-mix(in srgb, var(--pz-tone) 60%, transparent);
+        }
+        .pz-dial.heating .pz-icon ha-icon {
+          filter: drop-shadow(0 0 5px var(--pz-tone));
         }
         .pz-ring {
           position: relative;
