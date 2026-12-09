@@ -168,8 +168,24 @@ The collapsible section **Heating time and energy (optional)** is off by default
 
 | Option | Description |
 |---|---|
-| **Sensor "Heating time today"** | Creates a sensor that counts how long the thermostat has been heating today (from its `hvac_action`). Reset at midnight, survives restarts. |
-| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. 0 = off. |
+| **Heating time sensors** | Creates sensors that count how long the thermostat has been heating (from its `hvac_action`): **today**, **yesterday**, **this week** (from Monday), **this month** and **this year**. They reset at the start of each period and survive restarts. |
+| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. With an electricity price in the **EZAIoT Bridge** entry (see [heating costs](#heating-costs)), cost sensors are added. 0 = off. |
+
+### Heating costs
+
+In the entry **EZAIoT Bridge** (Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → *EZAIoT Bridge – General* → Configure), the collapsible section **Heating costs (optional)** applies to all thermostats with a heater power:
+
+| Option | Description |
+|---|---|
+| **Electricity price (grid)** | Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set). |
+| **Electricity price from sensor** | Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh. |
+| **Feed-in tariff** | Self-consumed PV power is valued at this rate (the feed-in you lose). 0 = PV power is free. |
+| **PV power** | Current power of the PV system (W or kW), e.g. from a Kostal integration. Leave empty without PV. |
+| **House consumption** | Current consumption of the house (W or kW). |
+
+Each thermostat then gets **Heating cost today / yesterday / this week / this month / this year** (in your Home Assistant currency). Every minute while heating, the bridge adds *energy × price*. With PV, the price is mixed: PV share = PV power ÷ house consumption (at most 100 %), price = grid price × (1 − PV share) + feed-in tariff × PV share. Without the PV sensors it simply uses the grid price, so it works for normal grid supply as well.
+
+> **The costs are an estimate.** They assume the heating draws its full power whenever the thermostat reports *heating*, and the PV share is estimated from the whole house. The actual consumption can differ noticeably. The attributes show the price, the PV share and this note.
 
 The collapsible section **Learn heat-up time (optional)** is off by default as well:
 
@@ -698,7 +714,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %), **Display always off** (`switch`, dimming 0:00–0:00, locks the other display values while on, switching it off sets 20:00–8:00) and a **Save display** button that sends `DP 106`
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state (and, with pre-heating switched on, `preheat`: learned rate, number of measurements and whether it is active)
-- **Heating time today** and **Heating energy (estimated)** sensors, if switched on in the options
+- **Heating time** (today, yesterday, week, month, year), **Heating energy (estimated)** and **Heating cost** sensors, if switched on in the options
 - **Firmware** diagnostic sensor: the thermostat's firmware version (`DP 111`, e.g. `1.9.3` or `1.17.0`) with the hardware revision (`DP 105`, e.g. `V8W` / `V8W_V2`) as attribute `hardware`. Both are also shown in the device info (*Firmware* and *Model*). Firmware updates themselves are only possible via the Tuya / Smart Life app.
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 

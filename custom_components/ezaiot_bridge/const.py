@@ -84,6 +84,15 @@ CONF_TRACK_HEATING = "track_heating"
 CONF_HEATER_POWER = "heater_power"
 DEFAULT_HEATER_POWER = 0
 
+# Heizkosten (allgemeiner Eintrag „EZAIoT Bridge“, gilt für alle Thermostate)
+CONF_PRICE = "energy_price"  # ct/kWh, 0 = aus (außer mit Preis-Sensor)
+CONF_PRICE_ENTITY = "energy_price_entity"  # Sensor mit dem aktuellen Preis (€/kWh oder ct/kWh)
+CONF_FEED_IN = "feed_in_tariff"  # ct/kWh: Wert des selbst genutzten PV-Stroms
+CONF_PV_POWER = "pv_power_entity"  # aktuelle PV-Leistung (W oder kW)
+CONF_HOUSE_POWER = "house_power_entity"  # aktueller Hausverbrauch (W oder kW)
+SECTION_COSTS = "costs"
+COST_KEYS = (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER)
+
 # Aufheizzeit lernen (Optionen, standardmäßig aus)
 CONF_PREHEAT_LEARN = "preheat_learn"
 CONF_PREHEAT_MAX_MINUTES = "preheat_max_minutes"

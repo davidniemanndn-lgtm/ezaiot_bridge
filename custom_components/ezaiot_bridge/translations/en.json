@@ -99,12 +99,12 @@
             "name": "Heating time and energy (optional)",
             "description": "Everything here is off by default.",
             "data": {
-              "track_heating": "Sensor \"Heating time today\"",
+              "track_heating": "Heating time sensors",
               "heater_power": "Heater power"
             },
             "data_description": {
-              "track_heating": "Counts how long the thermostat has been heating today (from \"hvac_action\"). Reset to 0 at midnight.",
-              "heater_power": "Power of the floor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, so an estimate. 0 = off."
+              "track_heating": "Creates heating time sensors: today, yesterday, this week (from Monday), this month and this year (from \"hvac_action\").",
+              "heater_power": "Power of the underfloor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, i.e. an estimate. With an electricity price in the \"EZAIoT Bridge\" entry (Configure → Heating costs) cost sensors are added. 0 = off."
             }
           },
           "preheat": {
@@ -137,6 +137,26 @@
         },
         "data_description": {
           "tuya_local_patch": "Applies to all thermostats. If the changes are applied on startup, a restart is offered under Settings → Repairs."
+        },
+        "sections": {
+          "costs": {
+            "name": "Heating costs (optional)",
+            "description": "Applies to all thermostats with a heater power set. The costs are an estimate: heater power × heating time × electricity price at that moment. They differ from the actual consumption (the heating does not always draw full power, the PV share is estimated).",
+            "data": {
+              "energy_price": "Electricity price (grid)",
+              "energy_price_entity": "Electricity price from sensor",
+              "feed_in_tariff": "Feed-in tariff",
+              "pv_power_entity": "PV power",
+              "house_power_entity": "House consumption"
+            },
+            "data_description": {
+              "energy_price": "Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set).",
+              "energy_price_entity": "Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh.",
+              "feed_in_tariff": "Self-consumed PV power is valued at this rate (lost feed-in). 0 = PV power is free.",
+              "pv_power_entity": "Current power of the PV system (W or kW), e.g. from the Kostal integration. Leave empty without PV.",
+              "house_power_entity": "Current consumption of the house (W or kW). The PV share is PV power ÷ house consumption (at most 100 %)."
+            }
+          }
         }
       },
       "restore": {
@@ -317,6 +337,33 @@
             "name": "Hardware revision"
           }
         }
+      },
+      "heating_time_yesterday": {
+        "name": "Heating time yesterday"
+      },
+      "heating_time_week": {
+        "name": "Heating time this week"
+      },
+      "heating_time_month": {
+        "name": "Heating time this month"
+      },
+      "heating_time_year": {
+        "name": "Heating time this year"
+      },
+      "heating_cost_today": {
+        "name": "Heating cost today"
+      },
+      "heating_cost_yesterday": {
+        "name": "Heating cost yesterday"
+      },
+      "heating_cost_week": {
+        "name": "Heating cost this week"
+      },
+      "heating_cost_month": {
+        "name": "Heating cost this month"
+      },
+      "heating_cost_year": {
+        "name": "Heating cost this year"
       }
     }
   },

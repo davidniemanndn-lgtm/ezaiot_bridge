@@ -26,6 +26,12 @@ from .const import (
     CONF_CUSTOM_EVENING_TIME,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
+    CONF_FEED_IN,
+    CONF_HOUSE_POWER,
+    CONF_PRICE,
+    CONF_PRICE_ENTITY,
+    CONF_PV_POWER,
+    SECTION_COSTS,
     CONF_HEATER_POWER,
     CONF_HOLIDAY_CALENDARS,
     CONF_HOLIDAY_PLAN_DAY,
@@ -95,6 +101,12 @@ SECTIONS = {
         CONF_PREHEAT_LEARN,
         CONF_PREHEAT_MAX_MINUTES,
     ),
+}
+
+
+# Abschnitte im Dialog des allgemeinen Eintrags (flach gespeichert)
+GENERAL_SECTIONS = {
+    SECTION_COSTS: (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER),
 }
 
 
@@ -566,16 +578,43 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         return await self.async_step_general()
 
     async def async_step_general(self, user_input=None):
+        opts = dict(self.config_entry.options)
         if user_input is not None:
-            return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
+            data = {**opts}
+            for key, value in user_input.items():
+                if key in GENERAL_SECTIONS and isinstance(value, dict):
+                    # leere Felder eines Abschnitts entfernen (z. B. Sensor abgewählt)
+                    for field in GENERAL_SECTIONS[key]:
+                        data.pop(field, None)
+                    data.update({k: v for k, v in value.items() if v not in (None, "", [])})
+                else:
+                    data[key] = value
+            return self.async_create_entry(title="", data=data)
+        power = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power"))
+        cents = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=200, step=0.01, unit_of_measurement="ct/kWh", mode=selector.NumberSelectorMode.BOX
+            )
+        )
+        costs = {
+            vol.Optional(CONF_PRICE, description=_suggested(opts, CONF_PRICE)): cents,
+            vol.Optional(CONF_PRICE_ENTITY, description=_suggested(opts, CONF_PRICE_ENTITY)): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["sensor", "input_number"])
+            ),
+            vol.Optional(CONF_FEED_IN, description=_suggested(opts, CONF_FEED_IN)): cents,
+            vol.Optional(CONF_PV_POWER, description=_suggested(opts, CONF_PV_POWER)): power,
+            vol.Optional(CONF_HOUSE_POWER, description=_suggested(opts, CONF_HOUSE_POWER)): power,
+        }
+        has_costs = any(opts.get(k) for k in GENERAL_SECTIONS[SECTION_COSTS])
         return self.async_show_form(
             step_id="general",
             data_schema=vol.Schema(
                 {
                     vol.Optional(
                         CONF_TUYA_PATCH,
-                        default=self.config_entry.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
+                        default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
                     ): selector.BooleanSelector(),
+                    vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": not has_costs}),
                 }
             ),
             description_placeholders={"tuya_backup": await _tuya_backup_text(self.hass)},
