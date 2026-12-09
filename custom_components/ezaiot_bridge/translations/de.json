@@ -34,14 +34,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Fenster- & Türkontakte, Boost, Wochenplan",
-        "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
+        "title": "Einstellungen des Thermostats",
+        "description": "Zeitpläne, Profile und Boost stellst du direkt in der Thermostat-Karte ein. Hier legst du fest, worauf das Thermostat zusätzlich achten soll. Abschnitte, in denen schon etwas eingestellt ist, sind aufgeklappt.\n\n**Fenster und Türen:** Ist einer der Kontakte offen, schaltet die Heizung ab. Sind alle wieder zu, gilt der vorherige Modus (Auto oder Handbetrieb). Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
         "data": {
           "contact_sensors": "Kontakte, die die Heizung abschalten",
           "open_delay": "Verzögerung beim Öffnen",
           "close_delay": "Verzögerung beim Schließen",
-          "custom_day_time": "Wochenplan: Übertragung tagsüber",
-          "custom_evening_time": "Wochenplan: Übertragung abends"
+          "custom_day_time": "Eigener Wochenplan: Senden am Tag",
+          "custom_evening_time": "Eigener Wochenplan: Senden am Abend"
         },
         "data_description": {
           "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
@@ -69,7 +69,7 @@
           },
           "automation": {
             "name": "Automatik (optional)",
-            "description": "Alles hier ist standardmäßig aus. Vorrang: ein Zeitraum aus der Karte, dann ein Kalender-Termin (Abschnitt Kalender), dann Abwesenheit. Wählst du selbst ein Profil, wird nichts zurückgestellt.",
+            "description": "Alles hier ist standardmäßig aus. Vorrang: ein Zeitraum aus der Karte, dann ein Kalender-Termin (Abschnitt „Kalender“), dann Abwesenheit. Wählst du selbst ein Profil, wird nichts zurückgestellt.",
             "data": {
               "away_persons": "Abwesenheit: Personen",
               "away_profile": "Abwesenheit: Profil",
@@ -108,29 +108,19 @@
             }
           },
           "calendars": {
-            "name": "Kalender (optional)",
-            "description": "Wie bei Cover Control & Schedule: Urlaub, Ferien und Feiertage aus Kalendern, jeweils mit einem Profil. Vorrang: Termin = Profilname, dann Urlaub, Ferien, Feiertag. Legst du die Kalender im Eintrag „EZAIoT Bridge“ fest, werden sie in alle Thermostate eingetragen; hier kannst du für dieses Thermostat abweichen.",
+            "name": "Kalender",
+            "description": "Die Zentrale (Eintrag „EZAIoT Bridge“) trägt ihre Kalender-Regeln hier ein. Du kannst sie für dieses Thermostat ändern (z. B. anderer Ferienkalender); beim Speichern wird nachgefragt, wenn es dann von der Zentrale abweicht.",
             "data": {
-              "calendar_vacation_entities": "Urlaub: Kalender",
-              "calendar_vacation_profile": "Urlaub: Profil",
-              "calendar_school_entities": "Ferien: Kalender",
-              "calendar_school_profile": "Ferien: Profil",
-              "holiday_calendars": "Feiertage: Kalender",
-              "holiday_sensor": "Feiertage: Workday-Sensor",
-              "holiday_plan_day": "Feiertage: Plan von",
-              "holiday_profile": "Feiertage: Profil (optional)",
-              "calendar_entity": "Kalender: Termin = Profilname"
+              "calendar_rules": "Kalender-Regeln dieses Thermostats",
+              "calendar_entity": "Profil per Terminname (optional)",
+              "holiday_sensor": "Freie Tage aus dem Workday-Sensor (optional)",
+              "holiday_plan_day": "Wochenplan an freien Tagen des Workday-Sensors"
             },
             "data_description": {
-              "calendar_vacation_entities": "Jeder laufende Termin in diesen Kalendern wählt das Urlaubs-Profil, egal wie er heißt. Leer lassen = aus.",
-              "calendar_vacation_profile": "Zum Beispiel „Urlaub“. Lege das Profil zuerst in der Karte an.",
-              "calendar_school_entities": "Zum Beispiel Schulferien über die Integration „Remote-Kalender“ (ICS). Jeder laufende Termin wählt das Ferien-Profil. Leer lassen = aus.",
-              "calendar_school_profile": "Zum Beispiel „Ferien“.",
-              "holiday_calendars": "Zum Beispiel von der Integration „Holiday“. Jeder ganztägige Termin von Montag bis Freitag gilt als Feiertag. Leer lassen = aus.",
-              "holiday_sensor": "Sensor der Integration Workday, mit oder ohne Kalender. Leer lassen = aus.",
-              "holiday_plan_day": "Im Modus „Benutzerdefiniert“ gilt an Feiertagen der Plan dieses Wochentags.",
-              "holiday_profile": "Optional: an Feiertagen (Termin im Feiertagskalender) zusätzlich dieses Profil wählen. Leer = nur der Plan oben.",
-              "calendar_entity": "Heißt ein laufender Termin in einem dieser Kalender genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+              "calendar_rules": "Pro Regel: Kalender und was dann gilt, z. B. „Urlaub → Profil: Urlaub“, „Schulferien → Profil: Ferien“ oder „Feiertage → Wochenplan von Sonntag“. Fehlende Profile werden als Kopie des Grundprofils angelegt; ihre Zeiten stellst du in der Karte ein. Treffen mehrere Regeln zu, gilt die obere (mit ☰ verschieben).",
+              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen (z. B. „Homeoffice“). Das Profil gilt für die Dauer des Termins.",
+              "holiday_sensor": "Sensor der Integration „Workday“. Ein freier Werktag (Montag bis Freitag) bekommt den Wochenplan des Tags darunter.",
+              "holiday_plan_day": "Gilt nur im Modus „Benutzerdefiniert“."
             }
           }
         }
@@ -145,7 +135,7 @@
       },
       "general": {
         "title": "EZAIoT Bridge – Allgemein",
-        "description": "**Tuya Local (Gerätedefinition)**\n\nEin Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition und ihre Namen. Die Bridge spielt sie wieder ein, beim Start und schon vor dem Neustart nach einem Update: Die Gerätedatei wird ersetzt, in icons.json und den Übersetzungen werden nur fehlende Einträge ergänzt. Vorher werden die Originaldateien gesichert. Wiederherstellen geht über Konfigurieren → Tuya Local wiederherstellen.\n\nBackup im Konfigurationsordner: {tuya_backup}",
+        "description": "Einstellungen für alle Thermostate.\n\n**Tuya Local (Gerätedefinition):** Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition. Die Bridge spielt sie beim Start und nach einem Update wieder ein (die Originaldateien werden vorher gesichert). Wiederherstellen: Konfigurieren → Tuya Local wiederherstellen.\n\nBackup im Konfigurationsordner: {tuya_backup}",
         "data": {
           "tuya_local_patch": "Anpassungen automatisch einspielen"
         },
@@ -153,6 +143,22 @@
           "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten."
         },
         "sections": {
+          "calendars": {
+            "name": "Kalender",
+            "description": "An jedem Tag mit einem Termin im Kalender gilt das zugeordnete Profil, danach wieder das vorherige. Beim Speichern werden die Regeln in alle Thermostate eingetragen; jedes hat danach seine eigene Kopie. Ist hier nichts eingetragen, behält jedes Thermostat seine eigenen Regeln.",
+            "data": {
+              "calendar_rules": "Kalender-Regeln für alle Thermostate",
+              "calendar_entity": "Profil per Terminname (optional)",
+              "holiday_sensor": "Freie Tage aus dem Workday-Sensor (optional)",
+              "holiday_plan_day": "Wochenplan an freien Tagen des Workday-Sensors"
+            },
+            "data_description": {
+              "calendar_rules": "Pro Regel: Kalender und was dann gilt, z. B. „Urlaub → Profil: Urlaub“, „Schulferien → Profil: Ferien“ oder „Feiertage → Wochenplan von Sonntag“. Fehlende Profile werden als Kopie des Grundprofils angelegt; ihre Zeiten stellst du in der Karte ein. Treffen mehrere Regeln zu, gilt die obere (mit ☰ verschieben).",
+              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen (z. B. „Homeoffice“). Das Profil gilt für die Dauer des Termins.",
+              "holiday_sensor": "Sensor der Integration „Workday“. Ein freier Werktag (Montag bis Freitag) bekommt den Wochenplan des Tags darunter.",
+              "holiday_plan_day": "Gilt nur im Modus „Benutzerdefiniert“."
+            }
+          },
           "costs": {
             "name": "Heizkosten (optional)",
             "description": "Gilt für alle Thermostate mit eingestellter Heizleistung. Die Kosten sind eine Schätzung: Heizleistung × Heizdauer × Strompreis zum jeweiligen Zeitpunkt. Sie weichen vom tatsächlichen Verbrauch ab (die Heizung zieht nicht immer die volle Leistung, der PV-Anteil ist geschätzt).",
@@ -167,34 +173,8 @@
               "energy_price": "Fester Preis in ct/kWh. Leer oder 0 = keine Kosten (außer mit Preis-Sensor).",
               "energy_price_entity": "Optional, z. B. ein dynamischer Tarif. Hat Vorrang vor dem festen Preis. Einheit €/kWh oder ct/kWh.",
               "feed_in_tariff": "Selbst genutzter PV-Strom wird mit diesem Wert berechnet (entgangene Vergütung). 0 = PV-Strom kostet nichts.",
-              "pv_power_entity": "Aktuelle Leistung der PV-Anlage (W oder kW), z. B. aus der Kostal-Integration. Ohne PV-Anlage leer lassen.",
+              "pv_power_entity": "Aktuelle Leistung der PV-Anlage (W oder kW), z. B. vom Wechselrichter. Ohne PV-Anlage leer lassen.",
               "house_power_entity": "Aktueller Verbrauch des Hauses (W oder kW). Der PV-Anteil ist PV-Leistung ÷ Hausverbrauch (höchstens 100 %)."
-            }
-          },
-          "calendars": {
-            "name": "Kalender (optional)",
-            "description": "Wird beim Speichern in jedes Thermostat eingetragen (jedes hat danach seine eigene Kopie). Weicht ein Thermostat in einem geänderten Feld bisher ab, wirst du vorher gefragt. Abweichungen, die du in einem einzelnen Thermostat einstellst, bleiben erhalten.",
-            "data": {
-              "calendar_vacation_entities": "Urlaub: Kalender",
-              "calendar_vacation_profile": "Urlaub: Profil",
-              "calendar_school_entities": "Ferien: Kalender",
-              "calendar_school_profile": "Ferien: Profil",
-              "holiday_calendars": "Feiertage: Kalender",
-              "holiday_sensor": "Feiertage: Workday-Sensor",
-              "holiday_plan_day": "Feiertage: Plan von",
-              "holiday_profile": "Feiertage: Profil (optional)",
-              "calendar_entity": "Kalender: Termin = Profilname"
-            },
-            "data_description": {
-              "calendar_vacation_entities": "Jeder laufende Termin in diesen Kalendern wählt das Urlaubs-Profil, egal wie er heißt. Leer lassen = aus.",
-              "calendar_vacation_profile": "Zum Beispiel „Urlaub“. Lege das Profil zuerst in der Karte an.",
-              "calendar_school_entities": "Zum Beispiel Schulferien über die Integration „Remote-Kalender“ (ICS). Jeder laufende Termin wählt das Ferien-Profil. Leer lassen = aus.",
-              "calendar_school_profile": "Zum Beispiel „Ferien“.",
-              "holiday_calendars": "Zum Beispiel von der Integration „Holiday“. Jeder ganztägige Termin von Montag bis Freitag gilt als Feiertag. Leer lassen = aus.",
-              "holiday_sensor": "Sensor der Integration Workday, mit oder ohne Kalender. Leer lassen = aus.",
-              "holiday_plan_day": "Im Modus „Benutzerdefiniert“ gilt an Feiertagen der Plan dieses Wochentags.",
-              "holiday_profile": "Optional: an Feiertagen (Termin im Feiertagskalender) zusätzlich dieses Profil wählen. Leer = nur der Plan oben.",
-              "calendar_entity": "Heißt ein laufender Termin in einem dieser Kalender genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
             }
           }
         }
@@ -204,17 +184,19 @@
         "description": "Spielt die Originaldateien von Tuya Local aus dem Backup zurück und schaltet das automatische Einspielen der EZAIoT-Anpassungen aus.\n\nBackup: {tuya_backup}\n\nDanach wird unter Einstellungen → Reparaturen ein Neustart angeboten. Ohne die EZAIoT-Gerätedefinition fehlen der Bridge nach dem Neustart Wochenplan und Display-Einstellungen, bis du die Automatik wieder einschaltest."
       },
       "calendar_deviation": {
-        "title": "Kalender weicht von der Zentrale ab",
-        "description": "Mit dieser Änderung weicht das Thermostat von den Kalendern im Eintrag „EZAIoT Bridge“ ab:\n\n{items}\n\nWas soll gespeichert werden?",
-        "data": {
-          "choice": "Auswahl"
+        "title": "Abweichung von der Zentrale",
+        "description": "Dieses Thermostat hätte dann andere Kalender als die Zentrale.\n\n**Dieses Thermostat:**\n{own}\n\n**Zentrale:**\n{hub}",
+        "menu_options": {
+          "deviation_keep": "Abweichung speichern",
+          "deviation_hub": "Kalender der Zentrale übernehmen"
         }
       },
       "calendar_distribute": {
-        "title": "Abweichende Kalender",
-        "description": "Bei diesen Thermostaten weicht der Kalender ab:\n\n{items}\n\nWas soll passieren? Thermostate ohne Abweichung werden ohne Rückfrage angepasst.",
-        "data": {
-          "choice": "Auswahl"
+        "title": "Kalender in alle Thermostate übernehmen?",
+        "description": "Die neuen Kalender-Regeln der Zentrale:\n{new}\n\nDiese Thermostate haben bisher andere Kalender als die Zentrale:\n\n{thermostats}\n\nThermostate ohne Abweichung werden ohne Rückfrage angepasst.",
+        "menu_options": {
+          "distribute_overwrite": "Alle Thermostate überschreiben",
+          "distribute_keep": "Abweichungen behalten, nur die übrigen anpassen"
         }
       }
     },
@@ -225,9 +207,7 @@
       "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an.",
       "tuya_local_not_found": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden.",
       "tuya_local_no_backup": "Für die installierte Tuya-Local-Version gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert.",
-      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll.",
-      "calendar_profile_missing": "Für Urlaubs- oder Ferienkalender fehlt das Profil.",
-      "calendar_profile_unknown": "Ein Kalender-Profil gibt es in diesem Thermostat nicht. Lege es zuerst in der Karte an."
+      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll."
     }
   },
   "entity": {
@@ -504,11 +484,11 @@
       "fields": {
         "duration": {
           "name": "Dauer",
-          "description": "Dauer in Minuten (Standard aus den Optionen)."
+          "description": "Dauer in Minuten. Leer = Boost-Dauer des Thermostats (Karte oder Entität „Boost-Dauer“)."
         },
         "temperature": {
           "name": "Temperatur",
-          "description": "Solltemperatur (Standard aus den Optionen)."
+          "description": "Solltemperatur. Leer = Boost-Temperatur des Thermostats (Karte oder Entität „Boost-Temperatur“)."
         }
       }
     },
@@ -686,16 +666,10 @@
         "replace": "Ersetzen"
       }
     },
-    "deviation_own": {
-      "options": {
-        "own": "Abweichung speichern",
-        "hub": "Wert der Zentrale übernehmen"
-      }
-    },
-    "distribute_choice": {
-      "options": {
-        "overwrite": "Alle überschreiben",
-        "keep": "Abweichungen behalten"
+    "calendar_rules": {
+      "fields": {
+        "calendar": "Kalender",
+        "target": "Dann gilt"
       }
     }
   },

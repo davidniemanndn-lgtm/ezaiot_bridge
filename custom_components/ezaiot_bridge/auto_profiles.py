@@ -22,13 +22,8 @@ from .const import (
     CONF_AWAY_PERSONS,
     CONF_AWAY_PROFILE,
     CONF_AWAY_RETURN_ZONE,
-    CONF_CAL_SCHOOL,
-    CONF_CAL_SCHOOL_PROFILE,
-    CONF_CAL_VACATION,
-    CONF_CAL_VACATION_PROFILE,
     CONF_CALENDAR_ENTITY,
-    CONF_HOLIDAY_CALENDARS,
-    CONF_HOLIDAY_PROFILE,
+    CONF_CALENDAR_RULES,
     DEFAULT_AWAY_DELAY,
     DOMAIN,
 )
@@ -82,16 +77,11 @@ class AutoProfiles:
         cal = normalize(options)
         # Kalender, deren Termin-Titel ein Profil nennen (früher eine einzelne Entität)
         self.calendars: list[str] = cal[CONF_CALENDAR_ENTITY]
-        # Kalender, deren Termine immer dasselbe Profil wählen, in dieser Reihenfolge:
-        # Urlaub, Ferien, Feiertage (nur mit Profil)
+        # Kalender-Regeln „Kalender → Profil“ in ihrer Reihenfolge (oben = Vorrang)
         self.fixed_rules: list[tuple[list[str], str]] = [
-            (cal[cals], cal[prof])
-            for cals, prof in (
-                (CONF_CAL_VACATION, CONF_CAL_VACATION_PROFILE),
-                (CONF_CAL_SCHOOL, CONF_CAL_SCHOOL_PROFILE),
-                (CONF_HOLIDAY_CALENDARS, CONF_HOLIDAY_PROFILE),
-            )
-            if cal[cals] and cal[prof]
+            ([r["calendar"]], r["target"].split(":", 1)[1])
+            for r in cal[CONF_CALENDAR_RULES]
+            if r["target"].startswith("profile:")
         ]
         self.fixed_calendars: list[str] = [c for cals, _ in self.fixed_rules for c in cals]
         # entity_id -> Titel der gerade laufenden Termine
@@ -269,7 +259,7 @@ class AutoProfiles:
                 profile = self._match_profile(title)
                 if profile:
                     return profile
-        # 2. irgendein Termin in einem Kalender mit festem Profil (Urlaub vor Ferien vor Feiertag)
+        # 2. irgendein Termin in einem Kalender einer Regel (Reihenfolge der Liste)
         for calendars, profile in self.fixed_rules:
             if any(self._running.get(entity_id) for entity_id in calendars):
                 matched = self._match_profile(profile)

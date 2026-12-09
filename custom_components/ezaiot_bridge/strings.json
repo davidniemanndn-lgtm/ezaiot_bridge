@@ -2,385 +2,365 @@
   "config": {
     "step": {
       "user": {
-        "title": "Thermostat auswählen",
-        "description": "Wähle dein EZAIoT-Thermostat aus. Angeboten werden nur Thermostate, die Tuya Local mit der EZAIoT-Gerätedefinition (R9Lite / V8W) eingebunden hat. Wochenplan (DP 30) und Display-Einstellungen (DP 106) werden automatisch erkannt.",
+        "title": "Select thermostat",
+        "description": "Select your EZAIoT thermostat. Only thermostats that Tuya Local set up with the EZAIoT device definition (R9Lite / V8W) are offered. The weekly schedule (DP 30) and display settings (DP 106) are detected automatically.",
         "data": {
           "climate_entity": "Thermostat",
-          "allow_other": "Andere Tuya-Local-Thermostate auf eigenes Risiko zulassen"
+          "allow_other": "Allow other Tuya Local thermostats at your own risk"
         },
         "data_description": {
-          "allow_other": "Nur für baugleiche Geräte mit anderer Gerätedefinition in Tuya Local. Die Bridge schreibt Wochenplan und Display als Bytefolge ans Gerät; bei einem anderen Gerät kann das falsche Einstellungen setzen."
+          "allow_other": "Only for identical devices with a different device definition in Tuya Local. The bridge writes the schedule and display as raw bytes to the device; on a different device this can set wrong settings."
         }
       },
       "other": {
-        "title": "Anderes Tuya-Local-Thermostat (eigenes Risiko)",
-        "description": "Hier stehen alle Thermostate aus Tuya Local zur Auswahl, ohne Prüfung der Gerätedefinition. Wähle nur ein Gerät, das wirklich wie das EZAIoT R9Lite / V8W funktioniert (Wochenplan in DP 30, Display in DP 106). Sonst kann die Bridge falsche Einstellungen ans Gerät schreiben.",
+        "title": "Other Tuya Local thermostat (at your own risk)",
+        "description": "All thermostats from Tuya Local are listed here, without checking the device definition. Only select a device that really works like the EZAIoT R9Lite / V8W (schedule in DP 30, display in DP 106). Otherwise the bridge may write wrong settings to the device.",
         "data": {
           "climate_entity": "Thermostat"
         }
       }
     },
     "error": {
-      "dp30_not_found": "Für dieses Thermostat wurde keine gültige Wochenplan-Entität (DP 30) gefunden.",
-      "dp30_restart_needed": "Die EZAIoT Bridge hat gerade die Gerätedefinition in Tuya Local eingespielt. Starte Home Assistant einmal neu (Einstellungen → Reparaturen), dann ist die Wochenplan-Entität (DP 30) da.",
-      "no_ezaiot_found": "Kein EZAIoT-Thermostat gefunden. Binde das Thermostat zuerst in Tuya Local ein (Gerätetyp „EZAIoT R9Lite“). Wurde gerade erst ein Thermostat eingebunden oder die Gerätedefinition eingespielt, starte Home Assistant einmal neu.",
-      "not_tuya_local": "Dieses Thermostat kommt nicht aus Tuya Local. Die Bridge funktioniert nur mit Thermostaten aus Tuya Local.",
-      "all_configured": "Alle EZAIoT-Thermostate aus Tuya Local sind schon eingerichtet. Ein neues Thermostat bindest du zuerst in Tuya Local ein."
+      "dp30_not_found": "No valid weekly schedule entity (DP 30) was found for this thermostat.",
+      "dp30_restart_needed": "The EZAIoT bridge has just added the device definition to Tuya Local. Restart Home Assistant once (Settings → Repairs), then the weekly schedule entity (DP 30) is available.",
+      "no_ezaiot_found": "No EZAIoT thermostat found. Add the thermostat to Tuya Local first (device type 'EZAIoT R9Lite'). If you have just added a thermostat or the device definition was just applied, restart Home Assistant once.",
+      "not_tuya_local": "This thermostat does not come from Tuya Local. The bridge only works with thermostats from Tuya Local.",
+      "all_configured": "All EZAIoT thermostats from Tuya Local are already set up. Add a new thermostat to Tuya Local first."
     },
     "abort": {
-      "already_configured": "Dieses Thermostat ist bereits eingerichtet."
+      "already_configured": "This thermostat is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Fenster- & Türkontakte, Boost, Wochenplan",
-        "description": "Wähle die Kontakte, die die Heizung abschalten sollen. Ist einer davon offen, wird das Thermostat ausgeschaltet. Sind alle wieder geschlossen, wird der vorherige Modus (Auto oder Handbetrieb) wiederhergestellt. Kontakte, die nur in der Karte angezeigt werden sollen, hier nicht auswählen.",
+        "title": "Thermostat settings",
+        "description": "Schedules, profiles and boost are set directly on the thermostat card. Here you choose what else the thermostat should take into account. Sections that already contain settings are expanded.\n\n**Windows and doors:** if one of the contacts is open, the heating turns off. When all are closed again, the previous mode (auto or manual) comes back. Do not select contacts that should only be shown on the card.",
         "data": {
-          "contact_sensors": "Kontakte, die die Heizung abschalten",
-          "open_delay": "Verzögerung beim Öffnen",
-          "close_delay": "Verzögerung beim Schließen",
-          "custom_day_time": "Wochenplan: Übertragung tagsüber",
-          "custom_evening_time": "Wochenplan: Übertragung abends"
+          "contact_sensors": "Contacts that turn the heating off",
+          "open_delay": "Delay when opening",
+          "close_delay": "Delay when closing",
+          "custom_day_time": "Own week plan: send during the day",
+          "custom_evening_time": "Own week plan: send in the evening"
         },
         "data_description": {
-          "contact_sensors": "Fenster- oder Türkontakte (binary_sensor). Leer lassen, um die Funktion nicht zu nutzen.",
-          "open_delay": "So lange muss ein Kontakt offen sein, bevor die Heizung ausgeschaltet wird (z. B. kurzes Lüften ignorieren).",
-          "close_delay": "So lange müssen alle Kontakte geschlossen sein, bevor die Heizung wieder eingeschaltet wird.",
-          "custom_day_time": "Nur für den Modus „Benutzerdefiniert“: Um diese Uhrzeit bekommt das Thermostat den Tagesplan von heute. Das Display leuchtet beim Schreiben kurz auf, deshalb nicht um Mitternacht.",
-          "custom_evening_time": "Um diese Uhrzeit bekommt das Thermostat den Rest von heute und den Morgen von morgen (bis zur Tageszeit). Muss nach der Tageszeit liegen."
+          "contact_sensors": "Window or door contacts (binary_sensor). Leave empty to not use this feature.",
+          "open_delay": "How long a contact must be open before the heating is switched off.",
+          "close_delay": "How long all contacts must be closed before the heating is switched back on.",
+          "custom_day_time": "Only for the Custom mode: at this time the thermostat receives today's day plan. The display lights up briefly while writing, so not at midnight.",
+          "custom_evening_time": "At this time the thermostat receives the rest of today and tomorrow morning (until the daytime transfer). Must be after the daytime transfer."
         },
         "sections": {
           "notifications": {
-            "name": "Hinweise (optional)",
-            "description": "Alles hier ist standardmäßig aus.",
+            "name": "Notifications (optional)",
+            "description": "Everything here is off by default.",
             "data": {
-              "notify_service": "Benachrichtigungsdienst",
-              "notify_window_minutes": "Fenster offen: Nachricht nach",
-              "notify_offline_minutes": "Thermostat nicht erreichbar: Nachricht nach",
-              "repair_hints": "Reparaturhinweis bei fehlenden Entitäten"
+              "notify_service": "Notification service",
+              "notify_window_minutes": "Window open: notify after",
+              "notify_offline_minutes": "Thermostat unavailable: notify after",
+              "repair_hints": "Repair notice for missing entities"
             },
             "data_description": {
-              "notify_service": "Zum Beispiel notify.mobile_app_mein_handy. Leer lassen = keine Nachrichten.",
-              "notify_window_minutes": "Eine Nachricht, wenn einer der Kontakte oben so lange offen ist. 0 = aus.",
-              "notify_offline_minutes": "Eine Nachricht, wenn das Thermostat so lange nicht erreichbar ist, und eine, wenn es wieder da ist. 0 = aus.",
-              "repair_hints": "Zeigt unter Einstellungen → Reparaturen einen Hinweis, wenn das Thermostat, seine Zeitplan-Entitäten oder ein Kontakt fehlen (z. B. umbenannt oder gelöscht)."
+              "notify_service": "For example notify.mobile_app_my_phone. Leave empty = no notifications.",
+              "notify_window_minutes": "One notification when one of the contacts above has been open this long. 0 = off.",
+              "notify_offline_minutes": "One notification when the thermostat has been unavailable this long, and one when it is back. 0 = off.",
+              "repair_hints": "Shows a notice under Settings → Repairs when the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted)."
             }
           },
           "automation": {
-            "name": "Automatik (optional)",
-            "description": "Alles hier ist standardmäßig aus. Vorrang: ein Zeitraum aus der Karte, dann ein Kalender-Termin (Abschnitt Kalender), dann Abwesenheit. Wählst du selbst ein Profil, wird nichts zurückgestellt.",
+            "name": "Automation (optional)",
+            "description": "Everything here is off by default. Priority: a period from the card, then a calendar event (section \"Calendars\"), then away. If you select a profile yourself, nothing is reset.",
             "data": {
-              "away_persons": "Abwesenheit: Personen",
-              "away_profile": "Abwesenheit: Profil",
-              "away_delay": "Abwesenheit: umschalten nach",
-              "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone"
+              "away_persons": "Away: persons",
+              "away_profile": "Away: profile",
+              "away_delay": "Away: switch after",
+              "away_return_zone": "Away: return from zone"
             },
             "data_description": {
-              "away_persons": "Sind alle diese Personen nicht zu Hause, wird nach der Wartezeit das Abwesenheits-Profil gewählt. Kommt jemand heim, gilt wieder das vorherige Profil. Leer lassen = aus.",
-              "away_profile": "Zum Beispiel ein Profil „Abwesend“ mit niedrigeren Temperaturen. Lege es vorher in der Karte an.",
-              "away_delay": "So lange müssen alle weg sein, bevor umgeschaltet wird.",
-              "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt."
+              "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
+              "away_profile": "For example a profile \"Away\" with lower temperatures. Create it in the card first.",
+              "away_delay": "How long everyone has to be away before switching.",
+              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already."
             }
           },
           "energy": {
-            "name": "Heizdauer und Energie (optional)",
-            "description": "Alles hier ist standardmäßig aus.",
+            "name": "Heating time and energy (optional)",
+            "description": "Everything here is off by default.",
             "data": {
-              "track_heating": "Sensoren für die Heizdauer",
-              "heater_power": "Leistung der Heizung"
+              "track_heating": "Heating time sensors",
+              "heater_power": "Heater power"
             },
             "data_description": {
-              "track_heating": "Legt Sensoren für die Heizdauer an: heute, gestern, diese Woche (ab Montag), diesen Monat und dieses Jahr (aus „hvac_action“).",
-              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. Mit einem Strompreis im Eintrag „EZAIoT Bridge“ (Konfigurieren → Heizkosten) kommen Kosten-Sensoren dazu. 0 = aus."
+              "track_heating": "Creates heating time sensors: today, yesterday, this week (from Monday), this month and this year (from \"hvac_action\").",
+              "heater_power": "Power of the underfloor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, i.e. an estimate. With an electricity price in the \"EZAIoT Bridge\" entry (Configure → Heating costs) cost sensors are added. 0 = off."
             }
           },
           "preheat": {
-            "name": "Aufheizzeit lernen (optional)",
-            "description": "Standardmäßig aus. Wirkt nur im benutzerdefinierten Wochenplan.",
+            "name": "Learn heat-up time (optional)",
+            "description": "Off by default. Only affects the custom week plan.",
             "data": {
-              "preheat_learn": "Aufheizzeit lernen und früher anfangen",
-              "preheat_max_minutes": "Höchstens so viel früher"
+              "preheat_learn": "Learn heat-up time and start earlier",
+              "preheat_max_minutes": "At most this much earlier"
             },
             "data_description": {
-              "preheat_learn": "Misst bei jedem Anstieg der Zieltemperatur, wie schnell der Raum warm wird (°C pro Stunde). Ab zwei Messungen beginnen wärmere Zeitfenster des eigenen Wochenplans so viel früher, dass die Temperatur zur eingestellten Uhrzeit erreicht ist. Der gespeicherte Plan bleibt unverändert.",
-              "preheat_max_minutes": "Obergrenze für den Vorlauf in Minuten."
+              "preheat_learn": "Measures how fast the room warms up (°C per hour) whenever the target temperature rises. After two measurements, warmer slots of the custom week plan start early enough to reach the temperature at the set time. The saved plan stays unchanged.",
+              "preheat_max_minutes": "Upper limit for the head start in minutes."
             }
           },
           "calendars": {
-            "name": "Kalender (optional)",
-            "description": "Wie bei Cover Control & Schedule: Urlaub, Ferien und Feiertage aus Kalendern, jeweils mit einem Profil. Vorrang: Termin = Profilname, dann Urlaub, Ferien, Feiertag. Legst du die Kalender im Eintrag „EZAIoT Bridge“ fest, werden sie in alle Thermostate eingetragen; hier kannst du für dieses Thermostat abweichen.",
+            "name": "Calendars",
+            "description": "The hub (entry \"EZAIoT Bridge\") enters its calendar rules here. You can change them for this thermostat (e.g. another school holiday calendar); when saving you are asked if it then differs from the hub.",
             "data": {
-              "calendar_vacation_entities": "Urlaub: Kalender",
-              "calendar_vacation_profile": "Urlaub: Profil",
-              "calendar_school_entities": "Ferien: Kalender",
-              "calendar_school_profile": "Ferien: Profil",
-              "holiday_calendars": "Feiertage: Kalender",
-              "holiday_sensor": "Feiertage: Workday-Sensor",
-              "holiday_plan_day": "Feiertage: Plan von",
-              "holiday_profile": "Feiertage: Profil (optional)",
-              "calendar_entity": "Kalender: Termin = Profilname"
+              "calendar_rules": "Calendar rules of this thermostat",
+              "calendar_entity": "Profile by event title (optional)",
+              "holiday_sensor": "Days off from the Workday sensor (optional)",
+              "holiday_plan_day": "Week plan on days off of the Workday sensor"
             },
             "data_description": {
-              "calendar_vacation_entities": "Jeder laufende Termin in diesen Kalendern wählt das Urlaubs-Profil, egal wie er heißt. Leer lassen = aus.",
-              "calendar_vacation_profile": "Zum Beispiel „Urlaub“. Lege das Profil zuerst in der Karte an.",
-              "calendar_school_entities": "Zum Beispiel Schulferien über die Integration „Remote-Kalender“ (ICS). Jeder laufende Termin wählt das Ferien-Profil. Leer lassen = aus.",
-              "calendar_school_profile": "Zum Beispiel „Ferien“.",
-              "holiday_calendars": "Zum Beispiel von der Integration „Holiday“. Jeder ganztägige Termin von Montag bis Freitag gilt als Feiertag. Leer lassen = aus.",
-              "holiday_sensor": "Sensor der Integration Workday, mit oder ohne Kalender. Leer lassen = aus.",
-              "holiday_plan_day": "Im Modus „Benutzerdefiniert“ gilt an Feiertagen der Plan dieses Wochentags.",
-              "holiday_profile": "Optional: an Feiertagen (Termin im Feiertagskalender) zusätzlich dieses Profil wählen. Leer = nur der Plan oben.",
-              "calendar_entity": "Heißt ein laufender Termin in einem dieser Kalender genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+              "calendar_rules": "Per rule: a calendar and what applies then, e.g. \"Vacation → Profile: Vacation\", \"School holidays → Profile: School holidays\" or \"Public holidays → week plan of Sunday\". Missing profiles are created as a copy of the base profile; set their times on the card. If several rules match, the upper one wins (drag ☰ to reorder).",
+              "calendar_entity": "For a calendar with events named exactly like a profile (e.g. \"Home office\"). The profile applies for the duration of the event.",
+              "holiday_sensor": "Sensor of the \"Workday\" integration. A day off from Monday to Friday gets the week plan of the day below.",
+              "holiday_plan_day": "Only in \"Custom\" mode."
             }
           }
         }
       },
       "general_menu": {
-        "title": "EZAIoT Bridge – Allgemein",
-        "description": "Einstellungen für die ganze Integration.\n\nBackup von Tuya Local: {tuya_backup}",
+        "title": "EZAIoT Bridge – General",
+        "description": "Settings for the whole integration.\n\nTuya Local backup: {tuya_backup}",
         "menu_options": {
-          "general": "Einstellungen",
-          "restore": "Tuya Local wiederherstellen"
+          "general": "Settings",
+          "restore": "Restore Tuya Local"
         }
       },
       "general": {
-        "title": "EZAIoT Bridge – Allgemein",
-        "description": "**Tuya Local (Gerätedefinition)**\n\nEin Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition und ihre Namen. Die Bridge spielt sie wieder ein, beim Start und schon vor dem Neustart nach einem Update: Die Gerätedatei wird ersetzt, in icons.json und den Übersetzungen werden nur fehlende Einträge ergänzt. Vorher werden die Originaldateien gesichert. Wiederherstellen geht über Konfigurieren → Tuya Local wiederherstellen.\n\nBackup im Konfigurationsordner: {tuya_backup}",
+        "title": "EZAIoT Bridge – General",
+        "description": "Settings for all thermostats.\n\n**Tuya Local (device definition):** updating Tuya Local through HACS removes the EZAIoT device definition. The bridge puts it back on startup and after an update (the original files are backed up first). To restore: Configure → Restore Tuya Local.\n\nBackup in the configuration folder: {tuya_backup}",
         "data": {
-          "tuya_local_patch": "Anpassungen automatisch einspielen"
+          "tuya_local_patch": "Apply changes automatically"
         },
         "data_description": {
-          "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten."
+          "tuya_local_patch": "Applies to all thermostats. If the changes are applied on startup, a restart is offered under Settings → Repairs."
         },
         "sections": {
-          "costs": {
-            "name": "Heizkosten (optional)",
-            "description": "Gilt für alle Thermostate mit eingestellter Heizleistung. Die Kosten sind eine Schätzung: Heizleistung × Heizdauer × Strompreis zum jeweiligen Zeitpunkt. Sie weichen vom tatsächlichen Verbrauch ab (die Heizung zieht nicht immer die volle Leistung, der PV-Anteil ist geschätzt).",
+          "calendars": {
+            "name": "Calendars",
+            "description": "On every day with an event in the calendar the assigned profile applies, afterwards the previous one. On saving, the rules are entered into all thermostats; each one then has its own copy. If nothing is set here, every thermostat keeps its own rules.",
             "data": {
-              "energy_price": "Strompreis (Netz)",
-              "energy_price_entity": "Strompreis aus Sensor",
-              "feed_in_tariff": "Einspeisevergütung",
-              "pv_power_entity": "PV-Leistung",
-              "house_power_entity": "Hausverbrauch"
+              "calendar_rules": "Calendar rules for all thermostats",
+              "calendar_entity": "Profile by event title (optional)",
+              "holiday_sensor": "Days off from the Workday sensor (optional)",
+              "holiday_plan_day": "Week plan on days off of the Workday sensor"
             },
             "data_description": {
-              "energy_price": "Fester Preis in ct/kWh. Leer oder 0 = keine Kosten (außer mit Preis-Sensor).",
-              "energy_price_entity": "Optional, z. B. ein dynamischer Tarif. Hat Vorrang vor dem festen Preis. Einheit €/kWh oder ct/kWh.",
-              "feed_in_tariff": "Selbst genutzter PV-Strom wird mit diesem Wert berechnet (entgangene Vergütung). 0 = PV-Strom kostet nichts.",
-              "pv_power_entity": "Aktuelle Leistung der PV-Anlage (W oder kW), z. B. aus der Kostal-Integration. Ohne PV-Anlage leer lassen.",
-              "house_power_entity": "Aktueller Verbrauch des Hauses (W oder kW). Der PV-Anteil ist PV-Leistung ÷ Hausverbrauch (höchstens 100 %)."
+              "calendar_rules": "Per rule: a calendar and what applies then, e.g. \"Vacation → Profile: Vacation\", \"School holidays → Profile: School holidays\" or \"Public holidays → week plan of Sunday\". Missing profiles are created as a copy of the base profile; set their times on the card. If several rules match, the upper one wins (drag ☰ to reorder).",
+              "calendar_entity": "For a calendar with events named exactly like a profile (e.g. \"Home office\"). The profile applies for the duration of the event.",
+              "holiday_sensor": "Sensor of the \"Workday\" integration. A day off from Monday to Friday gets the week plan of the day below.",
+              "holiday_plan_day": "Only in \"Custom\" mode."
             }
           },
-          "calendars": {
-            "name": "Kalender (optional)",
-            "description": "Wird beim Speichern in jedes Thermostat eingetragen (jedes hat danach seine eigene Kopie). Weicht ein Thermostat in einem geänderten Feld bisher ab, wirst du vorher gefragt. Abweichungen, die du in einem einzelnen Thermostat einstellst, bleiben erhalten.",
+          "costs": {
+            "name": "Heating costs (optional)",
+            "description": "Applies to all thermostats with a heater power set. The costs are an estimate: heater power × heating time × electricity price at that moment. They differ from the actual consumption (the heating does not always draw full power, the PV share is estimated).",
             "data": {
-              "calendar_vacation_entities": "Urlaub: Kalender",
-              "calendar_vacation_profile": "Urlaub: Profil",
-              "calendar_school_entities": "Ferien: Kalender",
-              "calendar_school_profile": "Ferien: Profil",
-              "holiday_calendars": "Feiertage: Kalender",
-              "holiday_sensor": "Feiertage: Workday-Sensor",
-              "holiday_plan_day": "Feiertage: Plan von",
-              "holiday_profile": "Feiertage: Profil (optional)",
-              "calendar_entity": "Kalender: Termin = Profilname"
+              "energy_price": "Electricity price (grid)",
+              "energy_price_entity": "Electricity price from sensor",
+              "feed_in_tariff": "Feed-in tariff",
+              "pv_power_entity": "PV power",
+              "house_power_entity": "House consumption"
             },
             "data_description": {
-              "calendar_vacation_entities": "Jeder laufende Termin in diesen Kalendern wählt das Urlaubs-Profil, egal wie er heißt. Leer lassen = aus.",
-              "calendar_vacation_profile": "Zum Beispiel „Urlaub“. Lege das Profil zuerst in der Karte an.",
-              "calendar_school_entities": "Zum Beispiel Schulferien über die Integration „Remote-Kalender“ (ICS). Jeder laufende Termin wählt das Ferien-Profil. Leer lassen = aus.",
-              "calendar_school_profile": "Zum Beispiel „Ferien“.",
-              "holiday_calendars": "Zum Beispiel von der Integration „Holiday“. Jeder ganztägige Termin von Montag bis Freitag gilt als Feiertag. Leer lassen = aus.",
-              "holiday_sensor": "Sensor der Integration Workday, mit oder ohne Kalender. Leer lassen = aus.",
-              "holiday_plan_day": "Im Modus „Benutzerdefiniert“ gilt an Feiertagen der Plan dieses Wochentags.",
-              "holiday_profile": "Optional: an Feiertagen (Termin im Feiertagskalender) zusätzlich dieses Profil wählen. Leer = nur der Plan oben.",
-              "calendar_entity": "Heißt ein laufender Termin in einem dieser Kalender genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+              "energy_price": "Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set).",
+              "energy_price_entity": "Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh.",
+              "feed_in_tariff": "Self-consumed PV power is valued at this rate (lost feed-in). 0 = PV power is free.",
+              "pv_power_entity": "Current power of the PV system (W or kW), e.g. from the inverter. Leave empty without PV.",
+              "house_power_entity": "Current consumption of the house (W or kW). The PV share is PV power ÷ house consumption (at most 100 %)."
             }
           }
         }
       },
       "restore": {
-        "title": "Tuya Local wiederherstellen",
-        "description": "Spielt die Originaldateien von Tuya Local aus dem Backup zurück und schaltet das automatische Einspielen der EZAIoT-Anpassungen aus.\n\nBackup: {tuya_backup}\n\nDanach wird unter Einstellungen → Reparaturen ein Neustart angeboten. Ohne die EZAIoT-Gerätedefinition fehlen der Bridge nach dem Neustart Wochenplan und Display-Einstellungen, bis du die Automatik wieder einschaltest."
+        "title": "Restore Tuya Local",
+        "description": "Restores the original Tuya Local files from the backup and turns off applying the EZAIoT changes automatically.\n\nBackup: {tuya_backup}\n\nA restart is then offered under Settings → Repairs. Without the EZAIoT device definition, the bridge is missing the schedule and display settings after the restart until you turn the automatic option back on."
       },
       "calendar_deviation": {
-        "title": "Kalender weicht von der Zentrale ab",
-        "description": "Mit dieser Änderung weicht das Thermostat von den Kalendern im Eintrag „EZAIoT Bridge“ ab:\n\n{items}\n\nWas soll gespeichert werden?",
-        "data": {
-          "choice": "Auswahl"
+        "title": "Differs from the hub",
+        "description": "This thermostat would then have other calendars than the hub.\n\n**This thermostat:**\n{own}\n\n**Hub:**\n{hub}",
+        "menu_options": {
+          "deviation_keep": "Save the difference",
+          "deviation_hub": "Use the hub's calendars"
         }
       },
       "calendar_distribute": {
-        "title": "Abweichende Kalender",
-        "description": "Bei diesen Thermostaten weicht der Kalender ab:\n\n{items}\n\nWas soll passieren? Thermostate ohne Abweichung werden ohne Rückfrage angepasst.",
-        "data": {
-          "choice": "Auswahl"
+        "title": "Apply calendars to all thermostats?",
+        "description": "The new calendar rules of the hub:\n{new}\n\nThese thermostats have other calendars than the hub so far:\n\n{thermostats}\n\nThermostats without a difference are updated without asking.",
+        "menu_options": {
+          "distribute_overwrite": "Overwrite all thermostats",
+          "distribute_keep": "Keep differences, update only the others"
         }
       }
     },
     "error": {
-      "evening_before_day": "Die Abendzeit muss nach der Tageszeit liegen.",
-      "notify_unknown": "Diesen Benachrichtigungsdienst gibt es nicht. Beispiel: notify.mobile_app_mein_handy",
-      "away_profile_missing": "Für die Abwesenheit fehlt das Profil.",
-      "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an.",
-      "tuya_local_not_found": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden.",
-      "tuya_local_no_backup": "Für die installierte Tuya-Local-Version gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert.",
-      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll.",
-      "calendar_profile_missing": "Für Urlaubs- oder Ferienkalender fehlt das Profil.",
-      "calendar_profile_unknown": "Ein Kalender-Profil gibt es in diesem Thermostat nicht. Lege es zuerst in der Karte an."
+      "evening_before_day": "The evening time must be after the daytime time.",
+      "notify_unknown": "This notification service does not exist. Example: notify.mobile_app_my_phone",
+      "away_profile_missing": "Please choose a profile for away.",
+      "away_profile_unknown": "This profile does not exist. Create it in the card first.",
+      "tuya_local_not_found": "Tuya Local was not found as a custom integration.",
+      "tuya_local_no_backup": "There is no backup for the installed Tuya Local version. The bridge did not change this version.",
+      "tuya_local_restore_failed": "Tuya Local could not be restored. See the log for details."
     }
   },
   "entity": {
     "time": {
       "morgens_time": {
-        "name": "1.1 Morgens – Zeit"
+        "name": "1.1 Morning – Time"
       },
       "vormittags_time": {
-        "name": "2.1 Vormittags – Zeit"
+        "name": "2.1 Late morning – Time"
       },
       "mittags_time": {
-        "name": "3.1 Mittags – Zeit"
+        "name": "3.1 Midday – Time"
       },
       "nachmittags_time": {
-        "name": "4.1 Nachmittags – Zeit"
+        "name": "4.1 Afternoon – Time"
       },
       "abends_time": {
-        "name": "5.1 Abends – Zeit"
+        "name": "5.1 Evening – Time"
       },
       "nachts_time": {
-        "name": "6.1 Nachts – Zeit"
+        "name": "6.1 Night – Time"
       },
       "we_tag_time": {
-        "name": "7.1 WE: Tag – Zeit"
+        "name": "7.1 Weekend: Day – Time"
       },
       "we_nacht_time": {
-        "name": "8.1 WE: Nacht – Zeit"
+        "name": "8.1 Weekend: Night – Time"
       },
       "dim_start": {
-        "name": "1. Displaydimmung Start"
+        "name": "1. Display dimming start"
       },
       "dim_end": {
-        "name": "2. Displaydimmung Ende"
+        "name": "2. Display dimming end"
       }
     },
     "number": {
       "morgens_temperature": {
-        "name": "1.2 Morgens – Temperatur"
+        "name": "1.2 Morning – Temperature"
       },
       "vormittags_temperature": {
-        "name": "2.2 Vormittags – Temperatur"
+        "name": "2.2 Late morning – Temperature"
       },
       "mittags_temperature": {
-        "name": "3.2 Mittags – Temperatur"
+        "name": "3.2 Midday – Temperature"
       },
       "nachmittags_temperature": {
-        "name": "4.2 Nachmittags – Temperatur"
+        "name": "4.2 Afternoon – Temperature"
       },
       "abends_temperature": {
-        "name": "5.2 Abends – Temperatur"
+        "name": "5.2 Evening – Temperature"
       },
       "nachts_temperature": {
-        "name": "6.2 Nachts – Temperatur"
+        "name": "6.2 Night – Temperature"
       },
       "we_tag_temperature": {
-        "name": "7.2 WE: Tag – Temperatur"
+        "name": "7.2 Weekend: Day – Temperature"
       },
       "we_nacht_temperature": {
-        "name": "8.2 WE: Nacht – Temperatur"
+        "name": "8.2 Weekend: Night – Temperature"
       },
       "brightness": {
-        "name": "4. Display Helligkeit"
+        "name": "4. Display brightness"
       },
       "boost_duration": {
-        "name": "Boost-Dauer"
+        "name": "Boost duration"
       },
       "boost_temperature": {
-        "name": "Boost-Temperatur"
+        "name": "Boost temperature"
       }
     },
     "button": {
       "save_schedule": {
-        "name": "9. Zeitplan speichern"
+        "name": "9. Save schedule"
       },
       "save_display": {
-        "name": "5. Display speichern"
+        "name": "5. Save display"
       },
       "tuya_local_apply": {
-        "name": "Tuya Local: Anpassungen jetzt einspielen"
+        "name": "Tuya Local: apply changes now"
       },
       "tuya_local_restore": {
-        "name": "Tuya Local wiederherstellen"
+        "name": "Restore Tuya Local"
       }
     },
     "switch": {
       "auto_dim": {
-        "name": "3. Auto-Dimmung"
+        "name": "3. Auto dimming"
       },
       "display_always_off": {
-        "name": "6. Display immer aus"
+        "name": "6. Display always off"
       },
       "contact_guard": {
-        "name": "Fenster-/Türabschaltung"
+        "name": "Window/door shut-off"
       }
     },
     "select": {
       "profile": {
-        "name": "Zeitplan-Profil"
+        "name": "Schedule profile"
       }
     },
     "sensor": {
       "heating_time_today": {
-        "name": "Heizdauer heute"
+        "name": "Heating time today"
       },
       "heating_energy": {
-        "name": "Heizenergie (geschätzt)"
+        "name": "Heating energy (estimated)"
       },
       "tuya_local_status": {
-        "name": "Tuya-Local-Anpassung",
+        "name": "Tuya Local changes",
         "state": {
-          "ok": "Eingespielt",
-          "error": "Fehler",
-          "disabled": "Ausgeschaltet",
-          "not_found": "Tuya Local nicht gefunden",
-          "restored": "Wiederhergestellt (Neustart nötig)"
+          "ok": "Applied",
+          "error": "Error",
+          "disabled": "Turned off",
+          "not_found": "Tuya Local not found",
+          "restored": "Restored (restart needed)"
         },
         "state_attributes": {
           "last_check": {
-            "name": "Letzte Prüfung"
+            "name": "Last check"
           },
           "changed": {
-            "name": "Geänderte Dateien"
+            "name": "Changed files"
           },
           "errors": {
-            "name": "Fehler"
+            "name": "Errors"
           }
         }
       },
       "tuya_local_version": {
-        "name": "Tuya-Local-Version"
+        "name": "Tuya Local version"
       },
       "tuya_local_last_apply": {
-        "name": "Tuya Local zuletzt angepasst"
+        "name": "Tuya Local last changed"
       },
       "tuya_local_backup": {
-        "name": "Tuya-Local-Backup erstellt",
+        "name": "Tuya Local backup created",
         "state_attributes": {
           "version": {
             "name": "Version"
           },
           "folder": {
-            "name": "Ordner"
+            "name": "Folder"
           },
           "files": {
-            "name": "Dateien"
+            "name": "Files"
           }
         }
       },
       "tuya_local_backup_version": {
-        "name": "Tuya-Local-Backup-Version",
+        "name": "Tuya Local backup version",
         "state_attributes": {
           "all_backups": {
-            "name": "Alle Backups"
+            "name": "All backups"
           }
         }
       },
@@ -388,281 +368,281 @@
         "name": "Firmware",
         "state_attributes": {
           "hardware": {
-            "name": "Hardware-Stand"
+            "name": "Hardware revision"
           }
         }
       },
       "heating_time_yesterday": {
-        "name": "Heizdauer gestern"
+        "name": "Heating time yesterday"
       },
       "heating_time_week": {
-        "name": "Heizdauer diese Woche"
+        "name": "Heating time this week"
       },
       "heating_time_month": {
-        "name": "Heizdauer diesen Monat"
+        "name": "Heating time this month"
       },
       "heating_time_year": {
-        "name": "Heizdauer dieses Jahr"
+        "name": "Heating time this year"
       },
       "heating_cost_today": {
-        "name": "Heizkosten heute"
+        "name": "Heating cost today"
       },
       "heating_cost_yesterday": {
-        "name": "Heizkosten gestern"
+        "name": "Heating cost yesterday"
       },
       "heating_cost_week": {
-        "name": "Heizkosten diese Woche"
+        "name": "Heating cost this week"
       },
       "heating_cost_month": {
-        "name": "Heizkosten diesen Monat"
+        "name": "Heating cost this month"
       },
       "heating_cost_year": {
-        "name": "Heizkosten dieses Jahr"
+        "name": "Heating cost this year"
       }
     }
   },
   "services": {
     "create_profile": {
-      "name": "Profil anlegen",
-      "description": "Legt aus dem aktuellen Zeitplan ein neues Profil an und wählt es aus.",
+      "name": "Create profile",
+      "description": "Creates a new profile from the current schedule and selects it.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des neuen Profils."
+          "description": "Name of the new profile."
         },
         "icon": {
           "name": "Icon",
-          "description": "Optionales Icon."
+          "description": "Optional icon."
         }
       }
     },
     "select_profile": {
-      "name": "Profil auswählen",
-      "description": "Wählt ein Profil aus und schreibt dessen Zeitplan ans Thermostat. Spätere Zeitplan-Änderungen werden in diesem Profil gespeichert.",
+      "name": "Select profile",
+      "description": "Selects a profile and writes its schedule to the thermostat. Later schedule changes are saved to this profile.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils."
+          "description": "Profile name."
         }
       }
     },
     "rename_profile": {
-      "name": "Profil umbenennen",
-      "description": "Gibt einem Profil einen neuen Namen.",
+      "name": "Rename profile",
+      "description": "Gives a profile a new name.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Bisheriger Name."
+          "description": "Current name."
         },
         "new_name": {
-          "name": "Neuer Name",
-          "description": "Neuer Name."
+          "name": "New name",
+          "description": "New name."
         }
       }
     },
     "delete_profile": {
-      "name": "Profil löschen",
-      "description": "Löscht ein Profil. Das letzte Profil kann nicht gelöscht werden.",
+      "name": "Delete profile",
+      "description": "Deletes a profile. The last profile cannot be deleted.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils."
+          "description": "Profile name."
         }
       }
     },
     "set_profile_period": {
-      "name": "Zeitraum festlegen",
-      "description": "Das Profil gilt vom Start- bis einschließlich Enddatum, danach wieder das vorherige Profil.",
+      "name": "Set period",
+      "description": "The profile applies from the start to the end date (inclusive), then the previous profile returns.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils (nicht das Grundprofil)."
+          "description": "Profile name (not the base profile)."
         },
         "start": {
-          "name": "Von",
-          "description": "Erster Tag."
+          "name": "From",
+          "description": "First day."
         },
         "end": {
-          "name": "Bis",
-          "description": "Letzter Tag (einschließlich)."
+          "name": "Until",
+          "description": "Last day (inclusive)."
         }
       }
     },
     "clear_profile_period": {
-      "name": "Zeitraum entfernen",
-      "description": "Entfernt den Zeitraum eines Profils. Läuft er gerade, wird das vorherige Profil wiederhergestellt.",
+      "name": "Clear period",
+      "description": "Removes a profile's period. If it is running, the previous profile is restored.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des Profils."
+          "description": "Profile name."
         }
       }
     },
     "start_boost": {
-      "name": "Boost starten",
-      "description": "Heizt für eine Dauer mit erhöhter Temperatur und kehrt danach in den vorherigen Modus zurück.",
+      "name": "Start boost",
+      "description": "Heats with a higher temperature for a while, then returns to the previous mode.",
       "fields": {
         "duration": {
-          "name": "Dauer",
-          "description": "Dauer in Minuten (Standard aus den Optionen)."
+          "name": "Duration",
+          "description": "Duration in minutes. Empty = boost duration of the thermostat (card or entity \"Boost duration\")."
         },
         "temperature": {
-          "name": "Temperatur",
-          "description": "Solltemperatur (Standard aus den Optionen)."
+          "name": "Temperature",
+          "description": "Target temperature. Empty = boost temperature of the thermostat (card or entity \"Boost temperature\")."
         }
       }
     },
     "stop_boost": {
-      "name": "Boost beenden",
-      "description": "Beendet den Boost sofort.",
+      "name": "Stop boost",
+      "description": "Ends the boost immediately.",
       "fields": {}
     },
     "set_schedule_mode": {
-      "name": "Zeitplan-Modus setzen",
-      "description": "Setzt den Zeitplan-Modus des ausgewählten Profils: 5_2 (Mo–Fr + Sa–So), 6_1 (Mo–Sa + So), 7 (täglich) oder custom (eigener Plan für jeden Wochentag).",
+      "name": "Set schedule mode",
+      "description": "Sets the schedule mode of the selected profile: 5_2 (Mon–Fri + Sat–Sun), 6_1 (Mon–Sat + Sun), 7 (daily) or custom (own plan for every weekday).",
       "fields": {
         "mode": {
-          "name": "Modus",
-          "description": "5_2, 6_1, 7 oder custom."
+          "name": "Mode",
+          "description": "5_2, 6_1, 7 or custom."
         }
       }
     },
     "set_custom_slot": {
-      "name": "Zeitfenster im Wochenplan setzen",
-      "description": "Ändert ein Zeitfenster eines Wochentags im Wochenplan (Modus 'Benutzerdefiniert') des ausgewählten Profils.",
+      "name": "Set week plan slot",
+      "description": "Changes one slot of a weekday in the week plan ('Custom' mode) of the selected profile.",
       "fields": {
         "day": {
-          "name": "Tag",
-          "description": "0 = Montag … 6 = Sonntag, auch mehrere Tage (Liste)."
+          "name": "Day",
+          "description": "0 = Monday … 6 = Sunday, also several days (list)."
         },
         "slot": {
-          "name": "Zeitfenster",
+          "name": "Slot",
           "description": "1–6."
         },
         "time": {
-          "name": "Uhrzeit",
-          "description": "Beginn des Zeitfensters."
+          "name": "Time",
+          "description": "Start of the slot."
         },
         "temperature": {
-          "name": "Temperatur",
-          "description": "Solltemperatur ab dieser Uhrzeit."
+          "name": "Temperature",
+          "description": "Target temperature from this time."
         }
       }
     },
     "copy_custom_day": {
-      "name": "Tagesplan kopieren",
-      "description": "Kopiert die 6 Zeitfenster eines Wochentags auf andere Tage.",
+      "name": "Copy day plan",
+      "description": "Copies the 6 slots of one weekday to other days.",
       "fields": {
         "source": {
-          "name": "Von Tag",
-          "description": "0 = Montag … 6 = Sonntag."
+          "name": "From day",
+          "description": "0 = Monday … 6 = Sunday."
         },
         "targets": {
-          "name": "Auf Tage",
-          "description": "Liste, z. B. [1, 2, 3] für Di–Do."
+          "name": "To days",
+          "description": "List, e.g. [1, 2, 3] for Tue–Thu."
         }
       }
     },
     "copy_custom_week": {
-      "name": "Wochenplan von anderem Thermostat übernehmen",
-      "description": "Übernimmt den Wochenplan (ausgewähltes Profil) eines anderen Thermostats in das ausgewählte Profil der Ziel-Thermostate.",
+      "name": "Copy week plan from another thermostat",
+      "description": "Copies the week plan (selected profile) of another thermostat into the selected profile of the target thermostats.",
       "fields": {
         "source": {
-          "name": "Quelle",
-          "description": "Profil-Auswahl des Thermostats, dessen Wochenplan übernommen wird."
+          "name": "Source",
+          "description": "Schedule profile select of the thermostat whose week plan is copied."
         },
         "activate": {
-          "name": "Benutzerdefiniert einschalten",
-          "description": "Schaltet bei den Zielen den Modus 'Benutzerdefiniert' ein."
+          "name": "Switch to Custom",
+          "description": "Switches the targets to the 'Custom' schedule mode."
         }
       }
     },
     "copy_schedule": {
-      "name": "Zeitplan von einem Profil übernehmen",
-      "description": "Übernimmt Zeitplan und Wochenplan eines Profils (auch von einem anderen Thermostat) in ein Profil der Ziel-Thermostate: das ausgewählte, ein anderes oder ein neues. Ans Thermostat geht er nur beim ausgewählten Profil.",
+      "name": "Copy schedule from a profile",
+      "description": "Copies schedule and week plan of a profile (also from another thermostat) into a profile of the target thermostats: the selected one, another one or a new one. It is only written to the thermostat for the selected profile.",
       "fields": {
         "source": {
-          "name": "Quelle",
-          "description": "Profil-Auswahl des Thermostats, von dem übernommen wird (auch das Ziel selbst, dann mit einem anderen Profil)."
+          "name": "Source",
+          "description": "Schedule profile select of the thermostat to copy from (also the target itself, then with another profile)."
         },
         "profile": {
-          "name": "Profil",
-          "description": "Profil der Quelle. Leer = dort ausgewähltes Profil."
+          "name": "Profile",
+          "description": "Profile of the source. Empty = the profile selected there."
         },
         "mode": {
-          "name": "Modus",
-          "description": "Zeitplan-Modus der Ziele (5_2, 6_1, 7 oder custom). Leer = Modus des Quell-Profils."
+          "name": "Mode",
+          "description": "Schedule mode of the targets (5_2, 6_1, 7 or custom). Empty = mode of the source profile."
         },
         "to_profile": {
-          "name": "Ziel-Profil",
-          "description": "Profil der Ziele, in das kopiert wird. Gibt es den Namen dort noch nicht, wird das Profil neu angelegt (ohne es auszuwählen). Leer = ausgewähltes Profil."
+          "name": "Target profile",
+          "description": "Profile of the targets to copy into. If the name does not exist there yet, the profile is created (without selecting it). Empty = selected profile."
         }
       }
     },
     "set_schedule_slot": {
-      "name": "Zeitfenster im Zeitplan setzen",
-      "description": "Ändert ein Zeitfenster des Thermostat-Zeitplans (Modi Woche+Wochenende, Mo.–Sa.+So., täglich) im ausgewählten Profil.",
+      "name": "Set schedule slot",
+      "description": "Changes one slot of the thermostat schedule (modes Weekdays + weekend, Mon–Sat + Sun, Daily) in the selected profile.",
       "fields": {
         "slot": {
-          "name": "Zeitfenster",
-          "description": "1–6 = Werktage (täglich: alle Tage), 7 = Wochenende Tag, 8 = Wochenende Nacht."
+          "name": "Slot",
+          "description": "1–6 = weekdays (daily: every day), 7 = weekend day, 8 = weekend night."
         },
         "time": {
-          "name": "Uhrzeit",
-          "description": "Beginn des Zeitfensters."
+          "name": "Time",
+          "description": "Start of the slot."
         },
         "temperature": {
-          "name": "Temperatur",
-          "description": "Solltemperatur ab dieser Uhrzeit."
+          "name": "Temperature",
+          "description": "Target temperature from this time."
         }
       }
     },
     "export_profiles": {
-      "name": "Profile exportieren",
-      "description": "Gibt alle Profile des Thermostats als Antwort zurück (zum Sichern oder für ein anderes Thermostat)."
+      "name": "Export profiles",
+      "description": "Returns all profiles of the thermostat as a response (for a backup or another thermostat)."
     },
     "import_profiles": {
-      "name": "Profile importieren",
-      "description": "Übernimmt Profile aus einem Export. Abgelaufene oder überschneidende Zeiträume werden entfernt.",
+      "name": "Import profiles",
+      "description": "Takes over profiles from an export. Expired or overlapping periods are removed.",
       "fields": {
         "data": {
-          "name": "Daten",
-          "description": "Antwort von „Profile exportieren“."
+          "name": "Data",
+          "description": "Response of \"Export profiles\"."
         },
         "mode": {
-          "name": "Art",
-          "description": "Zusammenführen: gleichnamige Profile ersetzen, andere behalten. Ersetzen: alle bisherigen Profile entfernen."
+          "name": "Mode",
+          "description": "Merge: replace profiles with the same name, keep the others. Replace: remove all existing profiles."
         }
       }
     },
     "restore_tuya_local": {
-      "name": "Tuya Local wiederherstellen",
-      "description": "Spielt das Backup der Original-Dateien von Tuya Local zurück und schaltet das automatische Einspielen der EZAIoT-Anpassungen aus. Danach Home Assistant neu starten."
+      "name": "Restore Tuya Local",
+      "description": "Restores the backup of the original Tuya Local files and turns off applying the EZAIoT changes automatically. Restart Home Assistant afterwards."
     }
   },
   "issues": {
     "missing_entities": {
-      "title": "EZAIoT {name}: Entitäten fehlen",
-      "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
+      "title": "EZAIoT {name}: entities missing",
+      "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
     },
     "tuya_local_patched": {
-      "title": "EZAIoT: Tuya Local angepasst, Neustart nötig",
+      "title": "EZAIoT: Tuya Local updated, restart needed",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "EZAIoT: Tuya Local angepasst, Neustart nötig",
-            "description": "Nach einem Update von Tuya Local hat die EZAIoT Bridge die Gerätedefinition wieder eingespielt ({files}). Die Originaldateien sind gesichert.\n\nErst nach einem Neustart von Home Assistant sind alle Entitäten, Namen und Symbole da.\n\nHome Assistant jetzt neu starten?"
+            "title": "EZAIoT: Tuya Local updated, restart needed",
+            "description": "After a Tuya Local update, the EZAIoT bridge put the device definition back ({files}). The original files are backed up.\n\nAll entities, names and icons are available after Home Assistant restarts.\n\nRestart Home Assistant now?"
           }
         }
       }
     },
     "tuya_local_restored": {
-      "title": "EZAIoT: Tuya Local wiederhergestellt, Neustart nötig",
+      "title": "EZAIoT: Tuya Local restored, restart needed",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "EZAIoT: Tuya Local wiederhergestellt, Neustart nötig",
-            "description": "Die Originaldateien von Tuya Local wurden zurückgespielt ({files}). Die Automatik ist ausgeschaltet.\n\nErst nach einem Neustart von Home Assistant ist der ursprüngliche Stand aktiv.\n\nHome Assistant jetzt neu starten?"
+            "title": "EZAIoT: Tuya Local restored, restart needed",
+            "description": "The original Tuya Local files were restored ({files}). The automatic option is turned off.\n\nThe original state is active after Home Assistant restarts.\n\nRestart Home Assistant now?"
           }
         }
       }
@@ -671,46 +651,40 @@
   "selector": {
     "weekday": {
       "options": {
-        "0": "Montag",
-        "1": "Dienstag",
-        "2": "Mittwoch",
-        "3": "Donnerstag",
-        "4": "Freitag",
-        "5": "Samstag",
-        "6": "Sonntag"
+        "0": "Monday",
+        "1": "Tuesday",
+        "2": "Wednesday",
+        "3": "Thursday",
+        "4": "Friday",
+        "5": "Saturday",
+        "6": "Sunday"
       }
     },
     "import_mode": {
       "options": {
-        "merge": "Zusammenführen",
-        "replace": "Ersetzen"
+        "merge": "Merge",
+        "replace": "Replace"
       }
     },
-    "deviation_own": {
-      "options": {
-        "own": "Abweichung speichern",
-        "hub": "Wert der Zentrale übernehmen"
-      }
-    },
-    "distribute_choice": {
-      "options": {
-        "overwrite": "Alle überschreiben",
-        "keep": "Abweichungen behalten"
+    "calendar_rules": {
+      "fields": {
+        "calendar": "Calendar",
+        "target": "Then use"
       }
     }
   },
   "exceptions": {
     "tuya_local_not_found": {
-      "message": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden."
+      "message": "Tuya Local was not found as a custom integration."
     },
     "tuya_local_no_backup": {
-      "message": "Für Tuya Local {version} gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert."
+      "message": "There is no backup for Tuya Local {version}. The bridge did not change this version."
     },
     "tuya_local_restore_failed": {
-      "message": "Tuya Local konnte nicht wiederhergestellt werden: {errors}"
+      "message": "Tuya Local could not be restored: {errors}"
     },
     "tuya_local_apply_failed": {
-      "message": "Tuya Local konnte nicht angepasst werden: {errors}"
+      "message": "Tuya Local could not be updated: {errors}"
     }
   }
 }

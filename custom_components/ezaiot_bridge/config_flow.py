@@ -21,9 +21,6 @@ from .const import (
     CONF_CONTACT_SENSORS,
     CONF_CUSTOM_DAY_TIME,
     CONF_CUSTOM_EVENING_TIME,
-    CONF_CAL_SCHOOL_PROFILE,
-    CONF_CAL_VACATION_PROFILE,
-    CONF_HOLIDAY_PROFILE,
     SECTION_CALENDARS,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
@@ -34,7 +31,6 @@ from .const import (
     CONF_PV_POWER,
     SECTION_COSTS,
     CONF_HEATER_POWER,
-    CONF_HOLIDAY_PLAN_DAY,
     CONF_NAME,
     CONF_NOTIFY_OFFLINE_MINUTES,
     CONF_NOTIFY_SERVICE,
@@ -94,16 +90,6 @@ SECTIONS = {
         CONF_PREHEAT_MAX_MINUTES,
     ),
 }
-
-
-async def _calendar_labels(hass: HomeAssistant) -> dict[str, str]:
-    """Beschriftungen der Kalender-Felder in der Sprache von HA (für die Rückfrage)."""
-    from homeassistant.helpers.translation import async_get_translations
-
-    lang = hass.config.language or "en"
-    tr = await async_get_translations(hass, lang, "options", [DOMAIN])
-    prefix = f"component.{DOMAIN}.options.step.init.sections.{SECTION_CALENDARS}.data."
-    return {k[len(prefix):]: v for k, v in tr.items() if k.startswith(prefix)}
 
 
 # Abschnitte im Dialog des allgemeinen Eintrags (flach gespeichert)
@@ -367,28 +353,18 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 str(user_input[CONF_AWAY_PROFILE]).strip()
             ):
                 errors["base"] = "away_profile_unknown"
-            elif cal_error := calendars.missing_profile(cal_values):
-                errors["base"] = cal_error
-            elif any(
-                cal_values.get(key) and not self._profile_exists(cal_values[key])
-                for key in (CONF_CAL_VACATION_PROFILE, CONF_CAL_SCHOOL_PROFILE, CONF_HOLIDAY_PROFILE)
-            ):
-                errors["base"] = "calendar_profile_unknown"
             else:
                 data = calendars.apply_to_options(user_input, cal_values)
-                # Weicht ein geänderter Kalender von der Zentrale ab? Dann kurz nachfragen.
+                # Weichen die Kalender dadurch neu von der Zentrale ab? Dann erst nachfragen.
                 hub = calendars.hub_values(self.hass)
-                if hub is not None:
-                    own_before = calendars.normalize(self.config_entry.options)
-                    keys = [
-                        k
-                        for k in calendars.CAL_FIELDS
-                        if calendars.differs(k, cal_values.get(k), own_before.get(k))
-                        and calendars.differs(k, cal_values.get(k), hub.get(k))
-                    ]
-                    if keys:
-                        self._pending = (data, keys, hub, cal_values)
-                        return await self.async_step_calendar_deviation()
+                own_before = calendars.normalize(self.config_entry.options)
+                if (
+                    hub is not None
+                    and calendars.key(cal_values) != calendars.key(own_before)
+                    and calendars.key(cal_values) != calendars.key(hub)
+                ):
+                    self._pending = (data, cal_values, hub)
+                    return await self.async_step_calendar_deviation()
                 return self.async_create_entry(title="", data=data)
 
         options = {**self.config_entry.options, **(user_input or {})}
@@ -490,8 +466,8 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                     {"collapsed": True},
                 ),
                 vol.Optional(SECTION_CALENDARS): section(
-                    vol.Schema(calendars.schema_fields(cal_form, profile_names)),
-                    {"collapsed": not calendars.clean({k: v for k, v in cal_form.items() if k != CONF_HOLIDAY_PLAN_DAY})},
+                    vol.Schema(calendars.schema_fields(self.hass, cal_form, profile_names)),
+                    {"collapsed": calendars.is_empty(cal_form)},
                 ),
                 vol.Optional(SECTION_ENERGY): section(
                     vol.Schema(
@@ -538,30 +514,23 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     async def async_step_calendar_deviation(self, user_input=None):
-        """Rückfrage: ein Kalender dieses Thermostats weicht damit von der Zentrale ab."""
-        data, keys, hub, cal_values = self._pending
-        if user_input is not None:
-            if user_input.get("choice") == "hub":
-                values = dict(cal_values)
-                for key in keys:
-                    values[key] = hub.get(key)
-                data = calendars.apply_to_options(data, values)
-            return self.async_create_entry(title="", data=data)
-        labels = await _calendar_labels(self.hass)
-        items = [(self.config_entry, k, cal_values.get(k), hub.get(k)) for k in keys]
-        return self.async_show_form(
+        """Rückfrage: die Kalender dieses Thermostats weichen damit von der Zentrale ab."""
+        _data, cal_values, hub = self._pending
+        return self.async_show_menu(
             step_id="calendar_deviation",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("choice", default="own"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=["own", "hub"], translation_key="deviation_own", mode=selector.SelectSelectorMode.LIST
-                        )
-                    )
-                }
-            ),
-            description_placeholders={"items": calendars.describe(self.hass, labels, items, against_current_hub=True)},
+            menu_options=["deviation_keep", "deviation_hub"],
+            description_placeholders={
+                "own": calendars.describe(self.hass, cal_values),
+                "hub": calendars.describe(self.hass, hub),
+            },
         )
+
+    async def async_step_deviation_keep(self, user_input=None):
+        return self.async_create_entry(title="", data=self._pending[0])
+
+    async def async_step_deviation_hub(self, user_input=None):
+        data, _cal_values, hub = self._pending
+        return self.async_create_entry(title="", data=calendars.apply_to_options(data, hub))
 
     def _profile_names(self) -> list[str]:
         coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
@@ -607,16 +576,16 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                     data[key] = value
             old_hub = calendars.normalize(opts)
             new_hub = calendars.from_input(cal_input) if isinstance(cal_input, dict) else old_hub
-            if cal_error := calendars.missing_profile(new_hub):
-                errors["base"] = cal_error
-            else:
-                data = calendars.apply_to_options(data, new_hub)
-                items = calendars.deviations(self.hass, old_hub, new_hub)
-                if items:
-                    self._pending = (data, old_hub, new_hub, items)
-                    return await self.async_step_calendar_distribute()
-                calendars.distribute(self.hass, old_hub, new_hub, keep_deviations=False)
+            data = calendars.apply_to_options(data, new_hub)
+            # Leer = jeder Thermostat behält seine Kalender; sonst bei Änderung verteilen
+            if calendars.key(new_hub) == calendars.key(old_hub) or calendars.is_empty(new_hub):
                 return self.async_create_entry(title="", data=data)
+            deviating = calendars.deviating(self.hass, old_hub, new_hub)
+            if deviating:
+                self._pending = (data, new_hub, deviating)
+                return await self.async_step_calendar_distribute()
+            calendars.distribute(self.hass, new_hub)
+            return self.async_create_entry(title="", data=data)
         hub_form = calendars.normalize(opts)
         names = calendars.profile_names(self.hass, calendars.thermostat_entries(self.hass))
         power = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power"))
@@ -644,8 +613,8 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                         default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
                     ): selector.BooleanSelector(),
                     vol.Optional(SECTION_CALENDARS): section(
-                        vol.Schema(calendars.schema_fields(hub_form, names)),
-                        {"collapsed": not calendars.clean({k: v for k, v in hub_form.items() if k != CONF_HOLIDAY_PLAN_DAY})},
+                        vol.Schema(calendars.schema_fields(self.hass, hub_form, names)),
+                        {"collapsed": False},
                     ),
                     vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": not has_costs}),
                 }
@@ -655,28 +624,27 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_calendar_distribute(self, user_input=None):
-        """Rückfrage: Thermostate mit abweichendem Kalender überschreiben oder behalten."""
-        data, old_hub, new_hub, items = self._pending
-        if user_input is not None:
-            keep = user_input.get("choice") == "keep"
-            calendars.distribute(self.hass, old_hub, new_hub, keep_deviations=keep)
-            return self.async_create_entry(title="", data=data)
-        labels = await _calendar_labels(self.hass)
-        return self.async_show_form(
+        """Rückfrage: Thermostate mit abweichenden Kalendern überschreiben oder behalten."""
+        _data, new_hub, deviating = self._pending
+        lines = [f"**{entry.title}**\n{calendars.describe(self.hass, own)}" for entry, own in deviating]
+        return self.async_show_menu(
             step_id="calendar_distribute",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("choice", default="overwrite"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=["overwrite", "keep"],
-                            translation_key="distribute_choice",
-                            mode=selector.SelectSelectorMode.LIST,
-                        )
-                    )
-                }
-            ),
-            description_placeholders={"items": calendars.describe(self.hass, labels, items)},
+            menu_options=["distribute_overwrite", "distribute_keep"],
+            description_placeholders={
+                "thermostats": "\n\n".join(lines),
+                "new": calendars.describe(self.hass, new_hub),
+            },
         )
+
+    async def async_step_distribute_overwrite(self, user_input=None):
+        data, new_hub, _deviating = self._pending
+        calendars.distribute(self.hass, new_hub)
+        return self.async_create_entry(title="", data=data)
+
+    async def async_step_distribute_keep(self, user_input=None):
+        data, new_hub, deviating = self._pending
+        calendars.distribute(self.hass, new_hub, keep={entry.entry_id for entry, _ in deviating})
+        return self.async_create_entry(title="", data=data)
 
     async def async_step_restore(self, user_input=None):
         """Tuya Local wiederherstellen: bestätigen und ausführen."""
