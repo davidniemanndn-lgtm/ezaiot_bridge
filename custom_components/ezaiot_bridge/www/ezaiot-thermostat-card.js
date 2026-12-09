@@ -377,7 +377,7 @@ const PZ_R = 120;
 // Prism: schlanke Linien-Symbole für Fenster und Türen (offen = Flügel schwenkt heraus)
 const PZ_CONTACT_SVG = {
   window: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M12 3.5v17M4.5 12h15"/>',
-  window_open: '<rect x="3.5" y="3.5" width="11" height="17" rx="2"/><path d="M9 3.5v17M3.5 12h11"/><path d="M14.5 3.5 20.5 6v12l-6 2.5z" fill="currentColor" fill-opacity=".18"/><path d="M14.5 12h6"/>',
+  window_open: '<rect x="3.5" y="3.5" width="12.5" height="17" rx="2"/><path d="M16 3.5 21 6v12l-5 2.5z" fill="currentColor" fill-opacity=".18"/><path d="M18.5 4.75v14.5M16 12h5"/>',
   door: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><circle cx="14.6" cy="12.5" r=".6" fill="currentColor"/>',
   door_open: '<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5M4 20.5h16"/><path d="M6.5 3.5 13 5.3v13.5l-6.5 1.7z" fill="currentColor" fill-opacity=".18"/><circle cx="11.3" cy="12.4" r=".6" fill="currentColor"/>',
 };
