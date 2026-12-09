@@ -32,7 +32,7 @@ const I18N = {
       holiday: "Feiertag: Plan von {day}",
     },
     cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
-    dial: { heating: "Heizen", idle: "Leerlauf", off: "Aus", minus: "Kälter", plus: "Wärmer", more: "Details" },
+    dial: { heating: "Heizen", idle: "Leerlauf", off: "Aus", minus: "Kälter", plus: "Wärmer", more: "Details", sched: "Zeitplan ein-/ausklappen" },
     wg: { title: "Wochenübersicht", now: "jetzt", tap: "Tag antippen zum Bearbeiten", preheat: "Vorheizen: {rate} °C/h" },
     rs: {
       chip_range: "Eingeschränkt: ±{r} °C",
@@ -184,7 +184,7 @@ const I18N = {
       holiday: "Holiday: plan of {day}",
     },
     cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
-    dial: { heating: "Heating", idle: "Idle", off: "Off", minus: "Cooler", plus: "Warmer", more: "Details" },
+    dial: { heating: "Heating", idle: "Idle", off: "Off", minus: "Cooler", plus: "Warmer", more: "Details", sched: "Show / hide schedule" },
     wg: { title: "Week overview", now: "now", tap: "Tap a day to edit it", preheat: "Pre-heating: {rate} °C/h" },
     rs: {
       chip_range: "Restricted: ±{r} °C",
@@ -848,7 +848,7 @@ class EzaiotThermostatCard extends HTMLElement {
         <div class="pz-head">
           <span class="pz-title"></span>
           <button type="button" class="pz-icon" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:thermostat"></ha-icon></button>
-          <button type="button" class="pz-more" title="${escapeHtml(tr.dial.more)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
+          <button type="button" class="pz-more${this._isScheduleCollapsed() ? "" : " rot"}" title="${escapeHtml(tr.dial.sched)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>
         </div>
         <div class="pz-ring">
           <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -1096,7 +1096,8 @@ class EzaiotThermostatCard extends HTMLElement {
       e.detail = detail;
       this.dispatchEvent(e);
     };
-    dial.querySelector(".pz-more").addEventListener("click", () => more({ entityId: this.config.entity }));
+    // Chevron oben rechts klappt den Zeitplan auf/zu (wie die Cover-Control-Karte)
+    dial.querySelector(".pz-more").addEventListener("click", () => this._toggleScheduleCollapsed());
     dial.querySelector(".pz-icon").addEventListener("click", () => more({ entityId: this.config.entity }));
     // Langer Druck in der Mitte wie bisher: Ziel -> Verlauf, Boden -> Bodensensor, sonst Details
     const knob = dial.querySelector(".pz-knob");
@@ -2630,19 +2631,41 @@ class EzaiotThermostatCard extends HTMLElement {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        /* Chevron oben rechts: erhabene runde Taste, klappt den Zeitplan auf/zu */
         .pz-more {
           position: absolute;
           right: 0;
           top: 0;
           width: 36px;
           height: 36px;
-          border: none;
+          padding: 0;
+          box-sizing: border-box;
+          border: 1.5px solid transparent;
           border-radius: 50%;
-          background: transparent;
+          background: var(--pz-surface);
+          box-shadow: var(--pz-raised);
           color: var(--pz-muted);
           cursor: pointer;
           display: grid;
           place-items: center;
+          -webkit-tap-highlight-color: transparent;
+          transition: box-shadow 0.2s, color 0.2s;
+        }
+        .pz-more:hover {
+          color: var(--pz-text);
+        }
+        .pz-more:active {
+          box-shadow: var(--pz-inset);
+        }
+        .pz-more ha-icon {
+          --mdc-icon-size: 20px;
+          transition: transform 0.25s;
+        }
+        .pz-more.rot ha-icon {
+          transform: rotate(180deg);
+        }
+        ha-card.restricted .pz-more {
+          display: none;
         }
         /* rundes Thermostat-Symbol oben links (wie die Clage-Karte): erhaben, beim Heizen
            eingedrückt mit farbigem Rand */
@@ -3090,6 +3113,7 @@ class EzaiotThermostatCard extends HTMLElement {
   _applyScheduleCollapsed(collapsed) {
     const panel = this.shadowRoot.querySelector("#schedule-panel");
     if (panel) panel.classList.toggle("collapsed", collapsed);
+    this.shadowRoot.querySelector(".pz-more")?.classList.toggle("rot", !collapsed);
   }
 
   _toggleScheduleCollapsed() {

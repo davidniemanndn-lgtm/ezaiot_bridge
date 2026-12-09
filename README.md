@@ -249,7 +249,7 @@ In the card editor, **Design** switches the thermostat card between:
   - **Dark** uses the card colour of your dashboard theme (in the default theme a neutral graphite grey), slightly lighter at the top, so the card blends in with your other cards.
   - **Light** uses a bright frosted surface with soft shadows.
 
-  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). A small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details; the ⋮ button opens the details too.
+  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). A small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details.
 
   <p align="center">
     <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-ring.png" alt="Prism dial: green while idle, orange while heating" width="560">
@@ -257,7 +257,7 @@ In the card editor, **Design** switches the thermostat card between:
 
   The dial is built like the card of the [CLAGE WLAN](https://github.com/davidniemanndn-lgtm/clage_wlan) integration: a wide ring in a dark groove with a fine scale, and a centre disc that is lighter at the top. The **ring colour** shows what the thermostat is doing: **green** while idle and **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*. The ring has no glow effects, so it looks the same on a PC, on Android and on an iPhone.
 
-  A round **thermostat button** at the top left opens the thermostat details (like the ⋮ button). While heating it is pressed in with an orange edge. Active mode buttons get a slightly stronger edge.
+  A round **thermostat button** at the top left opens the thermostat details. The round **arrow button** at the top right opens and closes the schedule section (like the card of [Cover Control & Schedule](https://github.com/davidniemanndn-lgtm/cover_control_schedule)); it points up while the schedule is open. With a restricted card it is hidden. While heating it is pressed in with an orange edge. Active mode buttons get a slightly stronger edge.
 
   **Windows and doors** are shown as round buttons in an inset frame that is as wide as the mode buttons below, with the name underneath. A closed contact is raised, an open one is pressed in with an orange edge and orange text, and the icon changes: the window sash swings into the room, the door leaf swings open. Doors come before windows. Long names are shortened with "…". A long press opens the sensor details. Without contacts the frame is hidden. The window shut-off countdown is never shown in the frame but in the dial instead of *Idle*.
 
