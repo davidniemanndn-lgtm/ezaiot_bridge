@@ -99,12 +99,12 @@
             "name": "Heizdauer und Energie (optional)",
             "description": "Alles hier ist standardmäßig aus.",
             "data": {
-              "track_heating": "Sensor „Heizdauer heute“",
+              "track_heating": "Sensoren für die Heizdauer",
               "heater_power": "Leistung der Heizung"
             },
             "data_description": {
-              "track_heating": "Zählt, wie lange das Thermostat heute geheizt hat (aus „hvac_action“). Wird um Mitternacht auf 0 gesetzt.",
-              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. 0 = aus."
+              "track_heating": "Legt Sensoren für die Heizdauer an: heute, gestern, diese Woche (ab Montag), diesen Monat und dieses Jahr (aus „hvac_action“).",
+              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. Mit einem Strompreis im Eintrag „EZAIoT Bridge“ (Konfigurieren → Heizkosten) kommen Kosten-Sensoren dazu. 0 = aus."
             }
           },
           "preheat": {
@@ -137,6 +137,26 @@
         },
         "data_description": {
           "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten."
+        },
+        "sections": {
+          "costs": {
+            "name": "Heizkosten (optional)",
+            "description": "Gilt für alle Thermostate mit eingestellter Heizleistung. Die Kosten sind eine Schätzung: Heizleistung × Heizdauer × Strompreis zum jeweiligen Zeitpunkt. Sie weichen vom tatsächlichen Verbrauch ab (die Heizung zieht nicht immer die volle Leistung, der PV-Anteil ist geschätzt).",
+            "data": {
+              "energy_price": "Strompreis (Netz)",
+              "energy_price_entity": "Strompreis aus Sensor",
+              "feed_in_tariff": "Einspeisevergütung",
+              "pv_power_entity": "PV-Leistung",
+              "house_power_entity": "Hausverbrauch"
+            },
+            "data_description": {
+              "energy_price": "Fester Preis in ct/kWh. Leer oder 0 = keine Kosten (außer mit Preis-Sensor).",
+              "energy_price_entity": "Optional, z. B. ein dynamischer Tarif. Hat Vorrang vor dem festen Preis. Einheit €/kWh oder ct/kWh.",
+              "feed_in_tariff": "Selbst genutzter PV-Strom wird mit diesem Wert berechnet (entgangene Vergütung). 0 = PV-Strom kostet nichts.",
+              "pv_power_entity": "Aktuelle Leistung der PV-Anlage (W oder kW), z. B. aus der Kostal-Integration. Ohne PV-Anlage leer lassen.",
+              "house_power_entity": "Aktueller Verbrauch des Hauses (W oder kW). Der PV-Anteil ist PV-Leistung ÷ Hausverbrauch (höchstens 100 %)."
+            }
+          }
         }
       },
       "restore": {
@@ -317,6 +337,33 @@
             "name": "Hardware-Stand"
           }
         }
+      },
+      "heating_time_yesterday": {
+        "name": "Heizdauer gestern"
+      },
+      "heating_time_week": {
+        "name": "Heizdauer diese Woche"
+      },
+      "heating_time_month": {
+        "name": "Heizdauer diesen Monat"
+      },
+      "heating_time_year": {
+        "name": "Heizdauer dieses Jahr"
+      },
+      "heating_cost_today": {
+        "name": "Heizkosten heute"
+      },
+      "heating_cost_yesterday": {
+        "name": "Heizkosten gestern"
+      },
+      "heating_cost_week": {
+        "name": "Heizkosten diese Woche"
+      },
+      "heating_cost_month": {
+        "name": "Heizkosten diesen Monat"
+      },
+      "heating_cost_year": {
+        "name": "Heizkosten dieses Jahr"
       }
     }
   },

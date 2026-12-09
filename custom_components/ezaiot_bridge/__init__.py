@@ -25,6 +25,7 @@ from .codec import (
     encode_dp106,
 )
 from .const import (
+    COST_KEYS,
     CONF_KIND,
     CONF_TUYA_PATCH,
     DEFAULT_TUYA_PATCH,
@@ -255,7 +256,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("Anpassungen für Tuya Local konnten nicht geprüft werden")
     if _is_general(entry):
         # Nur Status-Sensoren (Dienst-Gerät), kein Thermostat
-        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+        entry.async_on_unload(entry.add_update_listener(_async_general_options_updated))
         await hass.config_entries.async_forward_entry_setups(entry, GENERAL_PLATFORMS)
         return True
     coordinator = EzaiotBridgeCoordinator(hass, entry)
@@ -306,6 +307,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Lädt die Integration neu, wenn die Optionen (Kontakte, Verzögerungen, Boost) geändert wurden."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def _async_general_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Allgemeine Optionen geändert: neu laden, Thermostate nur, wenn sich die Heizkosten geändert haben."""
+    costs = {k: entry.options.get(k) for k in COST_KEYS}
+    previous = hass.data.setdefault(DOMAIN, {}).get("_general_costs")
+    hass.data[DOMAIN]["_general_costs"] = costs
+    await hass.config_entries.async_reload(entry.entry_id)
+    if previous is not None and previous == costs:
+        return
+    for other in hass.config_entries.async_entries(DOMAIN):
+        if other.entry_id != entry.entry_id and not _is_general(other) and other.state.recoverable:
+            hass.async_create_task(hass.config_entries.async_reload(other.entry_id))
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

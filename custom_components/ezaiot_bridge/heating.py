@@ -1,7 +1,7 @@
-"""Heizdauer und geschätzte Energie aus hvac_action des Thermostats (standardmäßig aus)."""
+"""Heizdauer, geschätzte Energie und Heizkosten aus hvac_action des Thermostats (standardmäßig aus)."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Callable
 
 from homeassistant.config_entries import ConfigEntry
@@ -14,18 +14,112 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_HEATER_POWER, CONF_TRACK_HEATING, DEFAULT_HEATER_POWER, DOMAIN
+from .const import (
+    CONF_FEED_IN,
+    CONF_HEATER_POWER,
+    CONF_HOUSE_POWER,
+    CONF_PRICE,
+    CONF_PRICE_ENTITY,
+    CONF_PV_POWER,
+    CONF_TRACK_HEATING,
+    DEFAULT_HEATER_POWER,
+    DOMAIN,
+    KIND_GENERAL,
+    CONF_KIND,
+)
 
 STORAGE_VERSION = 1
 REFRESH = timedelta(minutes=1)
+# Zeiträume der Sensoren: heute, gestern (abgeschlossen), Woche (ab Montag), Monat, Jahr
+PERIODS = ("today", "yesterday", "week", "month", "year")
+
+
+def _period_keys(day: date) -> dict[str, str]:
+    iso = day.isocalendar()
+    return {
+        "today": day.isoformat(),
+        "week": f"{iso[0]}-W{iso[1]:02d}",
+        "month": f"{day.year}-{day.month:02d}",
+        "year": str(day.year),
+    }
+
+
+def period_start(period: str, day: date) -> date:
+    """Erster Tag eines Zeitraums (für last_reset)."""
+    if period == "yesterday":
+        return day - timedelta(days=1)
+    if period == "week":
+        return day - timedelta(days=day.weekday())
+    if period == "month":
+        return day.replace(day=1)
+    if period == "year":
+        return day.replace(month=1, day=1)
+    return day
+
+
+def _general_options(hass: HomeAssistant) -> dict:
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.data.get(CONF_KIND) == KIND_GENERAL:
+            return dict(entry.options)
+    return {}
+
+
+def _float(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _power_w(hass: HomeAssistant, entity_id: str | None) -> float | None:
+    """Leistung eines Sensors in Watt (W oder kW)."""
+    if not entity_id:
+        return None
+    state = hass.states.get(entity_id)
+    value = _float(state.state) if state else None
+    if value is None:
+        return None
+    unit = str(state.attributes.get("unit_of_measurement") or "").lower()
+    if unit == "kw":
+        value *= 1000
+    elif unit == "mw":
+        value *= 1_000_000
+    return value
+
+
+def price_info(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Aktueller Strompreis in €/kWh (Netz, PV-Wert, PV-Anteil) oder None, wenn keine Kosten eingestellt sind."""
+    opts = _general_options(hass)
+    grid = None
+    if opts.get(CONF_PRICE_ENTITY):
+        state = hass.states.get(opts[CONF_PRICE_ENTITY])
+        value = _float(state.state) if state else None
+        if value is not None:
+            unit = str(state.attributes.get("unit_of_measurement") or "").lower()
+            # ct/kWh oder Cent: in € umrechnen
+            grid = value / 100 if "ct" in unit or "cent" in unit else value
+    if grid is None:
+        fixed = _float(opts.get(CONF_PRICE))
+        if fixed and fixed > 0:
+            grid = fixed / 100
+    if grid is None:
+        return None
+    feed_in = max(0.0, _float(opts.get(CONF_FEED_IN)) or 0.0) / 100
+    share = 0.0
+    pv = _power_w(hass, opts.get(CONF_PV_POWER))
+    house = _power_w(hass, opts.get(CONF_HOUSE_POWER))
+    if pv is not None and house is not None and house > 0:
+        share = max(0.0, min(1.0, pv / house))
+    return {"grid": grid, "feed_in": feed_in, "pv_share": share, "price": (1 - share) * grid + share * feed_in}
 
 
 class HeatingTracker:
     """Zählt, wie lange das Thermostat heizt (hvac_action = heating).
 
-    - Heizdauer heute: wird um Mitternacht auf 0 gesetzt.
+    - Heizdauer und Kosten je Zeitraum: heute, gestern, Woche, Monat, Jahr.
     - Energie: Heizdauer × eingestellte Leistung, nur steigend (für das Energie-Dashboard).
-    Beides wird gespeichert und übersteht einen Neustart.
+    - Kosten: Energie × Strompreis zum jeweiligen Zeitpunkt (mit PV-Anteil, siehe price_info).
+    Alles wird gespeichert und übersteht einen Neustart.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, climate_entity: str) -> None:
@@ -39,8 +133,12 @@ class HeatingTracker:
         self.track_time = bool(options.get(CONF_TRACK_HEATING, False))
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.heating.{entry.entry_id}")
         self.day: str | None = None
-        self.today_seconds = 0.0
         self.energy_kwh = 0.0
+        # je Zeitraum: Sekunden und Kosten (€); "keys" merkt sich, zu welchem Tag/Woche/... sie gehören
+        self.seconds: dict[str, float] = dict.fromkeys(PERIODS, 0.0)
+        self.costs: dict[str, float] = dict.fromkeys(PERIODS, 0.0)
+        self.keys: dict[str, str] = {}
+        self.last_price: dict[str, Any] | None = None
         self._since: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._listeners: list[Callable[[], None]] = []
@@ -48,6 +146,10 @@ class HeatingTracker:
     @property
     def enabled(self) -> bool:
         return self.track_time or self.power > 0
+
+    @property
+    def today_seconds(self) -> float:
+        return self.seconds["today"]
 
     # ------------------------------------------------------------------ Listener
     def add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
@@ -63,11 +165,15 @@ class HeatingTracker:
         if not self.enabled:
             return
         data = await self._store.async_load() or {}
-        today = dt_util.now().date().isoformat()
-        self.day = data.get("day") or today
-        self.today_seconds = float(data.get("today_seconds", 0.0)) if self.day == today else 0.0
-        self.day = today
         self.energy_kwh = float(data.get("energy_kwh", 0.0))
+        self.seconds.update({k: float(v) for k, v in (data.get("seconds") or {}).items() if k in PERIODS})
+        self.costs.update({k: float(v) for k, v in (data.get("costs") or {}).items() if k in PERIODS})
+        self.keys = dict(data.get("keys") or {})
+        # ältere Speicherstände: nur "day" und "today_seconds"
+        if not self.keys and data.get("day"):
+            self.keys = {"today": data["day"]}
+            self.seconds["today"] = float(data.get("today_seconds", 0.0))
+        self._roll(dt_util.now().date())
         if self._is_heating():
             self._since = dt_util.utcnow()
         self._unsubs.append(
@@ -88,6 +194,33 @@ class HeatingTracker:
             unsub()
         self._unsubs.clear()
 
+    # ------------------------------------------------------------------ Zeiträume
+    def _roll(self, today: date) -> bool:
+        """Neuer Tag/Woche/Monat/Jahr: Zähler zurücksetzen, heute wird zu gestern."""
+        keys = _period_keys(today)
+        changed = False
+        old_day = self.keys.get("today")
+        if old_day != keys["today"]:
+            yesterday = (today - timedelta(days=1)).isoformat()
+            if old_day == yesterday:
+                self.seconds["yesterday"] = self.seconds["today"]
+                self.costs["yesterday"] = self.costs["today"]
+            else:
+                self.seconds["yesterday"] = self.costs["yesterday"] = 0.0
+            self.seconds["today"] = self.costs["today"] = 0.0
+            changed = True
+        for period in ("week", "month", "year"):
+            if self.keys.get(period) != keys[period]:
+                # ältere Speicherstände ohne Schlüssel: Werte des Tages als Anfang übernehmen
+                start = self.seconds["today"] if not self.keys.get(period) else 0.0
+                start_cost = self.costs["today"] if not self.keys.get(period) else 0.0
+                self.seconds[period] = start
+                self.costs[period] = start_cost
+                changed = True
+        self.keys = {**keys}
+        self.day = keys["today"]
+        return changed
+
     # ------------------------------------------------------------------ Zählen
     def _is_heating(self) -> bool:
         state = self.hass.states.get(self.climate_entity)
@@ -99,13 +232,26 @@ class HeatingTracker:
         now = dt_util.utcnow()
         seconds = max(0.0, (now - self._since).total_seconds())
         self._since = now
-        self.today_seconds += seconds
-        self.energy_kwh += seconds / 3600 * self.power / 1000
+        kwh = seconds / 3600 * self.power / 1000
+        self.energy_kwh += kwh
+        info = price_info(self.hass) if self.power > 0 else None
+        self.last_price = info
+        cost = kwh * info["price"] if info else 0.0
+        for period in ("today", "week", "month", "year"):
+            self.seconds[period] += seconds
+            self.costs[period] += cost
         self._save()
 
     def _save(self) -> None:
         self._store.async_delay_save(
-            lambda: {"day": self.day, "today_seconds": self.today_seconds, "energy_kwh": self.energy_kwh},
+            lambda: {
+                "day": self.day,
+                "today_seconds": self.seconds["today"],
+                "energy_kwh": self.energy_kwh,
+                "seconds": self.seconds,
+                "costs": self.costs,
+                "keys": self.keys,
+            },
             30,
         )
 
@@ -124,12 +270,14 @@ class HeatingTracker:
         if self._since is not None:
             self._flush()
             self._notify()
+        elif self.power > 0:
+            # Preis auch ohne Heizen aktuell halten (Anzeige in den Attributen)
+            self.last_price = price_info(self.hass)
 
     @callback
     def _midnight(self, _now: Any = None) -> None:
         self._flush()
-        self.today_seconds = 0.0
-        self.day = dt_util.now().date().isoformat()
+        self._roll(dt_util.now().date())
         self._save()
         self._notify()
 
@@ -139,9 +287,19 @@ class HeatingTracker:
             return 0.0
         return max(0.0, (dt_util.utcnow() - self._since).total_seconds())
 
+    def hours(self, period: str) -> float:
+        running = self._running_seconds() if period != "yesterday" else 0.0
+        return round((self.seconds[period] + running) / 3600, 4)
+
+    def cost(self, period: str) -> float:
+        running = 0.0
+        if period != "yesterday" and self.last_price:
+            running = self._running_seconds() / 3600 * self.power / 1000 * self.last_price["price"]
+        return round(self.costs[period] + running, 4)
+
     @property
     def today_hours(self) -> float:
-        return round((self.today_seconds + self._running_seconds()) / 3600, 4)
+        return self.hours("today")
 
     @property
     def energy(self) -> float:
@@ -150,3 +308,9 @@ class HeatingTracker:
     @property
     def heating(self) -> bool:
         return self._since is not None
+
+    @property
+    def costs_enabled(self) -> bool:
+        """Kosten-Sensoren: Leistung eingestellt und im allgemeinen Eintrag ein Preis (fest oder Sensor)."""
+        opts = _general_options(self.hass)
+        return self.power > 0 and bool(opts.get(CONF_PRICE_ENTITY) or (_float(opts.get(CONF_PRICE)) or 0) > 0)
