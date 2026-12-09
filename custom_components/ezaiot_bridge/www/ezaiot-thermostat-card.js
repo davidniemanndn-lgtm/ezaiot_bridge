@@ -2601,12 +2601,21 @@ class EzaiotThermostatCard extends HTMLElement {
           --pz-tone: var(--pz-accent);
           --pz-tone-2: var(--pz-accent-2);
         }
+        /* Schein: weicher CSS-Filter (PC, Android). Safari/iPhone zeichnet Filter an
+           SVG-Elementen unsauber, dort übernehmen die .pz-glow-Bahnen (siehe @supports). */
         .pz-arc {
           stroke: var(--pz-tone);
           stroke-width: 13;
-          transition: stroke-dasharray 0.25s ease, stroke 0.4s;
+          opacity: 0.8;
+          filter: drop-shadow(0 0 4px var(--pz-tone));
+          transition: stroke-dasharray 0.25s ease, stroke 0.4s, opacity 0.3s, filter 0.3s;
+        }
+        .pz-dial.heating .pz-arc {
+          opacity: 1;
+          filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.85)) drop-shadow(0 0 16px rgba(249, 115, 22, 0.45));
         }
         .pz-glow {
+          display: none;
           stroke: var(--pz-tone);
           transition: stroke-dasharray 0.25s ease, stroke 0.4s, opacity 0.4s, stroke-width 0.4s;
         }
@@ -2642,16 +2651,38 @@ class EzaiotThermostatCard extends HTMLElement {
           transition: none;
         }
         .pz-handle-halo {
+          display: none;
           fill: var(--pz-tone);
           opacity: 0.28;
           transition: fill 0.4s;
         }
         .pz-handle-outer {
           fill: #fff;
+          filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px var(--pz-tone));
         }
         .pz-handle-inner {
           fill: var(--pz-tone-2);
           transition: fill 0.4s;
+        }
+        /* nur Apple-WebKit (iPhone/iPad in jedem Browser und der Companion-App, Safari am Mac) */
+        @supports (font: -apple-system-body) {
+          .pz-glow {
+            display: inline;
+          }
+          .pz-arc,
+          .pz-dial.heating .pz-arc {
+            opacity: 1;
+            filter: none;
+          }
+          .pz-cur {
+            filter: none;
+          }
+          .pz-handle-outer {
+            filter: none;
+          }
+          .pz-handle-halo {
+            display: inline;
+          }
         }
         .pz-knob {
           position: absolute;
