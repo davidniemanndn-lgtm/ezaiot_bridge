@@ -191,6 +191,13 @@ class ProfileManager:
         self.running = data.get("running")
         self.boost = data.get("boost")
         self.custom = {**DEFAULT_CUSTOM, **(data.get("custom") or {})}
+        # Boost-Dauer/-Temperatur: im Zeitplan einstellbar (Number-Entitäten), sonst aus den Optionen
+        boost_settings = data.get("boost_settings") or {}
+        try:
+            self.boost_duration = int(boost_settings.get("duration", self.boost_duration))
+            self.boost_temperature = float(boost_settings.get("temperature", self.boost_temperature))
+        except (TypeError, ValueError):
+            pass
 
         self._unsubs.append(
             async_track_state_change_event(self.hass, [self.climate_entity], self._on_climate_change)
@@ -239,6 +246,16 @@ class ProfileManager:
             unsub()
         self._unsubs.clear()
 
+    @callback
+    def set_boost_settings(self, duration: float | None = None, temperature: float | None = None) -> None:
+        """Boost-Dauer (min) und -Temperatur (°C) für künftige Boosts (Number-Entitäten im Zeitplan)."""
+        if duration is not None:
+            self.boost_duration = int(max(5, min(240, round(float(duration)))))
+        if temperature is not None:
+            self.boost_temperature = float(max(10.0, min(35.0, round(float(temperature) * 2) / 2)))
+        self._save()
+        self._notify()
+
     # ------------------------------------------------------------------ Hilfen
     def _save(self) -> None:
         self._store.async_delay_save(
@@ -248,6 +265,7 @@ class ProfileManager:
                 "running": self.running,
                 "boost": self.boost,
                 "custom": self.custom,
+                "boost_settings": {"duration": self.boost_duration, "temperature": self.boost_temperature},
             },
             1,
         )
