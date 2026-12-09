@@ -44,6 +44,7 @@ from .auto_profiles import AutoProfiles
 from .contact_guard import ContactGuard
 from .health import HealthCheck
 from .heating import HeatingTracker
+from .calendars import normalize as normalize_calendars, rule_profiles
 from .holidays import HolidayPlans
 from .preheat import PreheatLearner
 from .notifier import Notifier
@@ -290,6 +291,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(coordinator.preheat.async_stop)
     await coordinator.profiles.async_start()
     entry.async_on_unload(coordinator.profiles.async_stop)
+    # Profile aus den Kalender-Regeln, die es noch nicht gibt, anlegen (Kopie des Grundprofils)
+    coordinator.profiles.ensure_profiles(rule_profiles(normalize_calendars(entry.options)))
     await coordinator.auto_profiles.async_start()
     entry.async_on_unload(coordinator.auto_profiles.async_stop)
     await coordinator.heating.async_start()

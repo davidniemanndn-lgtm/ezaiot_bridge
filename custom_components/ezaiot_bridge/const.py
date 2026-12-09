@@ -78,7 +78,7 @@ CONF_HOLIDAY_CALENDARS = "holiday_calendars"
 # Kalender, deren Termine immer ein festes Profil wählen (z. B. Schulferien -> „Ferien“)
 CONF_CALENDAR_FIXED = "calendar_fixed_entities"
 CONF_CALENDAR_FIXED_PROFILE = "calendar_fixed_profile"
-# Kalender-Regeln (wie Cover Control & Schedule): Urlaub, Ferien, Feiertage mit Profil.
+# Ältere Kalender-Felder (Urlaub, Ferien, Feiertage mit Profil), gehen in den Kalender-Regeln auf.
 # Im allgemeinen Eintrag festgelegt und an alle Thermostate verteilt (jedes hat eine Kopie).
 CONF_CAL_VACATION = "calendar_vacation_entities"
 CONF_CAL_VACATION_PROFILE = "calendar_vacation_profile"
@@ -86,6 +86,8 @@ CONF_CAL_SCHOOL = "calendar_school_entities"
 CONF_CAL_SCHOOL_PROFILE = "calendar_school_profile"
 CONF_HOLIDAY_PROFILE = "holiday_profile"
 SECTION_CALENDARS = "calendars"
+# Liste {"calendar": entity_id, "target": "profile:Name" | "weekday:0..6"}
+CONF_CALENDAR_RULES = "calendar_rules"
 
 # Heizdauer und Energie (Optionen, standardmäßig aus)
 CONF_TRACK_HEATING = "track_heating"

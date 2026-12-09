@@ -1,4 +1,8 @@
-"""Kalender-Regeln: Felder, Formular und Verteilung aus dem allgemeinen Eintrag an alle Thermostate."""
+"""Kalender-Regeln: Liste „Kalender → Profil oder Plan eines Wochentags“.
+
+Die Regeln stehen in jedem Thermostat. Der Eintrag „EZAIoT Bridge“ (Dienst) kann sie
+zentral festlegen; beim Speichern werden sie in alle Thermostate eingetragen.
+"""
 from __future__ import annotations
 
 from typing import Any
@@ -17,6 +21,7 @@ from .const import (
     CONF_CALENDAR_ENTITY,
     CONF_CALENDAR_FIXED,
     CONF_CALENDAR_FIXED_PROFILE,
+    CONF_CALENDAR_RULES,
     CONF_HOLIDAY_CALENDARS,
     CONF_HOLIDAY_PLAN_DAY,
     CONF_HOLIDAY_PROFILE,
@@ -27,24 +32,28 @@ from .const import (
     KIND_GENERAL,
 )
 
-# Reihenfolge im Formular: Urlaub, Ferien, Feiertage, dann Termin = Profilname
-CAL_FIELDS = (
+# Felder im Abschnitt „Kalender“ (werden zentral verteilt)
+CAL_FIELDS = (CONF_CALENDAR_RULES, CONF_CALENDAR_ENTITY, CONF_HOLIDAY_SENSOR, CONF_HOLIDAY_PLAN_DAY)
+# Ältere Einstellungen, die in den Regeln aufgehen
+OLD_FIELDS = (
     CONF_CAL_VACATION,
     CONF_CAL_VACATION_PROFILE,
     CONF_CAL_SCHOOL,
     CONF_CAL_SCHOOL_PROFILE,
     CONF_HOLIDAY_CALENDARS,
-    CONF_HOLIDAY_SENSOR,
-    CONF_HOLIDAY_PLAN_DAY,
     CONF_HOLIDAY_PROFILE,
-    CONF_CALENDAR_ENTITY,
+    CONF_CALENDAR_FIXED,
+    CONF_CALENDAR_FIXED_PROFILE,
 )
-MULTI = (CONF_CAL_VACATION, CONF_CAL_SCHOOL, CONF_HOLIDAY_CALENDARS, CONF_CALENDAR_ENTITY)
-# Paare Kalender -> Profil, die gemeinsam gelten
-PROFILE_OF = {
-    CONF_CAL_VACATION: CONF_CAL_VACATION_PROFILE,
-    CONF_CAL_SCHOOL: CONF_CAL_SCHOOL_PROFILE,
-}
+
+WEEKDAYS_DE = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+WEEKDAYS_EN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+SUGGESTED_DE = ("Urlaub", "Ferien", "Feiertag")
+SUGGESTED_EN = ("Vacation", "School holidays", "Holiday")
+
+
+def german(hass: HomeAssistant) -> bool:
+    return str(hass.config.language or "").startswith("de")
 
 
 def as_list(value: Any) -> list[str]:
@@ -55,51 +64,110 @@ def as_list(value: Any) -> list[str]:
     return [str(v) for v in value if v]
 
 
+def normalize_target(value: Any) -> str | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.startswith("weekday:"):
+        day = text.split(":", 1)[1]
+        return f"weekday:{int(day)}" if day.isdigit() and 0 <= int(day) <= 6 else None
+    if text.startswith("profile:"):
+        name = text.split(":", 1)[1].strip()
+        return f"profile:{name}" if name else None
+    return f"profile:{text}"  # eigener Wert im Auswahlfeld = Profilname
+
+
+def normalize_rules(raw: Any) -> list[dict[str, str]]:
+    rules: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        calendar = str(item.get("calendar") or "").strip()
+        target = normalize_target(item.get("target"))
+        if not calendar.startswith("calendar.") or not target:
+            continue
+        key = (calendar, target.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        rule = {"calendar": calendar, "target": target}
+        if item.get("icon"):
+            rule["icon"] = str(item["icon"])
+        rules.append(rule)
+    return rules
+
+
+def _migrated_rules(opts: dict) -> list[dict[str, str]]:
+    """Regeln aus den älteren Feldern (Urlaub, Ferien, festes Profil, Feiertage)."""
+    raw: list[dict[str, str]] = []
+    pairs = (
+        (CONF_CAL_VACATION, CONF_CAL_VACATION_PROFILE),
+        (CONF_CAL_SCHOOL, CONF_CAL_SCHOOL_PROFILE),
+        (CONF_CALENDAR_FIXED, CONF_CALENDAR_FIXED_PROFILE),
+    )
+    for cal_key, profile_key in pairs:
+        profile = str(opts.get(profile_key) or "").strip()
+        if profile:
+            raw += [{"calendar": c, "target": f"profile:{profile}"} for c in as_list(opts.get(cal_key))]
+    plan_day = str(opts.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
+    holiday_profile = str(opts.get(CONF_HOLIDAY_PROFILE) or "").strip()
+    for c in as_list(opts.get(CONF_HOLIDAY_CALENDARS)):
+        raw.append({"calendar": c, "target": f"weekday:{plan_day}"})
+        if holiday_profile:
+            raw.append({"calendar": c, "target": f"profile:{holiday_profile}"})
+    return normalize_rules(raw)
+
+
 def normalize(options: dict) -> dict[str, Any]:
-    """Kalender-Werte eines Eintrags (ältere Optionen: festes Profil -> Ferien)."""
+    """Kalender-Einstellungen eines Eintrags (ältere Felder werden übernommen)."""
     opts = dict(options)
-    if not opts.get(CONF_CAL_SCHOOL) and opts.get(CONF_CALENDAR_FIXED):
-        opts[CONF_CAL_SCHOOL] = opts.get(CONF_CALENDAR_FIXED)
-        opts[CONF_CAL_SCHOOL_PROFILE] = opts.get(CONF_CALENDAR_FIXED_PROFILE)
-    values: dict[str, Any] = {}
-    for key in CAL_FIELDS:
-        value = opts.get(key)
-        if key in MULTI:
-            value = as_list(value)
-        elif key == CONF_HOLIDAY_PLAN_DAY:
-            value = str(value) if value not in (None, "") else None
-        else:
-            value = str(value).strip() if value not in (None, "") else None
-        values[key] = value
-    return values
+    if CONF_CALENDAR_RULES in opts:
+        rules = normalize_rules(opts.get(CONF_CALENDAR_RULES))
+    else:
+        rules = _migrated_rules(opts)
+    plan_day = str(opts.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
+    return {
+        CONF_CALENDAR_RULES: rules,
+        CONF_CALENDAR_ENTITY: as_list(opts.get(CONF_CALENDAR_ENTITY)),
+        CONF_HOLIDAY_SENSOR: str(opts.get(CONF_HOLIDAY_SENSOR) or "").strip() or None,
+        CONF_HOLIDAY_PLAN_DAY: plan_day if plan_day.isdigit() and int(plan_day) <= 6 else DEFAULT_HOLIDAY_PLAN_DAY,
+    }
 
 
-def comparable(key: str, value: Any) -> Any:
-    if key in MULTI:
-        return tuple(sorted(as_list(value)))
-    if key == CONF_HOLIDAY_PLAN_DAY:
-        return str(value) if value not in (None, "") else str(DEFAULT_HOLIDAY_PLAN_DAY)
-    if isinstance(value, str):
-        return value.strip().casefold() or None
-    return value or None
+def key(values: dict[str, Any]) -> tuple:
+    """Zum Vergleichen (ohne Symbole, Profilnamen ohne Groß-/Kleinschreibung)."""
+    return (
+        tuple((r["calendar"], r["target"].casefold()) for r in values.get(CONF_CALENDAR_RULES) or []),
+        tuple(sorted(as_list(values.get(CONF_CALENDAR_ENTITY)))),
+        values.get(CONF_HOLIDAY_SENSOR) or None,
+        str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY) if values.get(CONF_HOLIDAY_SENSOR) else None,
+    )
 
 
-def differs(key: str, a: Any, b: Any) -> bool:
-    return comparable(key, a) != comparable(key, b)
-
-
-def clean(values: dict[str, Any]) -> dict[str, Any]:
-    """Leere Werte weglassen (werden aus den Optionen entfernt)."""
-    return {k: v for k, v in values.items() if v not in (None, "", [])}
+def is_empty(values: dict[str, Any]) -> bool:
+    return not (values.get(CONF_CALENDAR_RULES) or values.get(CONF_CALENDAR_ENTITY) or values.get(CONF_HOLIDAY_SENSOR))
 
 
 def apply_to_options(options: dict, values: dict[str, Any]) -> dict:
-    """Kalender-Werte in die Optionen eines Thermostats schreiben (alte Schlüssel entfernen)."""
-    data = {k: v for k, v in options.items() if k not in CAL_FIELDS}
-    data.pop(CONF_CALENDAR_FIXED, None)
-    data.pop(CONF_CALENDAR_FIXED_PROFILE, None)
-    data.update(clean(values))
+    """Kalender-Einstellungen in Optionen schreiben (ältere Felder entfernen)."""
+    data = {k: v for k, v in options.items() if k not in CAL_FIELDS and k not in OLD_FIELDS}
+    data[CONF_CALENDAR_RULES] = list(values.get(CONF_CALENDAR_RULES) or [])
+    if values.get(CONF_CALENDAR_ENTITY):
+        data[CONF_CALENDAR_ENTITY] = list(values[CONF_CALENDAR_ENTITY])
+    if values.get(CONF_HOLIDAY_SENSOR):
+        data[CONF_HOLIDAY_SENSOR] = values[CONF_HOLIDAY_SENSOR]
+    data[CONF_HOLIDAY_PLAN_DAY] = str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
     return data
+
+
+def from_input(section_input: dict) -> dict[str, Any]:
+    """Werte aus dem Formular-Abschnitt (fehlende Felder = leer)."""
+    return normalize({k: section_input.get(k) for k in CAL_FIELDS} | {CONF_CALENDAR_RULES: section_input.get(CONF_CALENDAR_RULES) or []})
+
+
+def rule_profiles(values: dict[str, Any]) -> list[str]:
+    return [r["target"].split(":", 1)[1] for r in values.get(CONF_CALENDAR_RULES) or [] if r["target"].startswith("profile:")]
 
 
 def general_entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -114,12 +182,12 @@ def thermostat_entries(hass: HomeAssistant) -> list[ConfigEntry]:
 
 
 def hub_values(hass: HomeAssistant) -> dict[str, Any] | None:
-    """Kalender-Werte der Zentrale (allgemeiner Eintrag) oder None, wenn dort nichts festgelegt ist."""
+    """Kalender der Zentrale (Eintrag „EZAIoT Bridge“) oder None, wenn dort nichts festgelegt ist."""
     entry = general_entry(hass)
     if entry is None:
         return None
     values = normalize(entry.options)
-    return values if clean(values) else None
+    return None if is_empty(values) else values
 
 
 def profile_names(hass: HomeAssistant, entries: list[ConfigEntry]) -> list[str]:
@@ -133,112 +201,109 @@ def profile_names(hass: HomeAssistant, entries: list[ConfigEntry]) -> list[str]:
     return names
 
 
-def schema_fields(values: dict[str, Any], names: list[str]) -> dict:
-    """Formularfelder für die Kalender-Regeln (Thermostat und Zentrale)."""
-    calendars = selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar", multiple=True))
-    profile = selector.SelectSelector(
-        selector.SelectSelectorConfig(options=names, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)
-    )
-    weekdays = selector.SelectSelector(
-        selector.SelectSelectorConfig(
-            options=[str(d) for d in range(7)], translation_key="weekday", mode=selector.SelectSelectorMode.DROPDOWN
+def rule_selector(hass: HomeAssistant, profiles: list[str]) -> selector.ObjectSelector:
+    """Liste der Regeln mit Bearbeiten, Löschen und Verschieben (Reihenfolge = Vorrang)."""
+    de = german(hass)
+    options = [{"value": f"profile:{n}", "label": f"Profil: {n}" if de else f"Profile: {n}"} for n in profiles]
+    known = {n.casefold() for n in profiles}
+    for n in SUGGESTED_DE if de else SUGGESTED_EN:
+        if n.casefold() not in known:
+            options.append(
+                {"value": f"profile:{n}", "label": f"Profil: {n} (wird angelegt)" if de else f"Profile: {n} (will be created)"}
+            )
+    days = WEEKDAYS_DE if de else WEEKDAYS_EN
+    options += [
+        {"value": f"weekday:{i}", "label": f"Wochenplan von {d} (nur „Benutzerdefiniert“)" if de else f"Week plan of {d} (\"Custom\" only)"}
+        for i, d in enumerate(days)
+    ]
+    return selector.ObjectSelector(
+        selector.ObjectSelectorConfig(
+            multiple=True,
+            label_field="calendar",
+            description_field="target",
+            translation_key="calendar_rules",
+            fields={
+                "calendar": {"required": True, "selector": {"entity": {"domain": "calendar"}}},
+                "target": {
+                    "required": True,
+                    "selector": {"select": {"options": options, "custom_value": True, "mode": "dropdown"}},
+                },
+            },
         )
     )
 
-    def sug(key: str) -> dict:
-        value = values.get(key)
+
+def schema_fields(hass: HomeAssistant, values: dict[str, Any], names: list[str]) -> dict:
+    """Formularfelder des Abschnitts „Kalender“ (Thermostat und Zentrale)."""
+
+    def sug(field: str) -> dict:
+        value = values.get(field)
         return {"suggested_value": value} if value not in (None, "", []) else {}
 
     return {
-        vol.Optional(CONF_CAL_VACATION, description=sug(CONF_CAL_VACATION)): calendars,
-        vol.Optional(CONF_CAL_VACATION_PROFILE, description=sug(CONF_CAL_VACATION_PROFILE)): profile,
-        vol.Optional(CONF_CAL_SCHOOL, description=sug(CONF_CAL_SCHOOL)): calendars,
-        vol.Optional(CONF_CAL_SCHOOL_PROFILE, description=sug(CONF_CAL_SCHOOL_PROFILE)): profile,
-        vol.Optional(CONF_HOLIDAY_CALENDARS, description=sug(CONF_HOLIDAY_CALENDARS)): calendars,
+        vol.Optional(CONF_CALENDAR_RULES, description=sug(CONF_CALENDAR_RULES)): rule_selector(hass, names),
+        vol.Optional(CONF_CALENDAR_ENTITY, description=sug(CONF_CALENDAR_ENTITY)): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="calendar", multiple=True)
+        ),
         vol.Optional(CONF_HOLIDAY_SENSOR, description=sug(CONF_HOLIDAY_SENSOR)): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
         ),
         vol.Optional(
             CONF_HOLIDAY_PLAN_DAY, default=str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
-        ): weekdays,
-        vol.Optional(CONF_HOLIDAY_PROFILE, description=sug(CONF_HOLIDAY_PROFILE)): profile,
-        vol.Optional(CONF_CALENDAR_ENTITY, description=sug(CONF_CALENDAR_ENTITY)): calendars,
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[str(d) for d in range(7)], translation_key="weekday", mode=selector.SelectSelectorMode.DROPDOWN
+            )
+        ),
     }
 
 
-def from_input(section_input: dict) -> dict[str, Any]:
-    """Werte aus dem Formular-Abschnitt (fehlende Felder = leer)."""
-    return normalize({k: section_input.get(k) for k in CAL_FIELDS})
+def _name(hass: HomeAssistant, entity_id: str) -> str:
+    state = hass.states.get(entity_id)
+    return state.attributes.get("friendly_name", entity_id) if state else entity_id
 
 
-def missing_profile(values: dict[str, Any]) -> str | None:
-    """Fehlerschlüssel, wenn zu Urlaubs-/Ferienkalendern das Profil fehlt."""
-    for cal_key, profile_key in PROFILE_OF.items():
-        if values.get(cal_key) and not values.get(profile_key):
-            return "calendar_profile_missing"
-    return None
+def describe(hass: HomeAssistant, values: dict[str, Any]) -> str:
+    """Einstellungen lesbar, z. B. „• Schulferien → Ferien“."""
+    de = german(hass)
+    days = WEEKDAYS_DE if de else WEEKDAYS_EN
+    lines = []
+    for rule in values.get(CONF_CALENDAR_RULES) or []:
+        kind, _, value = rule["target"].partition(":")
+        if kind == "weekday":
+            target = (f"Wochenplan von {days[int(value)]}" if de else f"week plan of {days[int(value)]}")
+        else:
+            target = value
+        lines.append(f"• {_name(hass, rule['calendar'])} → {target}")
+    if values.get(CONF_CALENDAR_ENTITY):
+        names = ", ".join(_name(hass, c) for c in values[CONF_CALENDAR_ENTITY])
+        lines.append(f"• {'Profil per Terminname' if de else 'Profile by event title'}: {names}")
+    if values.get(CONF_HOLIDAY_SENSOR):
+        day = days[int(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)]
+        lines.append(f"• {_name(hass, values[CONF_HOLIDAY_SENSOR])} → {('Wochenplan von ' if de else 'week plan of ') + day}")
+    return "\n".join(lines) if lines else ("• keine" if de else "• none")
 
 
-def deviations(
-    hass: HomeAssistant, old_hub: dict[str, Any], new_hub: dict[str, Any]
-) -> list[tuple[ConfigEntry, str, Any, Any]]:
-    """Thermostate, deren Wert in einem geänderten Feld von der bisherigen Zentrale abweicht.
-
-    Rückgabe: (Eintrag, Feld, Wert im Thermostat, bisheriger Wert der Zentrale)
-    """
-    changed = [k for k in CAL_FIELDS if differs(k, old_hub.get(k), new_hub.get(k))]
+def deviating(hass: HomeAssistant, old_hub: dict[str, Any], new_hub: dict[str, Any]) -> list[tuple[ConfigEntry, dict[str, Any]]]:
+    """Thermostate, deren Kalender weder dem bisherigen noch dem neuen Stand der Zentrale entsprechen."""
     result = []
     for entry in thermostat_entries(hass):
         own = normalize(entry.options)
-        for key in changed:
-            if differs(key, own.get(key), old_hub.get(key)) and differs(key, own.get(key), new_hub.get(key)):
-                result.append((entry, key, own.get(key), old_hub.get(key)))
+        if key(own) not in (key(old_hub), key(new_hub)):
+            result.append((entry, own))
     return result
 
 
-def distribute(hass: HomeAssistant, old_hub: dict[str, Any], new_hub: dict[str, Any], keep_deviations: bool) -> int:
-    """Geänderte Felder der Zentrale in alle Thermostate eintragen. Gibt die Anzahl geänderter Thermostate zurück."""
-    changed = [k for k in CAL_FIELDS if differs(k, old_hub.get(k), new_hub.get(k))]
+def distribute(hass: HomeAssistant, new_hub: dict[str, Any], keep: set[str] | None = None) -> int:
+    """Kalender der Zentrale in alle Thermostate eintragen (außer den behaltenen). Anzahl geänderter."""
+    keep = keep or set()
     count = 0
     for entry in thermostat_entries(hass):
+        if entry.entry_id in keep:
+            continue
         own = normalize(entry.options)
-        new = dict(own)
-        for key in changed:
-            if keep_deviations and differs(key, own.get(key), old_hub.get(key)):
-                continue
-            new[key] = new_hub.get(key)
-        if any(differs(k, own.get(k), new.get(k)) for k in CAL_FIELDS) or entry.options.get(CONF_CALENDAR_FIXED):
-            hass.config_entries.async_update_entry(entry, options=apply_to_options(entry.options, new))
-            count += 1
+        if key(own) == key(new_hub) and not any(k in entry.options for k in OLD_FIELDS):
+            continue
+        hass.config_entries.async_update_entry(entry, options=apply_to_options(entry.options, new_hub))
+        count += 1
     return count
-
-
-def describe(
-    hass: HomeAssistant,
-    key_labels: dict[str, str],
-    items: list[tuple[ConfigEntry, str, Any, Any]],
-    against_current_hub: bool = False,
-) -> str:
-    """Liste der Abweichungen für die Rückfrage (Markdown)."""
-
-    def fmt(value: Any) -> str:
-        if value in (None, "", [], ()):
-            return "–"
-        if isinstance(value, (list, tuple)):
-            return ", ".join(_name(hass, v) for v in value)
-        return _name(hass, str(value))
-
-    german = str(hass.config.language or "").startswith("de")
-    if against_current_hub:
-        was = "Zentrale" if german else "hub"
-    else:
-        was = "Zentrale bisher" if german else "hub before"
-    return "\n".join(
-        f"- {entry.title} – {key_labels.get(key, key)}: {fmt(own)} ({was}: {fmt(old)})"
-        for entry, key, own, old in items
-    )
-
-
-def _name(hass: HomeAssistant, value: str) -> str:
-    state = hass.states.get(value) if "." in value else None
-    return state.attributes.get("friendly_name", value) if state else value

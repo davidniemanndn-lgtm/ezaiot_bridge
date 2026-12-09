@@ -422,6 +422,34 @@ class ProfileManager:
         self._save()
         self._notify()
 
+    def ensure_profiles(self, names: list[str]) -> list[str]:
+        """Fehlende Profile (z. B. aus Kalender-Regeln) als Kopie des Grundprofils anlegen, ohne sie zu wählen."""
+        created: list[str] = []
+        base = self.profiles.get(self.default_profile or "") or self.profiles.get(self.selected or "")
+        if base is None:
+            return created
+        known = {n.casefold() for n in self.profiles}
+        for name in names:
+            name = str(name or "").strip()
+            if not name or name.casefold() in known or len(self.profiles) >= MAX_PROFILES:
+                continue
+            copy = {
+                "name": name,
+                "icon": "mdi:calendar-star",
+                "slots": [list(x) for x in base.get("slots") or []],
+                "mode": base.get("mode"),
+                "period": None,
+            }
+            if base.get("week"):
+                copy["week"] = {d: [list(x) for x in plan] for d, plan in base["week"].items()}
+            self.profiles[name] = copy
+            known.add(name.casefold())
+            created.append(name)
+        if created:
+            self._save()
+            self._notify()
+        return created
+
     async def async_select_profile(self, name: str) -> None:
         """Profil auswählen und dessen Zeitplan ans Thermostat schreiben."""
         profile = self._require_profile(name)
