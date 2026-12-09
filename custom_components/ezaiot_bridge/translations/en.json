@@ -80,8 +80,11 @@
               "away_delay": "Away: switch after",
               "away_return_zone": "Away: return from zone",
               "holiday_sensor": "Holidays: Workday sensor",
+              "holiday_calendars": "Holidays: calendars",
               "holiday_plan_day": "Holidays: use the plan of",
-              "calendar_entity": "Calendar"
+              "calendar_entity": "Calendars: event = profile name",
+              "calendar_fixed_entities": "Calendars with a fixed profile",
+              "calendar_fixed_profile": "Fixed profile for these calendars"
             },
             "data_description": {
               "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
@@ -89,8 +92,11 @@
               "away_delay": "How long everyone has to be away before switching.",
               "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already.",
               "holiday_sensor": "Sensor of the Workday integration. Only in Custom mode: on a day off from Monday to Friday (e.g. a public holiday) the plan of the day below is used. Leave empty = off.",
+              "holiday_calendars": "Calendars with days off, e.g. from the Holiday integration (public holidays), a school holiday calendar or your own. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Leave empty = off.",
               "holiday_plan_day": "This weekday's plan is used on holidays.",
-              "calendar_entity": "When a running event is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off."
+              "calendar_entity": "When a running event in one of these calendars is named exactly like a profile (e.g. \"Home office\"), that profile is selected for the duration of the event. Leave empty = off.",
+              "calendar_fixed_entities": "Every running event in these calendars selects the profile below, whatever its title. Example: school holiday calendar → profile \"Holidays\". Leave empty = off.",
+              "calendar_fixed_profile": "Create the profile in the card first."
             }
           },
           "energy": {
@@ -149,7 +155,9 @@
       "away_profile_unknown": "This profile does not exist. Create it in the card first.",
       "tuya_local_not_found": "Tuya Local was not found as a custom integration.",
       "tuya_local_no_backup": "There is no backup for the installed Tuya Local version. The bridge did not change this version.",
-      "tuya_local_restore_failed": "Tuya Local could not be restored. See the log for details."
+      "tuya_local_restore_failed": "Tuya Local could not be restored. See the log for details.",
+      "calendar_profile_missing": "Please choose a profile for the calendars with a fixed profile.",
+      "calendar_profile_unknown": "The profile for the calendars does not exist. Create it in the card first."
     }
   },
   "entity": {
