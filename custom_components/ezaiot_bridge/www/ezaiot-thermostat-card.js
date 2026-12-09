@@ -5676,6 +5676,8 @@ class EzaiotRoomsCard extends HTMLElement {
       input, select { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.3);
         background: rgba(127, 127, 127, 0.1); color: var(--primary-text-color); font: inherit; font-size: 13px; color-scheme: light dark; }
       input[type=number] { flex: 0 1 90px; }
+      /* lange Einträge (Raum · Profil): bei schmaler Karte unter die Beschriftung, volle Breite */
+      select[data-f="source"], select[data-f="dest"] { flex: 1 1 250px; }
       .unit-wrap { position: relative; flex: 0 1 110px; display: flex; min-width: 0; }
       .unit-wrap input { flex: 1 1 auto; width: 100%; padding-right: 34px; }
       .unit-wrap .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
@@ -5694,6 +5696,9 @@ class EzaiotRoomsCard extends HTMLElement {
       ${PZ_CARD_CSS}
       ha-card.prism .wrap { padding: 18px; }
       ha-card.prism .wrap.collapsed { padding: 12px; }
+      /* Der aufklappbare Bereich schneidet über den Rand Ragendes ab (für die Animation):
+         etwas Luft rundum, damit Schatten und Ränder der Tasten und Felder ganz zu sehen sind */
+      ha-card.prism .panel > .panel-inner { padding: 14px 10px 12px; margin: 0 -10px -12px; }
       ha-card.prism .title { font-weight: 600; }
       ha-card.prism .section { border: none; border-radius: 18px; background: var(--pz-inset-bg); box-shadow: var(--pz-inset); padding: 12px 14px; }
       ha-card.prism button { border: none; border-radius: 12px; background: var(--pz-surface); box-shadow: var(--pz-raised); color: var(--pz-text);
