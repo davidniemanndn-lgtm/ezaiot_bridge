@@ -1150,7 +1150,7 @@ class EzaiotThermostatCard extends HTMLElement {
       e.detail = detail;
       this.dispatchEvent(e);
     };
-    // Chevron oben rechts klappt den Zeitplan auf/zu (wie die Cover-Control-Karte)
+    // Chevron oben rechts klappt den Zeitplan auf/zu
     dial.querySelector(".pz-more").addEventListener("click", () => this._toggleScheduleCollapsed());
     dial.querySelector(".pz-icon").addEventListener("click", () => more({ entityId: this.config.entity }));
     // Langer Druck in der Mitte wie bisher: Ziel -> Verlauf, Boden -> Bodensensor, sonst Details
