@@ -2661,8 +2661,8 @@ class EzaiotThermostatCard extends HTMLElement {
           align-items: center;
           justify-content: center;
           gap: 2px;
-          /* flache, leicht aufgehellte Scheibe mit feinem Rand */
-          background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03) 70%), var(--pz-base, #1c1c1e);
+          /* Scheibe mit Verlauf: oben in der Mitte heller, zum Rand dunkler, feiner Rand */
+          background: radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 48%, rgba(0, 0, 0, 0.22) 100%), var(--pz-base, #1c1c1e);
           box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
           cursor: default;
           -webkit-tap-highlight-color: transparent;
@@ -2784,7 +2784,7 @@ class EzaiotThermostatCard extends HTMLElement {
           filter: none;
         }
         ha-card.prism.light .pz-knob {
-          background: radial-gradient(circle at 35% 28%, #ffffff, #eef2f7 70%);
+          background: radial-gradient(circle at 50% 32%, #ffffff, #f1f4f8 50%, #dfe5ee 100%);
           box-shadow: 12px 12px 24px #bfc8d6, -10px -10px 22px #ffffff;
         }
         ha-card.restricted .pz-ring svg {
