@@ -2608,15 +2608,15 @@ class EzaiotThermostatCard extends HTMLElement {
         .pz-status {
           display: flex;
           align-items: center;
-          gap: 4px;
-          font-size: 12px;
-          letter-spacing: 1.2px;
+          gap: 3px;
+          font-size: 10px;
+          letter-spacing: 1px;
           text-transform: uppercase;
           color: var(--pz-muted);
           white-space: nowrap;
         }
         .pz-status ha-icon {
-          --mdc-icon-size: 15px;
+          --mdc-icon-size: 12px;
         }
         .pz-status[hidden] {
           display: none;
