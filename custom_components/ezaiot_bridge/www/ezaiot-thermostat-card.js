@@ -2609,9 +2609,8 @@ class EzaiotThermostatCard extends HTMLElement {
           display: flex;
           align-items: center;
           gap: 3px;
-          font-size: 10px;
-          letter-spacing: 1px;
-          text-transform: uppercase;
+          font-size: 11px;
+          letter-spacing: 0.2px;
           color: var(--pz-muted);
           white-space: nowrap;
         }
@@ -2629,14 +2628,10 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         .pz-status[data-tone="warn"] {
           color: var(--warning-color, #ff9800);
-          text-transform: none;
-          letter-spacing: 0.2px;
           font-weight: 500;
         }
         .pz-status[data-tone="ok"] {
           color: var(--pz-green);
-          text-transform: none;
-          letter-spacing: 0.2px;
           font-weight: 500;
         }
         .pz-target {
