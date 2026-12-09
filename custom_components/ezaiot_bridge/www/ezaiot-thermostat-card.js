@@ -391,6 +391,8 @@ const PZ_CARD_CSS = `
     --pz-accent: #fb923c;
     --pz-accent-2: #f97316;
     --pz-blue: #38bdf8;
+    --pz-blue-2: #0ea5e9;
+    --pz-blue-ink: var(--pz-blue);
     --pz-green: #4ade80;
     --pz-red: #f87171;
     --pz-text: #f4f4f5;
@@ -427,6 +429,7 @@ const PZ_CARD_CSS = `
     --pz-inset: inset 3px 3px 7px #c8d0dc, inset -3px -3px 7px #ffffff;
     --pz-ring: rgba(255, 255, 255, 0.9);
     --state-climate-off-color: #94a3b8;
+    --pz-blue-ink: #0284c7;
     background:
       radial-gradient(120% 60% at 15% 0%, rgba(251, 146, 60, 0.14), transparent 60%),
       radial-gradient(120% 70% at 100% 100%, rgba(56, 189, 248, 0.1), transparent 60%),
@@ -2503,15 +2506,15 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .blue-divider {
           height: 1px;
           opacity: 1;
-          background: linear-gradient(90deg, transparent, rgba(251, 146, 60, 0.55), transparent);
+          background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55), transparent);
         }
         ha-card.prism .section-header {
           color: var(--pz-text);
           font-size: 18px;
         }
         ha-card.prism .section-header ha-icon {
-          color: var(--pz-accent);
-          filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.6));
+          color: var(--pz-blue-ink);
+          filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
         }
         ha-card.prism .profile-badge {
           color: var(--pz-muted);
@@ -2548,8 +2551,8 @@ class EzaiotThermostatCard extends HTMLElement {
         ha-card.prism .custom-box .cm-day.on,
         ha-card.prism .custom-box .cm-btn.primary {
           color: #fff;
-          background: linear-gradient(135deg, rgba(251, 146, 60, 0.55), rgba(249, 115, 22, 0.3));
-          box-shadow: 0 0 12px rgba(251, 146, 60, 0.35);
+          background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(14, 165, 233, 0.3));
+          box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
         }
         ha-card.prism .slot-row {
           margin: 8px 0;
@@ -2559,7 +2562,7 @@ class EzaiotThermostatCard extends HTMLElement {
           box-shadow: var(--pz-raised);
         }
         ha-card.prism .slot-label ha-icon {
-          color: var(--pz-accent);
+          color: var(--pz-blue-ink);
         }
         ha-card.prism .time-box input[type="time"] {
           border: none;
@@ -2575,7 +2578,7 @@ class EzaiotThermostatCard extends HTMLElement {
           color: var(--pz-text);
         }
         ha-card.prism .stepper span {
-          color: var(--pz-accent);
+          color: var(--pz-blue-ink);
           font-weight: 500;
         }
         ha-card.prism .toggle-btn,
@@ -2586,15 +2589,15 @@ class EzaiotThermostatCard extends HTMLElement {
         }
         ha-card.prism .toggle-btn.on,
         ha-card.prism .dim-off input:checked + .toggle-btn {
-          background: rgba(251, 146, 60, 0.4);
-          box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.35), 0 0 10px rgba(251, 146, 60, 0.35);
+          background: rgba(56, 189, 248, 0.4);
+          box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.35), 0 0 10px rgba(56, 189, 248, 0.35);
         }
         ha-card.prism .save-btn {
           border: none;
           border-radius: 14px;
           color: #fff;
-          background: linear-gradient(135deg, #fb923c, #f97316);
-          box-shadow: 0 6px 16px -4px rgba(249, 115, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+          background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+          box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
         ha-card.prism .save-btn:hover {
           filter: brightness(1.06);
@@ -5824,35 +5827,35 @@ class EzaiotRoomsCard extends HTMLElement {
       ha-card.prism button.head { background: none; box-shadow: none; border-radius: 18px; }
       ha-card.prism .head[aria-expanded="false"] { padding: 10px 12px; background: var(--pz-surface); box-shadow: var(--pz-raised); }
       ha-card.prism .head[aria-expanded="false"]:hover { background: var(--pz-surface); color: var(--pz-text); }
-      ha-card.prism .head .hicon { background: linear-gradient(135deg, var(--pz-accent), var(--pz-accent-2)); color: #fff;
-        box-shadow: 0 4px 12px -3px rgba(249, 115, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      ha-card.prism .head .hicon { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); color: #fff;
+        box-shadow: 0 4px 12px -3px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
       ha-card.prism .head[aria-expanded="false"] .chev { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); color: var(--pz-text); }
       /* Räume: gewählt eingedrückt mit grünem Rand */
       ha-card.prism .room.on, ha-card.prism .checkrow.all { background: var(--pz-inset-bg);
         box-shadow: var(--pz-inset), 0 0 0 1px color-mix(in srgb, var(--pz-green) 55%, transparent); }
       ha-card.prism .room.on .check, ha-card.prism .checkrow.all ha-icon, ha-card.prism .checkrow.some ha-icon { color: var(--pz-green); }
       ha-card.prism .checkrow.some { box-shadow: var(--pz-raised), inset 4px 0 0 var(--pz-green); }
-      /* Profile: aktiv orange hinterlegt wie die Profil-Taste der Thermostat-Karte */
-      ha-card.prism .pitem.active { color: #fff; background: linear-gradient(135deg, rgba(251, 146, 60, 0.42), rgba(249, 115, 22, 0.22));
-        box-shadow: 0 0 14px rgba(251, 146, 60, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18); outline: 1px solid rgba(251, 146, 60, 0.5); }
-      ha-card.prism.light .pitem.active { color: #7c2d12; }
-      ha-card.prism.light .pitem.active .pper { color: rgba(124, 45, 18, 0.8); }
-      ha-card.prism .pitem.partial { box-shadow: var(--pz-raised), inset 4px 0 0 var(--pz-accent); }
+      /* Profile: aktiv blau hinterlegt (Prism-Blau für Zeitpläne) */
+      ha-card.prism .pitem.active { color: #fff; background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(14, 165, 233, 0.22));
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18); outline: 1px solid rgba(56, 189, 248, 0.5); }
+      ha-card.prism.light .pitem.active { color: #0c4a6e; }
+      ha-card.prism.light .pitem.active .pper { color: rgba(12, 74, 110, 0.8); }
+      ha-card.prism .pitem.partial { box-shadow: var(--pz-raised), inset 4px 0 0 var(--pz-blue-ink); }
       ha-card.prism .pitem.add { background: none; box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--pz-muted) 60%, transparent); }
       ha-card.prism .pcount { background: var(--pz-inset-bg); box-shadow: var(--pz-inset); }
       /* Tage, Hauptaktion, Boost */
-      ha-card.prism .day.on, ha-card.prism button.primary { color: #fff; background: linear-gradient(135deg, rgba(251, 146, 60, 0.55), rgba(249, 115, 22, 0.3));
-        box-shadow: 0 0 12px rgba(251, 146, 60, 0.35); }
-      ha-card.prism.light .day.on, ha-card.prism.light button.primary { background: linear-gradient(135deg, #fb923c, #f97316); }
+      ha-card.prism .day.on, ha-card.prism button.primary { color: #fff; background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(14, 165, 233, 0.3));
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+      ha-card.prism.light .day.on, ha-card.prism.light button.primary { background: linear-gradient(135deg, #38bdf8, #0ea5e9); }
       ha-card.prism button.boost ha-icon { color: var(--pz-red); }
       ha-card.prism .flame { color: var(--pz-accent); }
       ha-card.prism .mini.boost { color: var(--pz-red); }
-      ha-card.prism .demo { background: linear-gradient(135deg, var(--pz-accent), var(--pz-accent-2)); }
+      ha-card.prism .demo { background: linear-gradient(135deg, var(--pz-blue-ink), var(--pz-blue-2)); }
       ha-card.prism .confirm { border-radius: 14px; }
       ha-card.prism .pick-rooms { border-radius: 16px; border-color: color-mix(in srgb, var(--pz-muted) 50%, transparent); }
-      ha-card.prism .pick-rooms ha-icon { color: var(--pz-accent); }
-      ha-card.prism .wg .wg-row.tap:hover .wg-day { fill: var(--pz-accent); }
-      ha-card.prism .check input[type="checkbox"] { accent-color: var(--pz-accent); }
+      ha-card.prism .pick-rooms ha-icon { color: var(--pz-blue-ink); }
+      ha-card.prism .wg .wg-row.tap:hover .wg-day { fill: var(--pz-blue-ink); }
+      ha-card.prism .check input[type="checkbox"] { accent-color: var(--pz-blue-ink); }
     `;
   }
 }
