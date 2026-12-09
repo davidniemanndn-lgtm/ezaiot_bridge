@@ -138,8 +138,6 @@ For identical devices that use another device definition in Tuya Local, turn on 
 | **Contacts that turn the heating off** | Window or door contacts (`binary_sensor`). If **any** of them is open, the thermostat is switched off. |
 | **Delay when opening** | How long a contact must stay open before the heating turns off (default 30 s), so short airing is ignored. |
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
-| **Boost duration** | How long a boost lasts (default 30 min), see [boost](#boost). |
-| **Boost temperature** | Target temperature during a boost (default 24 °C). |
 | **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
 The collapsible section **Notifications (optional)** is off by default:
@@ -151,7 +149,7 @@ The collapsible section **Notifications (optional)** is off by default:
 | **Thermostat unavailable: notify after** | One notification when the thermostat has been unavailable this long (minutes, 0 = off), and one when it is back. |
 | **Repair notice for missing entities** | Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
 
-The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar) and [holidays](#holidays):
+The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar):
 
 | Option | Description |
 |---|---|
@@ -159,19 +157,43 @@ The collapsible section **Automation (optional)** is off by default as well. See
 | **Away: profile** | Profile used while away, e.g. *Away* with lower temperatures. Create it in the card first. |
 | **Away: switch after** | How long everyone has to be away (default 30 min). |
 | **Away: return from zone** | Optional `zone`. As soon as someone is in it (e.g. *Almost home*), the previous profile is restored, so the rooms are warm on arrival. |
-| **Holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
-| **Holidays: calendars** | One or more `calendar` entities with days off, e.g. from the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration (public holidays) or a school holiday calendar. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Empty = off. |
-| **Holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
+
+The collapsible section **Calendars (optional)** works like in Cover Control & Schedule: vacation, school holidays and public holidays come from calendars, each with its own profile. See [Calendars](#calendars) and [holidays](#holidays):
+
+| Option | Description |
+|---|---|
+| **Vacation: calendars** / **profile** | One or more `calendar` entities. Every running event in them selects the vacation profile, whatever its title. Empty = off. |
+| **School holidays: calendars** / **profile** | E.g. a school holiday calendar (ICS, see below). Every running event selects the school holiday profile. Empty = off. |
+| **Public holidays: calendars** | One or more `calendar` entities with days off, e.g. from the [Holiday](https://www.home-assistant.io/integrations/holiday/) integration. Every all-day event from Monday to Friday counts as a holiday. Works with or without a Workday sensor. Empty = off. |
+| **Public holidays: Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. Empty = off. |
+| **Public holidays: use the plan of** | Weekday whose *Custom* plan is used on holidays (default Sunday). |
+| **Public holidays: profile (optional)** | Also select this profile on public holidays (event in a holiday calendar). Empty = only the plan above. |
 | **Calendars: event = profile name** | One or more `calendar` entities. While an event is running whose title matches a profile name, that profile is selected. Empty = off. |
-| **Calendars with a fixed profile** | One or more `calendar` entities. Every running event in them selects the **fixed profile** below, whatever its title (e.g. school holiday calendar → *Holidays*). Empty = off. |
-| **Fixed profile for these calendars** | The profile for the calendars above. Create it in the card first. |
+
+Profiles have to exist in the card first. Older settings (*Calendars with a fixed profile*) are taken over as **School holidays** automatically.
 
 The collapsible section **Heating time and energy (optional)** is off by default too:
 
 | Option | Description |
 |---|---|
-| **Sensor "Heating time today"** | Creates a sensor that counts how long the thermostat has been heating today (from its `hvac_action`). Reset at midnight, survives restarts. |
-| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. 0 = off. |
+| **Heating time sensors** | Creates sensors that count how long the thermostat has been heating (from its `hvac_action`): **today**, **yesterday**, **this week** (from Monday), **this month** and **this year**. They reset at the start of each period and survive restarts. |
+| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. With an electricity price in the **EZAIoT Bridge** entry (see [heating costs](#heating-costs)), cost sensors are added. 0 = off. |
+
+### Heating costs
+
+In the entry **EZAIoT Bridge** (Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → *EZAIoT Bridge – General* → Configure), the collapsible section **Heating costs (optional)** applies to all thermostats with a heater power:
+
+| Option | Description |
+|---|---|
+| **Electricity price (grid)** | Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set). |
+| **Electricity price from sensor** | Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh. |
+| **Feed-in tariff** | Self-consumed PV power is valued at this rate (the feed-in you lose). 0 = PV power is free. |
+| **PV power** | Current power of the PV system (W or kW), e.g. from a Kostal integration. Leave empty without PV. |
+| **House consumption** | Current consumption of the house (W or kW). |
+
+Each thermostat then gets **Heating cost today / yesterday / this week / this month / this year** (in your Home Assistant currency). Every minute while heating, the bridge adds *energy × price*. With PV, the price is mixed: PV share = PV power ÷ house consumption (at most 100 %), price = grid price × (1 − PV share) + feed-in tariff × PV share. Without the PV sensors it simply uses the grid price, so it works for normal grid supply as well.
+
+> **The costs are an estimate.** They assume the heating draws its full power whenever the thermostat reports *heating*, and the PV share is estimated from the whole house. The actual consumption can differ noticeably. The attributes show the price, the PV share and this note.
 
 The collapsible section **Learn heat-up time (optional)** is off by default as well:
 
@@ -332,7 +354,7 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
-<a id="holidays"></a>**Holidays:** with a Workday sensor and/or holiday calendars set under *Configure → Automation*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+<a id="holidays"></a>**Holidays:** with a Workday sensor and/or holiday calendars set under *Configure → Calendars*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (default Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
 
 <a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
 
@@ -369,11 +391,11 @@ The long-press menu is also where you **rename** and **delete** a profile. The l
 
 ### Automatic profiles (away, calendar)
 
-Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-shut-off-optional)):
+Optional, set up under *Configure → Automation* and *Configure → Calendars* (see [step 2](#2-window--door-shut-off-optional)):
 
 - **Away:** when none of the selected persons is home for the delay, the bridge selects the away profile. When someone comes home (or enters the *return zone*), the previous profile is selected again.
 - **Calendar:** while an event is running whose title is a profile name (e.g. *Home office*, upper/lower case doesn't matter), this profile is selected. Afterwards the previous profile comes back. Events with other titles are ignored. You can select several calendars; overlapping events are recognised too (the bridge asks the calendars every 5 minutes, not only when the calendar's state changes).
-- **Calendar with a fixed profile:** every running event in these calendars selects one fixed profile, whatever its title. Example: a school holiday calendar selects *Holidays* during the school holidays. A matching event title (above) wins over the fixed profile.
+- **Vacation, school holidays, public holidays:** every running event in these calendars selects their profile, whatever its title (see [Calendars](#calendars)). Order: event title = profile name, then vacation, school holidays, public holiday.
 - **Priority:** a [period](#periods-vacation-home-office-) from the card wins, then a calendar event, then away. Example: if you leave during a vacation period, nothing changes; when the period ends while you are still away, the away profile follows.
 - **You stay in control:** if you select a profile yourself while an automatic profile is active, the bridge doesn't switch back and doesn't force the automatic profile again until the reason has ended (e.g. you came home).
 - The card shows an automatically selected profile with its own icon on the Profile button (🏠 away, 📅 calendar). The state survives restarts.
@@ -406,13 +428,21 @@ Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-
    Holidays that only apply in some municipalities (e.g. Assumption Day in Bavaria) can be added under *Configure* of the Holiday integration as an additional *category*.
 
 2. **School holidays:** Home Assistant has no built-in school holiday source, and they are set per state (there are no nationwide school holidays). Add the [Remote Calendar](https://www.home-assistant.io/integrations/remote_calendar/) integration with the URL of an iCal/ICS file for the school holidays of your state (offered by several school holiday websites), or import such a file into a [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/).
-3. Under *Configure → Automation*:
-   - **Holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
-   - Or **Calendars with a fixed profile**: the school holiday calendar with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
+3. Under *Configure → Calendars* (of a thermostat, or for all of them in the *EZAIoT Bridge* entry):
+   - **Public holidays: calendars**: the holiday calendar, and the school holiday calendar too if the school holidays should use the holiday plan (e.g. Sunday).
+   - Or **School holidays: calendars** with e.g. the profile *Holidays*, so the whole school holiday period uses its own plan.
+
+<a id="calendars"></a>
+### Calendars for all thermostats
+
+In the **EZAIoT Bridge** entry (*Settings → Devices & services → EZAIoT Thermostat → EZAIoT Bridge → Configure*) you choose the calendars for vacation, school holidays and public holidays and their profiles once. On saving they are copied into every thermostat, so each thermostat has its own copy. If nothing is set there, every thermostat keeps its own settings.
+
+- **Deviate in one thermostat:** choose another calendar under *Configure → Calendars* of that thermostat. The deviation is kept. If the change makes it differ from the central setting, you are asked once: *keep own setting* or *use the central setting*.
+- **Change centrally:** if a thermostat has a different calendar than the central setting had before, a second step lists them (e.g. *Office – School holidays: Family (hub before: School holidays)*) and asks: **Overwrite all** or **Keep deviations**. Thermostats without a deviation are updated without asking.
 
 ### Boost
 
-Tap **Boost** to heat in manual mode at the boost temperature (default 24 °C) for the boost duration (default 30 min). The button shows a countdown. Afterwards the thermostat returns to its previous mode (and temperature). Tap again to stop early. Switching to auto or off yourself also ends the boost. If a window is opened during the boost, the window/door shut-off takes over and restores the previous mode once all contacts are closed.
+Tap **Boost** to heat in manual mode at the boost temperature (default 24 °C) for the boost duration (default 30 min). Set both in the expanded schedule of the card, row **Boost** (− / +), or with the entities *Boost duration* and *Boost temperature* of the thermostat (under *Configuration*). They apply from the next boost. The button shows a countdown. Afterwards the thermostat returns to its previous mode (and temperature). Tap again to stop early. Switching to auto or off yourself also ends the boost. If a window is opened during the boost, the window/door shut-off takes over and restores the previous mode once all contacts are closed.
 
 ### Services
 
@@ -518,6 +548,8 @@ The result is shown at the bottom, e.g. *Vacation: 3 rooms · skipped: Bathroom*
 type: custom:ezaiot-rooms-card
 title: Heating plan hub       # optional
 card_style: prism_auto        # classic (default), prism_auto, prism or prism_light
+icon_color: light-blue        # optional, a Home Assistant colour name, "#rrggbb" or [r, g, b]
+text_color: white             # optional
 entities:                     # optional, default: all thermostats with the bridge
   - climate.living_room_heating
   - climate.bathroom_heating
@@ -670,6 +702,8 @@ lock_entity: lock.living_room_heating_child_lock
 | `door_sensors` / `window_sensors` | `[]` | Contacts shown as round icons below the dial. Entries can be entity IDs or `{entity, name}`. |
 | `contact_names` | `{}` | Map of entity ID → display name. |
 | `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism_auto` (glass look, light or dark like Home Assistant), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-prism). |
+| `icon_color` | blue | Colour of all icons without a status colour (orange = heating, green = idle etc. stay). In the editor: a Home Assistant colour, in YAML also `"#rrggbb"` or `[r, g, b]`. Also used by the hub popup. |
+| `text_color` | white (dark in the light design) | Colour of the texts. Same values as `icon_color`. |
 | `button_labels` | `prism`: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
@@ -696,7 +730,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **Save schedule** button: sends `DP 30` to the thermostat
 - **Display dimming:** start / end (`time`), **auto dimming** (`switch`), **brightness** (`number`, 1–100 %), **Display always off** (`switch`, dimming 0:00–0:00, locks the other display values while on, switching it off sets 20:00–8:00) and a **Save display** button that sends `DP 106`
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state (and, with pre-heating switched on, `preheat`: learned rate, number of measurements and whether it is active)
-- **Heating time today** and **Heating energy (estimated)** sensors, if switched on in the options
+- **Heating time** (today, yesterday, week, month, year), **Heating energy (estimated)** and **Heating cost** sensors, if switched on in the options
 - **Firmware** diagnostic sensor: the thermostat's firmware version (`DP 111`, e.g. `1.9.3` or `1.17.0`) with the hardware revision (`DP 105`, e.g. `V8W` / `V8W_V2`) as attribute `hardware`. Both are also shown in the device info (*Firmware* and *Model*). Firmware updates themselves are only possible via the Tuya / Smart Life app.
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 

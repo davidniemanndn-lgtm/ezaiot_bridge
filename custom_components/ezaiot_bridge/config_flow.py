@@ -16,22 +16,25 @@ from .const import (
     CONF_AWAY_PERSONS,
     CONF_AWAY_PROFILE,
     CONF_AWAY_RETURN_ZONE,
-    CONF_BOOST_DURATION,
-    CONF_BOOST_TEMPERATURE,
-    CONF_CALENDAR_ENTITY,
-    CONF_CALENDAR_FIXED,
-    CONF_CALENDAR_FIXED_PROFILE,
     CONF_CLIMATE_ENTITY,
     CONF_CLOSE_DELAY,
     CONF_CONTACT_SENSORS,
     CONF_CUSTOM_DAY_TIME,
     CONF_CUSTOM_EVENING_TIME,
+    CONF_CAL_SCHOOL_PROFILE,
+    CONF_CAL_VACATION_PROFILE,
+    CONF_HOLIDAY_PROFILE,
+    SECTION_CALENDARS,
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
+    CONF_FEED_IN,
+    CONF_HOUSE_POWER,
+    CONF_PRICE,
+    CONF_PRICE_ENTITY,
+    CONF_PV_POWER,
+    SECTION_COSTS,
     CONF_HEATER_POWER,
-    CONF_HOLIDAY_CALENDARS,
     CONF_HOLIDAY_PLAN_DAY,
-    CONF_HOLIDAY_SENSOR,
     CONF_NAME,
     CONF_NOTIFY_OFFLINE_MINUTES,
     CONF_NOTIFY_SERVICE,
@@ -44,13 +47,10 @@ from .const import (
     CONF_TRACK_HEATING,
     CONF_TUYA_PATCH,
     DEFAULT_AWAY_DELAY,
-    DEFAULT_BOOST_DURATION,
-    DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_CUSTOM_DAY_TIME,
     DEFAULT_CUSTOM_EVENING_TIME,
     DEFAULT_HEATER_POWER,
-    DEFAULT_HOLIDAY_PLAN_DAY,
     DEFAULT_NOTIFY_OFFLINE_MINUTES,
     DEFAULT_NOTIFY_WINDOW_MINUTES,
     DEFAULT_OPEN_DELAY,
@@ -60,7 +60,7 @@ from .const import (
     GENERAL_UNIQUE_ID,
     KIND_GENERAL,
 )
-from . import tuya_patch
+from . import calendars, tuya_patch
 
 CONF_ALLOW_OTHER = "allow_other"
 # Name der Gerätedefinition in Tuya Local (R9Lite und V8W)
@@ -84,12 +84,6 @@ SECTIONS = {
         CONF_AWAY_PROFILE,
         CONF_AWAY_DELAY,
         CONF_AWAY_RETURN_ZONE,
-        CONF_HOLIDAY_SENSOR,
-        CONF_HOLIDAY_CALENDARS,
-        CONF_HOLIDAY_PLAN_DAY,
-        CONF_CALENDAR_ENTITY,
-        CONF_CALENDAR_FIXED,
-        CONF_CALENDAR_FIXED_PROFILE,
     ),
     SECTION_ENERGY: (
         CONF_TRACK_HEATING,
@@ -99,6 +93,22 @@ SECTIONS = {
         CONF_PREHEAT_LEARN,
         CONF_PREHEAT_MAX_MINUTES,
     ),
+}
+
+
+async def _calendar_labels(hass: HomeAssistant) -> dict[str, str]:
+    """Beschriftungen der Kalender-Felder in der Sprache von HA (für die Rückfrage)."""
+    from homeassistant.helpers.translation import async_get_translations
+
+    lang = hass.config.language or "en"
+    tr = await async_get_translations(hass, lang, "options", [DOMAIN])
+    prefix = f"component.{DOMAIN}.options.step.init.sections.{SECTION_CALENDARS}.data."
+    return {k[len(prefix):]: v for k, v in tr.items() if k.startswith(prefix)}
+
+
+# Abschnitte im Dialog des allgemeinen Eintrags (flach gespeichert)
+GENERAL_SECTIONS = {
+    SECTION_COSTS: (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER),
 }
 
 
@@ -330,11 +340,17 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
-    """Optionen: Fenster-/Türkontakte und Boost."""
+    """Optionen eines Thermostats (Boost-Dauer/-Temperatur stehen im Zeitplan der Karte)."""
 
     async def async_step_init(self, user_input=None):
         errors: dict[str, str] = {}
         if user_input is not None:
+            cal_input = user_input.pop(SECTION_CALENDARS, None)
+            cal_values = (
+                calendars.from_input(cal_input)
+                if isinstance(cal_input, dict)
+                else calendars.normalize(self.config_entry.options)
+            )
             user_input = _flatten(user_input, dict(self.config_entry.options))
             day = str(user_input.get(CONF_CUSTOM_DAY_TIME, DEFAULT_CUSTOM_DAY_TIME))[:5]
             evening = str(user_input.get(CONF_CUSTOM_EVENING_TIME, DEFAULT_CUSTOM_EVENING_TIME))[:5]
@@ -351,30 +367,33 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 str(user_input[CONF_AWAY_PROFILE]).strip()
             ):
                 errors["base"] = "away_profile_unknown"
-            elif user_input.get(CONF_CALENDAR_FIXED) and not str(
-                user_input.get(CONF_CALENDAR_FIXED_PROFILE) or ""
-            ).strip():
-                errors["base"] = "calendar_profile_missing"
-            elif str(user_input.get(CONF_CALENDAR_FIXED_PROFILE) or "").strip() and not self._profile_exists(
-                str(user_input[CONF_CALENDAR_FIXED_PROFILE]).strip()
+            elif cal_error := calendars.missing_profile(cal_values):
+                errors["base"] = cal_error
+            elif any(
+                cal_values.get(key) and not self._profile_exists(cal_values[key])
+                for key in (CONF_CAL_VACATION_PROFILE, CONF_CAL_SCHOOL_PROFILE, CONF_HOLIDAY_PROFILE)
             ):
                 errors["base"] = "calendar_profile_unknown"
             else:
-                return self.async_create_entry(title="", data=user_input)
+                data = calendars.apply_to_options(user_input, cal_values)
+                # Weicht ein geänderter Kalender von der Zentrale ab? Dann kurz nachfragen.
+                hub = calendars.hub_values(self.hass)
+                if hub is not None:
+                    own_before = calendars.normalize(self.config_entry.options)
+                    keys = [
+                        k
+                        for k in calendars.CAL_FIELDS
+                        if calendars.differs(k, cal_values.get(k), own_before.get(k))
+                        and calendars.differs(k, cal_values.get(k), hub.get(k))
+                    ]
+                    if keys:
+                        self._pending = (data, keys, hub, cal_values)
+                        return await self.async_step_calendar_deviation()
+                return self.async_create_entry(title="", data=data)
 
         options = {**self.config_entry.options, **(user_input or {})}
-        # früher eine einzelne Kalender-Entität, jetzt eine Liste
-        if isinstance(options.get(CONF_CALENDAR_ENTITY), str):
-            options[CONF_CALENDAR_ENTITY] = [options[CONF_CALENDAR_ENTITY]]
-        calendars = selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar", multiple=True))
+        cal_form = cal_values if user_input is not None else calendars.normalize(self.config_entry.options)
         profile_names = self._profile_names()
-        weekdays = selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[str(d) for d in range(7)],
-                translation_key="weekday",
-                mode=selector.SelectSelectorMode.DROPDOWN,
-            )
-        )
         minutes = selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=1440, step=1, unit_of_measurement="min",
@@ -404,24 +423,6 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0, max=1800, step=5, unit_of_measurement="s",
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    CONF_BOOST_DURATION,
-                    default=options.get(CONF_BOOST_DURATION, DEFAULT_BOOST_DURATION),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=5, max=240, step=5, unit_of_measurement="min",
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    CONF_BOOST_TEMPERATURE,
-                    default=options.get(CONF_BOOST_TEMPERATURE, DEFAULT_BOOST_TEMPERATURE),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=10, max=35, step=0.5, unit_of_measurement="°C",
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
@@ -484,36 +485,13 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                             vol.Optional(
                                 CONF_AWAY_RETURN_ZONE, description=_suggested(options, CONF_AWAY_RETURN_ZONE)
                             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="zone")),
-                            vol.Optional(
-                                CONF_HOLIDAY_SENSOR, description=_suggested(options, CONF_HOLIDAY_SENSOR)
-                            ): selector.EntitySelector(
-                                selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
-                            ),
-                            vol.Optional(
-                                CONF_HOLIDAY_CALENDARS, description=_suggested(options, CONF_HOLIDAY_CALENDARS)
-                            ): calendars,
-                            vol.Optional(
-                                CONF_HOLIDAY_PLAN_DAY,
-                                default=str(options.get(CONF_HOLIDAY_PLAN_DAY, DEFAULT_HOLIDAY_PLAN_DAY)),
-                            ): weekdays,
-                            vol.Optional(
-                                CONF_CALENDAR_ENTITY, description=_suggested(options, CONF_CALENDAR_ENTITY)
-                            ): calendars,
-                            vol.Optional(
-                                CONF_CALENDAR_FIXED, description=_suggested(options, CONF_CALENDAR_FIXED)
-                            ): calendars,
-                            vol.Optional(
-                                CONF_CALENDAR_FIXED_PROFILE, description=_suggested(options, CONF_CALENDAR_FIXED_PROFILE)
-                            ): selector.SelectSelector(
-                                selector.SelectSelectorConfig(
-                                    options=profile_names,
-                                    custom_value=True,
-                                    mode=selector.SelectSelectorMode.DROPDOWN,
-                                )
-                            ),
                         }
                     ),
                     {"collapsed": True},
+                ),
+                vol.Optional(SECTION_CALENDARS): section(
+                    vol.Schema(calendars.schema_fields(cal_form, profile_names)),
+                    {"collapsed": not calendars.clean({k: v for k, v in cal_form.items() if k != CONF_HOLIDAY_PLAN_DAY})},
                 ),
                 vol.Optional(SECTION_ENERGY): section(
                     vol.Schema(
@@ -559,6 +537,32 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
+    async def async_step_calendar_deviation(self, user_input=None):
+        """Rückfrage: ein Kalender dieses Thermostats weicht damit von der Zentrale ab."""
+        data, keys, hub, cal_values = self._pending
+        if user_input is not None:
+            if user_input.get("choice") == "hub":
+                values = dict(cal_values)
+                for key in keys:
+                    values[key] = hub.get(key)
+                data = calendars.apply_to_options(data, values)
+            return self.async_create_entry(title="", data=data)
+        labels = await _calendar_labels(self.hass)
+        items = [(self.config_entry, k, cal_values.get(k), hub.get(k)) for k in keys]
+        return self.async_show_form(
+            step_id="calendar_deviation",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("choice", default="own"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=["own", "hub"], translation_key="deviation_own", mode=selector.SelectSelectorMode.LIST
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"items": calendars.describe(self.hass, labels, items, against_current_hub=True)},
+        )
+
     def _profile_names(self) -> list[str]:
         coordinator = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
         profiles = getattr(getattr(coordinator, "profiles", None), "profiles", None) or {}
@@ -588,19 +592,90 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         return await self.async_step_general()
 
     async def async_step_general(self, user_input=None):
+        opts = dict(self.config_entry.options)
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
+            cal_input = user_input.pop(SECTION_CALENDARS, None)
+            data = {**opts}
+            for key, value in user_input.items():
+                if key in GENERAL_SECTIONS and isinstance(value, dict):
+                    # leere Felder eines Abschnitts entfernen (z. B. Sensor abgewählt)
+                    for field in GENERAL_SECTIONS[key]:
+                        data.pop(field, None)
+                    data.update({k: v for k, v in value.items() if v not in (None, "", [])})
+                else:
+                    data[key] = value
+            old_hub = calendars.normalize(opts)
+            new_hub = calendars.from_input(cal_input) if isinstance(cal_input, dict) else old_hub
+            if cal_error := calendars.missing_profile(new_hub):
+                errors["base"] = cal_error
+            else:
+                data = calendars.apply_to_options(data, new_hub)
+                items = calendars.deviations(self.hass, old_hub, new_hub)
+                if items:
+                    self._pending = (data, old_hub, new_hub, items)
+                    return await self.async_step_calendar_distribute()
+                calendars.distribute(self.hass, old_hub, new_hub, keep_deviations=False)
+                return self.async_create_entry(title="", data=data)
+        hub_form = calendars.normalize(opts)
+        names = calendars.profile_names(self.hass, calendars.thermostat_entries(self.hass))
+        power = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power"))
+        cents = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=200, step=0.01, unit_of_measurement="ct/kWh", mode=selector.NumberSelectorMode.BOX
+            )
+        )
+        costs = {
+            vol.Optional(CONF_PRICE, description=_suggested(opts, CONF_PRICE)): cents,
+            vol.Optional(CONF_PRICE_ENTITY, description=_suggested(opts, CONF_PRICE_ENTITY)): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["sensor", "input_number"])
+            ),
+            vol.Optional(CONF_FEED_IN, description=_suggested(opts, CONF_FEED_IN)): cents,
+            vol.Optional(CONF_PV_POWER, description=_suggested(opts, CONF_PV_POWER)): power,
+            vol.Optional(CONF_HOUSE_POWER, description=_suggested(opts, CONF_HOUSE_POWER)): power,
+        }
+        has_costs = any(opts.get(k) for k in GENERAL_SECTIONS[SECTION_COSTS])
         return self.async_show_form(
             step_id="general",
             data_schema=vol.Schema(
                 {
                     vol.Optional(
                         CONF_TUYA_PATCH,
-                        default=self.config_entry.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
+                        default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
                     ): selector.BooleanSelector(),
+                    vol.Optional(SECTION_CALENDARS): section(
+                        vol.Schema(calendars.schema_fields(hub_form, names)),
+                        {"collapsed": not calendars.clean({k: v for k, v in hub_form.items() if k != CONF_HOLIDAY_PLAN_DAY})},
+                    ),
+                    vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": not has_costs}),
                 }
             ),
+            errors=errors,
             description_placeholders={"tuya_backup": await _tuya_backup_text(self.hass)},
+        )
+
+    async def async_step_calendar_distribute(self, user_input=None):
+        """Rückfrage: Thermostate mit abweichendem Kalender überschreiben oder behalten."""
+        data, old_hub, new_hub, items = self._pending
+        if user_input is not None:
+            keep = user_input.get("choice") == "keep"
+            calendars.distribute(self.hass, old_hub, new_hub, keep_deviations=keep)
+            return self.async_create_entry(title="", data=data)
+        labels = await _calendar_labels(self.hass)
+        return self.async_show_form(
+            step_id="calendar_distribute",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("choice", default="overwrite"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=["overwrite", "keep"],
+                            translation_key="distribute_choice",
+                            mode=selector.SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"items": calendars.describe(self.hass, labels, items)},
         )
 
     async def async_step_restore(self, user_input=None):

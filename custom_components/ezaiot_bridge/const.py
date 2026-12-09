@@ -78,11 +78,28 @@ CONF_HOLIDAY_CALENDARS = "holiday_calendars"
 # Kalender, deren Termine immer ein festes Profil wählen (z. B. Schulferien -> „Ferien“)
 CONF_CALENDAR_FIXED = "calendar_fixed_entities"
 CONF_CALENDAR_FIXED_PROFILE = "calendar_fixed_profile"
+# Kalender-Regeln (wie Cover Control & Schedule): Urlaub, Ferien, Feiertage mit Profil.
+# Im allgemeinen Eintrag festgelegt und an alle Thermostate verteilt (jedes hat eine Kopie).
+CONF_CAL_VACATION = "calendar_vacation_entities"
+CONF_CAL_VACATION_PROFILE = "calendar_vacation_profile"
+CONF_CAL_SCHOOL = "calendar_school_entities"
+CONF_CAL_SCHOOL_PROFILE = "calendar_school_profile"
+CONF_HOLIDAY_PROFILE = "holiday_profile"
+SECTION_CALENDARS = "calendars"
 
 # Heizdauer und Energie (Optionen, standardmäßig aus)
 CONF_TRACK_HEATING = "track_heating"
 CONF_HEATER_POWER = "heater_power"
 DEFAULT_HEATER_POWER = 0
+
+# Heizkosten (allgemeiner Eintrag „EZAIoT Bridge“, gilt für alle Thermostate)
+CONF_PRICE = "energy_price"  # ct/kWh, 0 = aus (außer mit Preis-Sensor)
+CONF_PRICE_ENTITY = "energy_price_entity"  # Sensor mit dem aktuellen Preis (€/kWh oder ct/kWh)
+CONF_FEED_IN = "feed_in_tariff"  # ct/kWh: Wert des selbst genutzten PV-Stroms
+CONF_PV_POWER = "pv_power_entity"  # aktuelle PV-Leistung (W oder kW)
+CONF_HOUSE_POWER = "house_power_entity"  # aktueller Hausverbrauch (W oder kW)
+SECTION_COSTS = "costs"
+COST_KEYS = (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER)
 
 # Aufheizzeit lernen (Optionen, standardmäßig aus)
 CONF_PREHEAT_LEARN = "preheat_learn"
