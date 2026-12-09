@@ -244,7 +244,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 In the card editor, **Design** switches the thermostat card between:
 
 - **Classic**: the previous look (default, nothing changes for existing cards).
-- **Prism (automatic light/dark)** / **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: raised buttons that look pressed when active with a glowing icon (the *Profile* and *Boost* buttons too), inset fields and an orange accent for heating. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
+- **Prism (automatic light/dark)** / **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: raised buttons that look pressed when active with a glowing icon (the *Profile* and *Boost* buttons too), inset fields, an orange accent for heating and the schedule section in Prism blue. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
 
   - **Dark** uses the card colour of your dashboard theme (in the default theme a neutral graphite grey), slightly lighter at the top, so the card blends in with your other cards.
   - **Light** uses a bright frosted surface with soft shadows.
@@ -256,6 +256,20 @@ In the card editor, **Design** switches the thermostat card between:
   </p>
 
   The dial is built like the card of the [CLAGE WLAN](https://github.com/davidniemanndn-lgtm/clage_wlan) integration: a wide ring in a dark groove with a fine scale, and a centre disc that is lighter at the top. The **ring colour** shows what the thermostat is doing: **green** while idle and **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*. The ring has no glow effects, so it looks the same on a PC, on Android and on an iPhone.
+
+  A round **thermostat button** at the top left opens the thermostat details (like the ⋮ button). While heating it is pressed in with an orange edge. Active mode buttons get a slightly stronger edge.
+
+  **Windows and doors** are shown as round buttons in an inset frame that is as wide as the mode buttons below, with the name underneath. A closed contact is raised, an open one is pressed in with an orange edge and orange text, and the icon changes: the window sash swings into the room, the door leaf swings open. Doors come before windows. Long names are shortened with "…". A long press opens the sensor details. Without contacts the frame is hidden. The window shut-off countdown is never shown in the frame but in the dial instead of *Idle*.
+
+  <p align="center">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-contacts.png" alt="Prism: door and window open (top) and closed (bottom), dark and light" width="640">
+  </p>
+
+  The **schedule section** uses Prism blue instead of orange: the section icon, the selected day, the time slot heading, the temperatures and the *Save* button. Orange stays reserved for heating.
+
+  <p align="center">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-schedule-prism.png" alt="Prism: schedule section in blue, dark and light" width="640">
+  </p>
 
 **Active profile:** in both designs the schedule header shows *Active profile: Normal* (the profile you are editing). If the card is narrow, it moves to its own line below the title.
 
@@ -440,7 +454,7 @@ Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `cu
 
 **Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Always collapsed when opening*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
-**Design:** like the thermostat card, the hub can be shown in the **Prism** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-prism)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, the active profile in orange. Default is `classic`.
+**Design:** like the thermostat card, the hub can be shown in the **Prism** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-prism)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, and the active profile, the selected days and the main actions in Prism blue (like the schedule section of the thermostat card). Default is `classic`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-prism.png" alt="Heating plan hub in the Prism design, dark and light" width="720">
