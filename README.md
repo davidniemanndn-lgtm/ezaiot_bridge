@@ -244,9 +244,22 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 In the card editor, **Design** switches the thermostat card between:
 
 - **Classic**: the previous look (default, nothing changes for existing cards).
-- **Prism (automatic light/dark)** / **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: frosted surfaces, raised buttons that look pressed when active with a glowing icon, inset fields and an orange accent for heating. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
+- **Prism (automatic light/dark)** / **Prism (dark)** / **Prism (light)**: a glass look in the style of the [Prism Dashboard](https://github.com/BangerTech/Prism-Dashboard) cards: raised buttons that look pressed when active with a glowing icon (the *Profile* and *Boost* buttons too), inset fields and an orange accent for heating. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
 
-  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). The ring glows orange while heating, a small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details; the ⋮ button opens the details too.
+  - **Dark** uses the card colour of your dashboard theme (in the default theme a neutral graphite grey), slightly lighter at the top, so the card blends in with your other cards.
+  - **Light** uses a bright frosted surface with soft shadows.
+
+  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). A small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details; the ⋮ button opens the details too.
+
+  <p align="center">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-ring.png" alt="Prism dial: green while idle, orange while heating" width="560">
+  </p>
+
+  The **ring colour** shows what the thermostat is doing: a glowing **green** while idle and a stronger glowing **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*.
+
+  > **iPhone / iPad / Safari:** Apple's browser engine (used by every browser on iOS and by the Home Assistant Companion app) draws glow effects on the ring unevenly. There the ring is shown **without the glow**, in the same colours. On a PC and on Android the glow is shown.
+
+**Active profile:** in both designs the schedule header shows *Active profile: Normal* (the profile you are editing). If the card is narrow, it moves to its own line below the title.
 
 **Labels under the mode buttons** (`button_labels`) shows *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the icons. It is on by default in the Prism design and off in the classic one, and can be switched in both.
 
@@ -326,7 +339,7 @@ Below the mode buttons the card shows **Profile** (with the selected profile, e.
 
 ### How profiles work
 
-- **One profile is always selected.** The schedule section of the card *is* this profile: whatever you change there (times, temperatures, schedule mode) is **saved to the selected profile automatically**. The schedule header shows which profile you are editing.
+- **One profile is always selected.** The schedule section of the card *is* this profile: whatever you change there (times, temperatures, schedule mode) is **saved to the selected profile automatically**. The schedule header shows which profile you are editing (*Active profile: …*).
 - **Tap the Profile button** to open the list of profiles. **Tap a profile** to select it: its schedule is written to the thermostat and from now on you edit this profile below.
 - **+ New profile** creates a profile from the current schedule and selects it. Then adjust its times and temperatures below.
 - The first profile (created automatically as **Normal**) is the **base profile**. It applies whenever no other profile has a period.
