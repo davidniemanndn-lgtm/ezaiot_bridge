@@ -80,8 +80,11 @@
               "away_delay": "Abwesenheit: umschalten nach",
               "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone",
               "holiday_sensor": "Feiertage: Workday-Sensor",
+              "holiday_calendars": "Feiertage: Kalender",
               "holiday_plan_day": "Feiertage: Plan von",
-              "calendar_entity": "Kalender"
+              "calendar_entity": "Kalender: Termin = Profilname",
+              "calendar_fixed_entities": "Kalender mit festem Profil",
+              "calendar_fixed_profile": "Festes Profil für diese Kalender"
             },
             "data_description": {
               "away_persons": "Sind alle diese Personen nicht zu Hause, wird nach der Wartezeit das Abwesenheits-Profil gewählt. Kommt jemand heim, gilt wieder das vorherige Profil. Leer lassen = aus.",
@@ -89,8 +92,11 @@
               "away_delay": "So lange müssen alle weg sein, bevor umgeschaltet wird.",
               "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt.",
               "holiday_sensor": "Sensor der Integration Workday. Nur im Modus „Benutzerdefiniert“: An einem freien Montag bis Freitag (z. B. Feiertag) gilt der Plan des Tags darunter. Leer lassen = aus.",
+              "holiday_calendars": "Kalender mit freien Tagen, z. B. von der Integration „Holiday“ (Feiertage), ein Schulferien- oder eigener Kalender. Jeder ganztägige Termin von Montag bis Freitag gilt als Feiertag. Geht mit oder ohne Workday-Sensor. Leer lassen = aus.",
               "holiday_plan_day": "Dieser Wochentag-Plan gilt an Feiertagen.",
-              "calendar_entity": "Heißt ein laufender Termin genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus."
+              "calendar_entity": "Heißt ein laufender Termin in einem dieser Kalender genau wie ein Profil (z. B. „Homeoffice“), wird dieses Profil für die Dauer des Termins gewählt. Leer lassen = aus.",
+              "calendar_fixed_entities": "Jeder laufende Termin in diesen Kalendern wählt das Profil darunter, egal wie er heißt. Beispiel: Schulferien-Kalender → Profil „Ferien“. Leer lassen = aus.",
+              "calendar_fixed_profile": "Lege das Profil zuerst in der Karte an."
             }
           },
           "energy": {
@@ -149,7 +155,9 @@
       "away_profile_unknown": "Dieses Profil gibt es nicht. Lege es zuerst in der Karte an.",
       "tuya_local_not_found": "Tuya Local wurde nicht als benutzerdefinierte Integration gefunden.",
       "tuya_local_no_backup": "Für die installierte Tuya-Local-Version gibt es kein Backup. Die Bridge hat an dieser Version nichts geändert.",
-      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll."
+      "tuya_local_restore_failed": "Tuya Local konnte nicht wiederhergestellt werden. Details stehen im Protokoll.",
+      "calendar_profile_missing": "Für die Kalender mit festem Profil fehlt das Profil.",
+      "calendar_profile_unknown": "Das Profil für die Kalender gibt es nicht. Lege es zuerst in der Karte an."
     }
   },
   "entity": {

@@ -19,6 +19,8 @@ from .const import (
     CONF_BOOST_DURATION,
     CONF_BOOST_TEMPERATURE,
     CONF_CALENDAR_ENTITY,
+    CONF_CALENDAR_FIXED,
+    CONF_CALENDAR_FIXED_PROFILE,
     CONF_CLIMATE_ENTITY,
     CONF_CLOSE_DELAY,
     CONF_CONTACT_SENSORS,
@@ -27,6 +29,7 @@ from .const import (
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_HEATER_POWER,
+    CONF_HOLIDAY_CALENDARS,
     CONF_HOLIDAY_PLAN_DAY,
     CONF_HOLIDAY_SENSOR,
     CONF_NAME,
@@ -82,8 +85,11 @@ SECTIONS = {
         CONF_AWAY_DELAY,
         CONF_AWAY_RETURN_ZONE,
         CONF_HOLIDAY_SENSOR,
+        CONF_HOLIDAY_CALENDARS,
         CONF_HOLIDAY_PLAN_DAY,
         CONF_CALENDAR_ENTITY,
+        CONF_CALENDAR_FIXED,
+        CONF_CALENDAR_FIXED_PROFILE,
     ),
     SECTION_ENERGY: (
         CONF_TRACK_HEATING,
@@ -345,10 +351,22 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 str(user_input[CONF_AWAY_PROFILE]).strip()
             ):
                 errors["base"] = "away_profile_unknown"
+            elif user_input.get(CONF_CALENDAR_FIXED) and not str(
+                user_input.get(CONF_CALENDAR_FIXED_PROFILE) or ""
+            ).strip():
+                errors["base"] = "calendar_profile_missing"
+            elif str(user_input.get(CONF_CALENDAR_FIXED_PROFILE) or "").strip() and not self._profile_exists(
+                str(user_input[CONF_CALENDAR_FIXED_PROFILE]).strip()
+            ):
+                errors["base"] = "calendar_profile_unknown"
             else:
                 return self.async_create_entry(title="", data=user_input)
 
         options = {**self.config_entry.options, **(user_input or {})}
+        # früher eine einzelne Kalender-Entität, jetzt eine Liste
+        if isinstance(options.get(CONF_CALENDAR_ENTITY), str):
+            options[CONF_CALENDAR_ENTITY] = [options[CONF_CALENDAR_ENTITY]]
+        calendars = selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar", multiple=True))
         profile_names = self._profile_names()
         weekdays = selector.SelectSelector(
             selector.SelectSelectorConfig(
@@ -472,12 +490,27 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                                 selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
                             ),
                             vol.Optional(
+                                CONF_HOLIDAY_CALENDARS, description=_suggested(options, CONF_HOLIDAY_CALENDARS)
+                            ): calendars,
+                            vol.Optional(
                                 CONF_HOLIDAY_PLAN_DAY,
                                 default=str(options.get(CONF_HOLIDAY_PLAN_DAY, DEFAULT_HOLIDAY_PLAN_DAY)),
                             ): weekdays,
                             vol.Optional(
                                 CONF_CALENDAR_ENTITY, description=_suggested(options, CONF_CALENDAR_ENTITY)
-                            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar")),
+                            ): calendars,
+                            vol.Optional(
+                                CONF_CALENDAR_FIXED, description=_suggested(options, CONF_CALENDAR_FIXED)
+                            ): calendars,
+                            vol.Optional(
+                                CONF_CALENDAR_FIXED_PROFILE, description=_suggested(options, CONF_CALENDAR_FIXED_PROFILE)
+                            ): selector.SelectSelector(
+                                selector.SelectSelectorConfig(
+                                    options=profile_names,
+                                    custom_value=True,
+                                    mode=selector.SelectSelectorMode.DROPDOWN,
+                                )
+                            ),
                         }
                     ),
                     {"collapsed": True},
