@@ -138,8 +138,6 @@ For identical devices that use another device definition in Tuya Local, turn on 
 | **Contacts that turn the heating off** | Window or door contacts (`binary_sensor`). If **any** of them is open, the thermostat is switched off. |
 | **Delay when opening** | How long a contact must stay open before the heating turns off (default 30 s), so short airing is ignored. |
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
-| **Boost duration** | How long a boost lasts (default 30 min), see [boost](#boost). |
-| **Boost temperature** | Target temperature during a boost (default 24 °C). |
 | **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
 The collapsible section **Notifications (optional)** is off by default:
@@ -412,7 +410,7 @@ Optional, set up under *Configure → Automation* (see [step 2](#2-window--door-
 
 ### Boost
 
-Tap **Boost** to heat in manual mode at the boost temperature (default 24 °C) for the boost duration (default 30 min). The button shows a countdown. Afterwards the thermostat returns to its previous mode (and temperature). Tap again to stop early. Switching to auto or off yourself also ends the boost. If a window is opened during the boost, the window/door shut-off takes over and restores the previous mode once all contacts are closed.
+Tap **Boost** to heat in manual mode at the boost temperature (default 24 °C) for the boost duration (default 30 min). Set both in the expanded schedule of the card, row **Boost** (− / +), or with the entities *Boost duration* and *Boost temperature* of the thermostat (under *Configuration*). They apply from the next boost. The button shows a countdown. Afterwards the thermostat returns to its previous mode (and temperature). Tap again to stop early. Switching to auto or off yourself also ends the boost. If a window is opened during the boost, the window/door shut-off takes over and restores the previous mode once all contacts are closed.
 
 ### Services
 

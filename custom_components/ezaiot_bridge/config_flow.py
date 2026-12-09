@@ -16,8 +16,6 @@ from .const import (
     CONF_AWAY_PERSONS,
     CONF_AWAY_PROFILE,
     CONF_AWAY_RETURN_ZONE,
-    CONF_BOOST_DURATION,
-    CONF_BOOST_TEMPERATURE,
     CONF_CALENDAR_ENTITY,
     CONF_CALENDAR_FIXED,
     CONF_CALENDAR_FIXED_PROFILE,
@@ -44,8 +42,6 @@ from .const import (
     CONF_TRACK_HEATING,
     CONF_TUYA_PATCH,
     DEFAULT_AWAY_DELAY,
-    DEFAULT_BOOST_DURATION,
-    DEFAULT_BOOST_TEMPERATURE,
     DEFAULT_CLOSE_DELAY,
     DEFAULT_CUSTOM_DAY_TIME,
     DEFAULT_CUSTOM_EVENING_TIME,
@@ -330,7 +326,7 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
-    """Optionen: Fenster-/Türkontakte und Boost."""
+    """Optionen eines Thermostats (Boost-Dauer/-Temperatur stehen im Zeitplan der Karte)."""
 
     async def async_step_init(self, user_input=None):
         errors: dict[str, str] = {}
@@ -404,24 +400,6 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=0, max=1800, step=5, unit_of_measurement="s",
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    CONF_BOOST_DURATION,
-                    default=options.get(CONF_BOOST_DURATION, DEFAULT_BOOST_DURATION),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=5, max=240, step=5, unit_of_measurement="min",
-                        mode=selector.NumberSelectorMode.BOX,
-                    )
-                ),
-                vol.Optional(
-                    CONF_BOOST_TEMPERATURE,
-                    default=options.get(CONF_BOOST_TEMPERATURE, DEFAULT_BOOST_TEMPERATURE),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=10, max=35, step=0.5, unit_of_measurement="°C",
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
