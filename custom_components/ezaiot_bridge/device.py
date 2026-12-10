@@ -35,21 +35,24 @@ def climate_firmware(hass: HomeAssistant, climate_entity: str) -> tuple[str | No
 
 def thermostat_device_info(coordinator: "EzaiotBridgeCoordinator", entry_id: str) -> DeviceInfo:
     firmware, hardware = climate_firmware(coordinator.hass, coordinator.climate_entity)
-    info = DeviceInfo(
+    return DeviceInfo(
         identifiers={(DOMAIN, entry_id)},
         name=coordinator.name,
         manufacturer=MANUFACTURER,
         model=hardware or DEFAULT_MODEL,
+        sw_version=firmware,
     )
-    if firmware:
-        info["sw_version"] = firmware
-    return info
 
 
 def update_device_firmware(hass: HomeAssistant, entry_id: str, firmware: str | None, hardware: str | None) -> None:
     """Firmware/Hardware im Geräteregister nachziehen, sobald sie sich ändern."""
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, entry_id)})
+    # Neuere HA-Versionen: Suche über einen Identifier; ältere kennen nur async_get_device.
+    finder = getattr(registry, "async_get_device_by_identifier", None)
+    if finder is not None:
+        device = finder((DOMAIN, entry_id), entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, entry_id)})
     if device is None:
         return
     changes = {}
