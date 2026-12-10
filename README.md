@@ -58,7 +58,8 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Heating plan hub:** switch profiles, set periods, view and copy week plans and start a boost for several thermostats at once.
-- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time, energy and estimated heating cost sensors (also for PV and tenant electricity), calendar rules for all thermostats from one place, a profile backup (export/import), learned pre-heating in *Custom* mode and [user permissions](#user-permissions) per card (who sees it, who may operate it, e.g. for children).
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, push notifications when a window stays open or a thermostat goes offline, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time, energy and estimated heating cost sensors (also for PV and tenant electricity), calendar rules for all thermostats from one place, a profile backup (export/import), learned pre-heating in *Custom* mode and [user permissions](#user-permissions) per card (who sees it, who may operate it, e.g. for children).
+- **Outage notice (on by default):** a repair issue when a thermostat has been unavailable for 15 minutes, plus a *Connection* sensor. See [Outage notice](#outage-notice).
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -148,14 +149,26 @@ For identical devices that use another device definition in Tuya Local, turn on 
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
 | **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
-The collapsible section **Notifications (optional)** is off by default:
+The collapsible section **Notifications** contains the [outage notice](#outage-notice) (on by default) and optional push notifications (off by default):
 
 | Option | Description |
 |---|---|
+| **Repair issue on outage** | On by default. See [Outage notice](#outage-notice). |
+| **Delay before the notice (minutes)** | Default 15. |
 | **Notification service** | e.g. `notify.mobile_app_my_phone` (a `notify` entity such as `notify.telegram` works too). Empty = no notifications. |
 | **Window open: notify after** | One notification when one of the contacts above has been open this long (minutes, 0 = off). It is sent once per opening. |
 | **Thermostat unavailable: notify after** | One notification when the thermostat has been unavailable this long (minutes, 0 = off), and one when it is back. |
-| **Repair notice for missing entities** | Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
+| **Repair notice for missing entities** | On by default. Shows a notice under **Settings → Repairs** while the thermostat, its schedule entities or a contact are missing (e.g. renamed or deleted). It is checked one minute after start and then every 30 minutes, and disappears by itself once everything is back. |
+
+#### Outage notice
+
+If a thermostat fails, you find out without switching anything on:
+
+- **Repair issue:** when the thermostat (its Tuya Local climate entity) has been unavailable for longer than the delay (default **15 minutes**), an issue appears under **Settings → Repairs**. It names the thermostat, since when it has been unavailable and what to check (power, Wi-Fi / IP address, Tuya Local). It disappears by itself once the thermostat delivers data again, no restart needed. There is one issue per thermostat.
+- **No false alarms after a restart:** the delay always starts again, so a thermostat that needs a moment after a restart of Home Assistant is not reported.
+- **On by default**, also for thermostats you set up earlier. Turn it off or change the delay under *Configure → Notifications*.
+- **Connection** diagnostic sensor (`binary_sensor`, device class *connectivity*) per thermostat: *Connected* / *Disconnected*, for your own automations.
+- **Push notification:** optional and in addition, via *Notification service* and *Thermostat unavailable: notify after* (see above).
 
 The collapsible section **Automation (optional)** is off by default as well. See [Automatic profiles](#automatic-profiles-away-calendar):
 
@@ -768,6 +781,7 @@ Each thermostat gets its own bridge device (e.g. *Living room heating Schedule*)
 - **Schedule profile** (`select`): the selected profile; selecting another option switches profiles. Its attributes list the profiles with their periods and the boost state (and, with pre-heating switched on, `preheat`: learned rate, number of measurements and whether it is active)
 - **Heating time** (today, yesterday, week, month, year), **Heating energy (estimated)** and **Heating cost** sensors, if switched on in the options
 - **Firmware** diagnostic sensor: the thermostat's firmware version (`DP 111`, e.g. `1.9.3` or `1.17.0`) with the hardware revision (`DP 105`, e.g. `V8W` / `V8W_V2`) as attribute `hardware`. Both are also shown in the device info (*Firmware* and *Model*). Firmware updates themselves are only possible via the Tuya / Smart Life app.
+- **Connection** diagnostic sensor (`binary_sensor`): on while the thermostat is reachable via Tuya Local, see [Outage notice](#outage-notice)
 - **Window/door shut-off** switch, if contacts are configured. Besides the open contacts, its attributes `off_at` and `restore_at` show when the heating will be switched off or back on (ISO time, empty when nothing is pending)
 
 You can use these entities in automations as well, e.g. to change the schedule from a script and then press the save button.

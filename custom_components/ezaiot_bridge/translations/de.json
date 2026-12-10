@@ -52,15 +52,19 @@
         },
         "sections": {
           "notifications": {
-            "name": "Hinweise (optional)",
-            "description": "Alles hier ist standardmäßig aus.",
+            "name": "Meldungen",
+            "description": "Die Reparaturmeldungen sind standardmäßig an, Push-Nachrichten aus.",
             "data": {
+              "outage_issue": "Reparaturmeldung bei Ausfall",
+              "outage_minutes": "Wartezeit bis zur Meldung (Minuten)",
               "notify_service": "Benachrichtigungsdienst",
               "notify_window_minutes": "Fenster offen: Nachricht nach",
               "notify_offline_minutes": "Thermostat nicht erreichbar: Nachricht nach",
               "repair_hints": "Reparaturhinweis bei fehlenden Entitäten"
             },
             "data_description": {
+              "outage_issue": "Zeigt unter Einstellungen → Reparaturen eine Meldung, wenn das Thermostat so lange nicht erreichbar ist (z. B. Strom, WLAN oder Tuya Local). Sie verschwindet von selbst, sobald es wieder da ist. Dazu gibt es den Sensor „Verbindung“ für Automationen.",
+              "outage_minutes": "Standard 15 Minuten. Nach einem Neustart wird erst nach dieser Zeit gemeldet.",
               "notify_service": "Zum Beispiel notify.mobile_app_mein_handy. Leer lassen = keine Nachrichten.",
               "notify_window_minutes": "Eine Nachricht, wenn einer der Kontakte oben so lange offen ist. 0 = aus.",
               "notify_offline_minutes": "Eine Nachricht, wenn das Thermostat so lange nicht erreichbar ist, und eine, wenn es wieder da ist. 0 = aus.",
@@ -308,6 +312,11 @@
     "select": {
       "profile": {
         "name": "Zeitplan-Profil"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Verbindung"
       }
     },
     "sensor": {
@@ -623,6 +632,10 @@
     }
   },
   "issues": {
+    "outage": {
+      "title": "EZAIoT {name}: Thermostat nicht erreichbar",
+      "description": "Das Thermostat **{name}** ({entity}) ist seit {since} nicht erreichbar (länger als {minutes} Minuten).\n\nBitte prüfen:\n- Hat das Thermostat Strom (Sicherung, Display an)?\n- Ist es im WLAN, hat es noch dieselbe IP-Adresse?\n- Läuft Tuya Local, und ist das Gerät dort verbunden?\n\nDie Meldung verschwindet von selbst, sobald das Thermostat wieder Daten liefert. Abschalten oder die Wartezeit ändern: Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren → Meldungen."
+    },
     "missing_entities": {
       "title": "EZAIoT {name}: Entitäten fehlen",
       "description": "Für **{name}** fehlen diese Entitäten: {entities}.\n\nWurden sie umbenannt, gelöscht oder deaktiviert? Kontakte passt du unter Einstellungen → Geräte & Dienste → EZAIoT Thermostat (Tuya Local) → Konfigurieren an. Fehlen das Thermostat oder seine Zeitplan-Entitäten, prüfe tuya_local oder richte das Thermostat neu ein. Der Hinweis verschwindet von selbst, sobald alles wieder da ist."
