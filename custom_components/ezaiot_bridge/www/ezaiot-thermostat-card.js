@@ -650,7 +650,8 @@ const EZ_PERM_CSS = `
 const ezRestrictMode = (m) => (["range", "profile", "view"].includes(m) ? m : "range");
 
 /** Aufklappbarer Bereich „Benutzerrechte“ für einen Karten-Editor.
- *  blocks: [{ kind: "see", prefix: "" | "profile_" | "schedule_", title, hint }, { kind: "control" }]
+ *  blocks: [{ kind: "see", prefix: "" | "profile_" | "schedule_", title, hint }, { kind: "control", modes?, mayHint? }]
+ *  modes: erlaubte Stufen (erste = Standard), Standard: range, profile, view
  *  onChange(patch): undefined in patch = Schlüssel entfernen. */
 class EzPermPanel {
   constructor(onChange) {
@@ -721,7 +722,8 @@ class EzPermPanel {
       } else {
         let range = parseFloat(c.restricted_range);
         if (isNaN(range) || range < 0) range = 2;
-        st.ctl = { users: list(c.restricted_users), mode: ezRestrictMode(c.restricted_mode), range: Math.min(range, 5) };
+        const ms = b.modes || ["range", "profile", "view"];
+        st.ctl = { users: list(c.restricted_users), mode: ms.includes(c.restricted_mode) ? c.restricted_mode : ms[0], range: Math.min(range, 5) };
       }
     }
     return st;
@@ -785,7 +787,8 @@ class EzPermPanel {
           <div class="hint">${esc(b.hint || ed.hint)}</div>`;
       }
       const s = st.ctl;
-      const modes = [["range", opts.restrict_opt_range], ["profile", opts.restrict_opt_profile], ["view", opts.restrict_opt_view]];
+      const modes = [["range", opts.restrict_opt_range], ["profile", opts.restrict_opt_profile], ["view", opts.restrict_opt_view]]
+        .filter(([v]) => (b.modes || ["range", "profile", "view"]).includes(v));
       return `<div class="ph">${esc(ed.control)}</div>
         <div class="sum ${s.users.length ? "lim" : "ok"}"><ha-icon icon="${s.users.length ? "mdi:hand-back-left-off" : "mdi:gesture-tap"}"></ha-icon>
           <span>${esc(s.users.length ? ed.ro(s.users.length) : ed.everyone_ctl)}</span></div>
@@ -796,7 +799,7 @@ class EzPermPanel {
             <span class="val">± ${esc(fmtNum(s.range, this._hass))} °C</span>
             <button type="button" data-step="0.5" title="${esc(ed.inc)}" ${s.range >= 5 ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div>
             <div class="hint">${esc(ed.range_hint)}</div>` : ""}
-          <div class="hint">${esc(ed.may_hint)}</div>` : ""}
+          <div class="hint">${esc(b.mayHint || ed.may_hint)}</div>` : ""}
         <div class="rolab">${esc(ed.ro_label)}</div>
         ${all.map((u) => row(u, s.users.includes(u.id), "ctl")).join("")}
         <div class="hint">${esc(ed.hint_ctl)}</div>`;
@@ -5085,6 +5088,7 @@ const RC_I18N = {
     e_start_collapsed: "Beim Öffnen des Dashboards eingeklappt",
     e_schedule_visible_users: "Wer sieht die Zentrale (Ausklappen)",
     h_schedule_visible_users: "Keine Auswahl = alle Benutzer. Wer sie nicht sehen darf, bekommt keinen Pfeil zum Ausklappen; die Zentrale bleibt für ihn eingeklappt.",
+    h_restricted_mode: "Einstellungen, Zeitpläne, Display, Boost und Sicherung der Zentrale sind für diese Benutzer gesperrt. Bei „Nur das Profil wechseln“ dürfen sie Profile umstellen, aber nicht anlegen, umbenennen oder löschen.",
     e_card_style: "Design",
     e_show_mode: "Bereich „Zeitplan-Modus“ anzeigen",
     e_show_week: "Bereich „Wochenplan“ anzeigen",
@@ -5202,6 +5206,7 @@ const RC_I18N = {
     e_start_collapsed: "Collapsed when opening the dashboard",
     e_schedule_visible_users: "Who sees the hub (expand)",
     h_schedule_visible_users: "No selection = all users. Users who may not see it get no arrow to expand it; the hub stays collapsed for them.",
+    h_restricted_mode: "Hub settings, schedules, display, boost and backup are locked for these users. With “Only switch the profile” they can still switch profiles, but not create, rename or delete them.",
     e_card_style: "Design",
     e_show_mode: "Show \"Schedule mode\" section",
     e_show_week: "Show \"Week plan\" section",
@@ -5592,9 +5597,25 @@ class EzaiotRoomsCard extends HTMLElement {
 
   // ---------------------------------------------------------------- Aktionen
   /** Dienst für mehrere Räume nacheinander aufrufen, Ergebnis als Text. */
+  // „Wer darf bedienen“: null = alles erlaubt, "profile" = nur Profil wechseln, "view" = nur ansehen.
+  // Nicht im Popup der Thermostat-Karte (die prüft selbst) und nicht in der Editor-Vorschau.
+  _restriction() {
+    if (!this.config || this.config.popup || this._preview) return null;
+    const users = Array.isArray(this.config.restricted_users) ? this.config.restricted_users : [];
+    if (!users.includes(this._hass?.user?.id)) return null;
+    return this.config.restricted_mode === "profile" ? "profile" : "view";
+  }
+
   async _run(what, rooms, service, dataFor, skipped = []) {
     const tr = rcT(this._hass);
     if (this._busy) return;
+    // Sperre: nur der Profilwechsel ist bei „profile“ erlaubt, sonst nichts
+    const rs = this._restriction();
+    if (rs && !(rs === "profile" && service === "select_profile")) {
+      this._ui.ok = "";
+      this._ui.msg = t(this._hass).rs[rs];
+      return this._render(true);
+    }
     this._ui.msg = "";
     this._ui.ok = "";
     if (!this._sel.size) {
@@ -5646,6 +5667,7 @@ class EzaiotRoomsCard extends HTMLElement {
     this._hiddenForMe = !ezVisibleFor(this.config.visible_users, this.config.visible_mode, this._hass);
     this.style.display = !this._hiddenForMe || this._preview ? "" : "none";
     if (this._hiddenForMe && !this._preview) return;
+    const rs = this._restriction();
     const { list, demo, chosen } = this._data();
     this._demo = demo;
     const ui0 = this._ui;
@@ -5865,9 +5887,10 @@ class EzaiotRoomsCard extends HTMLElement {
         <div class="rooms">${roomChips}</div>
         ${chosen.length
           ? `<div class="section"><div class="stitle">${esc(tr.profiles)}</div>
-          <div class="plist">${profileItems}${adding}</div>
-          <div class="hint">${esc(tr.profiles_hint)}</div></div>
-        ${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}`
+          <div class="plist">${profileItems}${rs ? "" : adding}</div>
+          ${rs ? `<div class="rnote"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(`${tt.rs[`chip_${rs}`]} – ${tt.rs[rs]}`)}</span></div>`
+            : `<div class="hint">${esc(tr.profiles_hint)}</div>`}</div>
+        ${rs ? "" : `${modeSection}${weekSection}${displaySection}${boostSection}${backupSection}`}`
           : `<div class="pick-rooms"><ha-icon icon="mdi:gesture-tap"></ha-icon><span>${esc(tr.pick_rooms)}</span></div>`}
         <div class="ok">${esc(ui.ok || "")}</div><div class="err">${esc(ui.msg || "")}</div>`
       : `<div class="hint">${esc(tr.no_rooms)}</div>`;
@@ -5894,7 +5917,9 @@ class EzaiotRoomsCard extends HTMLElement {
       })
     );
     root.querySelectorAll(".pitem[data-a=select]").forEach((b) =>
+      // eingeschränkte Benutzer: kein Bearbeiten per langem Druck
       rcLongPress(b, () => {
+        if (this._restriction()) return;
         ui.editing = ui.editing === b.dataset.name ? null : b.dataset.name;
         ui.edit = {};
         ui.adding = false;
@@ -6284,6 +6309,8 @@ class EzaiotRoomsCard extends HTMLElement {
       .panel.collapsed { grid-template-rows: 0fr; opacity: 0; }
       .title { font-size: 20px; font-weight: 500; flex: 1 1 auto; }
       .count, .hint, .sub { color: var(--secondary-text-color); font-size: 12px; }
+      .rnote { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 152, 0, 0.13); font-size: 12px; }
+      .rnote ha-icon { --mdc-icon-size: 16px; color: var(--warning-color, #ff9800); flex: 0 0 auto; }
       .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 6px; }
       .check input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; accent-color: var(--primary-color); }
       .sub { margin-top: 4px; }
@@ -6469,6 +6496,9 @@ class EzaiotRoomsCardEditor extends HTMLElement {
   // Konfiguration aufräumen und melden (aus dem Formular oder dem Bereich Benutzerrechte)
   _apply(value) {
     if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
+    if (Array.isArray(value.restricted_users) && !value.restricted_users.length) delete value.restricted_users;
+    if (!value.restricted_users) delete value.restricted_mode;
+    delete value.restricted_range; // in der Zentrale gibt es keine Temperatur-Grenze
     if (!value.title) delete value.title;
     if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
     if (!value.card_style || value.card_style === "classic") delete value.card_style;
@@ -6538,6 +6568,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
     this._perm.update(this._hass, this._config, [
       { kind: "see", prefix: "", title: pt.see, hint: pt.hint_card },
       { kind: "see", prefix: "schedule_", title: tr.e_schedule_visible_users, hint: tr.h_schedule_visible_users },
+      { kind: "control", modes: ["view", "profile"], mayHint: tr.h_restricted_mode },
     ]);
   }
 }

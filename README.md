@@ -344,7 +344,7 @@ All permissions are in one section of the card editor, **User permissions** (req
 | **Who sees the schedule (expand)** | same | `schedule_visible_users`, `schedule_visible_mode` |
 | **Who can operate it** | Everyone who can see it / selected users restricted (temperature within limits, only switch the profile, view only) | `restricted_users`, `restricted_mode`, `restricted_range` |
 
-The heating plan hub has *Who can see it* and *Who sees the hub (expand)*.
+The heating plan hub has *Who can see it*, *Who sees the hub (expand)* and *Who can operate it* with two levels: **View only** (`view`, default) and **Only switch the profile** (`profile`). Restricted users see the rooms and profiles, but the hub settings, schedules, display, boost and backup are hidden for them. With `profile` they can switch profiles, but not create, rename or delete them. Inside the popup of the thermostat card the restriction of that card applies.
 
 No selection = all users. If a user may not see the card, it is hidden for them. In the editor preview admins always see everything, with the note *Hidden for you*. Older keys (`profile_users`, `profile_users_mode`, `restrict_users`, `restrict_mode`, `restrict_range`) keep working and are converted the next time you save the card in the editor.
 
@@ -571,6 +571,7 @@ entities:                     # optional, default: all thermostats with the brid
 preselect: all                # all (default) or none
 start_collapsed: true         # default; false = remember open/collapsed
 visible_users: []             # optional: who sees the card (empty = everyone), with visible_mode only/except
+restricted_users: []          # optional: restricted users, with restricted_mode view (default) or profile
 schedule_visible_users: []    # optional: who may expand the hub (empty = everyone), with schedule_visible_mode only/except
 show_mode: true
 show_week: true
