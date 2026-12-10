@@ -44,6 +44,7 @@ from .const import (
     SECTION_COSTS,
     CONF_HEATER_POWER,
     CONF_NAME,
+    NEW_ENTRY_OPTIONS,
     CONF_NOTIFY_OFFLINE_MINUTES,
     CONF_NOTIFY_SERVICE,
     CONF_NOTIFY_WINDOW_MINUTES,
@@ -328,6 +329,13 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(climate_id)
         self._abort_if_unique_id_configured()
 
+        # Neue Thermostate starten mit den Standardwerten für neue Einträge und einer
+        # Kopie der Kalender-Regeln der Zentrale (bestehende Einträge bleiben unverändert)
+        options = dict(NEW_ENTRY_OPTIONS)
+        hub = calendars.hub_values(self.hass)
+        if hub:
+            options = calendars.apply_to_options(options, hub)
+
         return self.async_create_entry(
             title=title,
             data={
@@ -336,6 +344,7 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_DP30_ENTITY: dp30_id,
                 CONF_DP106_ENTITY: dp106_id,
             },
+            options=options,
         )
 
 
