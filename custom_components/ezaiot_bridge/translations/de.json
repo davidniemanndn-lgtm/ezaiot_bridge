@@ -74,13 +74,17 @@
               "away_persons": "Abwesenheit: Personen",
               "away_profile": "Abwesenheit: Profil",
               "away_delay": "Abwesenheit: umschalten nach",
-              "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone"
+              "away_return_zone": "Abwesenheit: Rückkehr schon ab Zone",
+              "holiday_sensor": "Freie Tage aus dem Workday-Sensor",
+              "holiday_plan_day": "Wochenplan an freien Tagen des Workday-Sensors"
             },
             "data_description": {
               "away_persons": "Sind alle diese Personen nicht zu Hause, wird nach der Wartezeit das Abwesenheits-Profil gewählt. Kommt jemand heim, gilt wieder das vorherige Profil. Leer lassen = aus.",
               "away_profile": "Zum Beispiel ein Profil „Abwesend“ mit niedrigeren Temperaturen. Lege es vorher in der Karte an.",
               "away_delay": "So lange müssen alle weg sein, bevor umgeschaltet wird.",
-              "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt."
+              "away_return_zone": "Optional: Ist jemand in dieser Zone (z. B. „Fast zu Hause“), wird das vorherige Profil schon dann wiederhergestellt.",
+              "holiday_sensor": "Sensor der Integration „Workday“. Ein freier Werktag (Montag bis Freitag) bekommt den Wochenplan des Tags darunter. Leer = aus. Kalender mit freien Tagen trägst du als Kalender-Regel ein.",
+              "holiday_plan_day": "Gilt nur im Modus „Benutzerdefiniert“."
             }
           },
           "energy": {
@@ -109,72 +113,70 @@
           },
           "calendars": {
             "name": "Kalender",
-            "description": "Die Zentrale (Eintrag „EZAIoT Bridge“) trägt ihre Kalender-Regeln hier ein. Du kannst sie für dieses Thermostat ändern (z. B. anderer Ferienkalender); beim Speichern wird nachgefragt, wenn es dann von der Zentrale abweicht.",
+            "description": "Die Zentrale trägt ihre Kalender-Regeln hier ein. Du kannst sie für dieses Thermostat ändern (z. B. anderer Ferienkalender); beim Speichern wird nachgefragt, wenn es dann von der Zentrale abweicht.",
             "data": {
               "calendar_rules": "Kalender-Regeln dieses Thermostats",
-              "calendar_entity": "Profil per Terminname (optional)",
-              "holiday_sensor": "Freie Tage aus dem Workday-Sensor (optional)",
-              "holiday_plan_day": "Wochenplan an freien Tagen des Workday-Sensors"
+              "calendar_entity": "Profil per Terminname (optional)"
             },
             "data_description": {
               "calendar_rules": "Pro Regel: Kalender und was dann gilt, z. B. „Urlaub → Profil: Urlaub“, „Schulferien → Profil: Ferien“ oder „Feiertage → Wochenplan von Sonntag“. Fehlende Profile werden als Kopie des Grundprofils angelegt; ihre Zeiten stellst du in der Karte ein. Treffen mehrere Regeln zu, gilt die obere (mit ☰ verschieben).",
-              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen (z. B. „Homeoffice“). Das Profil gilt für die Dauer des Termins.",
-              "holiday_sensor": "Sensor der Integration „Workday“. Ein freier Werktag (Montag bis Freitag) bekommt den Wochenplan des Tags darunter.",
-              "holiday_plan_day": "Gilt nur im Modus „Benutzerdefiniert“."
+              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen (z. B. „Homeoffice“). Das Profil gilt für die Dauer des Termins."
             }
           }
         }
       },
-      "general_menu": {
-        "title": "EZAIoT Bridge – Allgemein",
-        "description": "Einstellungen für die ganze Integration.\n\nBackup von Tuya Local: {tuya_backup}",
-        "menu_options": {
-          "general": "Einstellungen",
-          "restore": "Tuya Local wiederherstellen"
-        }
-      },
       "general": {
-        "title": "EZAIoT Bridge – Allgemein",
-        "description": "Einstellungen für alle Thermostate.\n\n**Tuya Local (Gerätedefinition):** Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition. Die Bridge spielt sie beim Start und nach einem Update wieder ein (die Originaldateien werden vorher gesichert). Wiederherstellen: Konfigurieren → Tuya Local wiederherstellen.\n\nBackup im Konfigurationsordner: {tuya_backup}",
-        "data": {
-          "tuya_local_patch": "Anpassungen automatisch einspielen"
-        },
-        "data_description": {
-          "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten."
-        },
+        "title": "Zentrale: Einstellungen für alle Thermostate",
+        "description": "Was du hier einstellst, gilt für alle Thermostate. Einzelne Thermostate können in ihren eigenen Einstellungen abweichen.",
         "sections": {
           "calendars": {
-            "name": "Kalender",
-            "description": "An jedem Tag mit einem Termin im Kalender gilt das zugeordnete Profil, danach wieder das vorherige. Beim Speichern werden die Regeln in alle Thermostate eingetragen; jedes hat danach seine eigene Kopie. Ist hier nichts eingetragen, behält jedes Thermostat seine eigenen Regeln.",
+            "name": "Kalender-Regeln",
+            "description": "An jedem Tag mit einem Termin im Kalender gilt das zugeordnete Profil, danach wieder das vorherige. Die Regeln werden beim Speichern in alle Thermostate eingetragen. Ist hier nichts eingetragen, behält jedes Thermostat seine eigenen Regeln.",
             "data": {
               "calendar_rules": "Kalender-Regeln für alle Thermostate",
-              "calendar_entity": "Profil per Terminname (optional)",
-              "holiday_sensor": "Freie Tage aus dem Workday-Sensor (optional)",
-              "holiday_plan_day": "Wochenplan an freien Tagen des Workday-Sensors"
+              "calendar_entity": "Profil per Terminname (optional)"
             },
             "data_description": {
               "calendar_rules": "Pro Regel: Kalender und was dann gilt, z. B. „Urlaub → Profil: Urlaub“, „Schulferien → Profil: Ferien“ oder „Feiertage → Wochenplan von Sonntag“. Fehlende Profile werden als Kopie des Grundprofils angelegt; ihre Zeiten stellst du in der Karte ein. Treffen mehrere Regeln zu, gilt die obere (mit ☰ verschieben).",
-              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen (z. B. „Homeoffice“). Das Profil gilt für die Dauer des Termins.",
-              "holiday_sensor": "Sensor der Integration „Workday“. Ein freier Werktag (Montag bis Freitag) bekommt den Wochenplan des Tags darunter.",
-              "holiday_plan_day": "Gilt nur im Modus „Benutzerdefiniert“."
+              "calendar_entity": "Für einen Kalender mit Terminen, die genau wie ein Profil heißen. Meist reichen die Regeln oben."
             }
           },
           "costs": {
             "name": "Heizkosten (optional)",
-            "description": "Gilt für alle Thermostate mit eingestellter Heizleistung. Die Kosten sind eine Schätzung: Heizleistung × Heizdauer × Strompreis zum jeweiligen Zeitpunkt. Sie weichen vom tatsächlichen Verbrauch ab (die Heizung zieht nicht immer die volle Leistung, der PV-Anteil ist geschätzt).",
+            "description": "Gilt für alle Thermostate mit eingestellter Heizleistung. Die Kosten sind eine Schätzung: Heizleistung × Heizdauer × Strompreis zum jeweiligen Zeitpunkt. Sie weichen vom tatsächlichen Verbrauch ab (die Heizung zieht nicht immer die volle Leistung, der Anteil aus PV und Batterie ist geschätzt).",
             "data": {
-              "energy_price": "Strompreis (Netz)",
-              "energy_price_entity": "Strompreis aus Sensor",
+              "energy_price": "Strompreis aus dem Netz",
+              "energy_price_entity": "Strompreis aus Sensor (optional)",
+              "cost_model": "Wie wird Strom aus PV-Anlage und Batterie abgerechnet?",
+              "pv_price": "Preis für PV-/Batteriestrom",
               "feed_in_tariff": "Einspeisevergütung",
-              "pv_power_entity": "PV-Leistung",
-              "house_power_entity": "Hausverbrauch"
+              "house_power_entity": "Hausverbrauch",
+              "grid_power_entity": "Netzbezug (optional, am genauesten)",
+              "pv_power_entity": "PV-Leistung (optional)",
+              "battery_power_entity": "Batterie-Entladung (optional)"
             },
             "data_description": {
               "energy_price": "Fester Preis in ct/kWh. Leer oder 0 = keine Kosten (außer mit Preis-Sensor).",
-              "energy_price_entity": "Optional, z. B. ein dynamischer Tarif. Hat Vorrang vor dem festen Preis. Einheit €/kWh oder ct/kWh.",
-              "feed_in_tariff": "Selbst genutzter PV-Strom wird mit diesem Wert berechnet (entgangene Vergütung). 0 = PV-Strom kostet nichts.",
-              "pv_power_entity": "Aktuelle Leistung der PV-Anlage (W oder kW), z. B. vom Wechselrichter. Ohne PV-Anlage leer lassen.",
-              "house_power_entity": "Aktueller Verbrauch des Hauses (W oder kW). Der PV-Anteil ist PV-Leistung ÷ Hausverbrauch (höchstens 100 %)."
+              "energy_price_entity": "Z. B. ein dynamischer Tarif. Hat Vorrang vor dem festen Preis. Einheit €/kWh oder ct/kWh.",
+              "cost_model": "Bestimmt, was der Anteil aus PV-Anlage und Batterie kostet.",
+              "pv_price": "Nur bei „PV-/Batteriestrom zu eigenem Preis“, z. B. Mieterstrom vom Vermieter für 16 ct/kWh.",
+              "feed_in_tariff": "Nur bei „Eigene Anlage“: selbst genutzter Strom kostet die entgangene Einspeisevergütung. 0 = kostet nichts.",
+              "house_power_entity": "Aktueller Verbrauch des Hauses bzw. der Wohnung (W oder kW). Nötig für den Anteil aus PV und Batterie.",
+              "grid_power_entity": "Aktueller Bezug aus dem Netz (W oder kW). Anteil PV/Batterie = 1 − Netzbezug ÷ Hausverbrauch. Ist er gesetzt, werden PV und Batterie darunter nicht gebraucht.",
+              "pv_power_entity": "Aktuelle PV-Leistung oder PV-Direktverbrauch (W oder kW), wenn es keinen Netzbezug-Sensor gibt.",
+              "battery_power_entity": "Aktuelle Entladeleistung der Batterie (W oder kW), wird zur PV-Leistung addiert."
+            }
+          },
+          "tuya_local": {
+            "name": "Tuya Local (Gerätedefinition)",
+            "description": "Ein Update von Tuya Local über HACS löscht die EZAIoT-Gerätedefinition. Die Bridge spielt sie beim Start und nach einem Update wieder ein; die Originaldateien werden vorher gesichert.\n\nBackup im Konfigurationsordner: {tuya_backup}",
+            "data": {
+              "tuya_local_patch": "Anpassungen automatisch einspielen",
+              "tuya_local_restore": "Tuya Local jetzt wiederherstellen"
+            },
+            "data_description": {
+              "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten.",
+              "tuya_local_restore": "Spielt nach dem Speichern die Originaldateien zurück (mit Rückfrage) und schaltet das automatische Einspielen aus."
             }
           }
         }
@@ -670,6 +672,14 @@
       "fields": {
         "calendar": "Kalender",
         "target": "Dann gilt"
+      }
+    },
+    "cost_model": {
+      "options": {
+        "grid_only": "Nur Netzstrom (keine PV-Anlage)",
+        "pv_free": "PV-/Batteriestrom kostenlos, nur Netzstrom bezahlen",
+        "pv_price": "PV-/Batteriestrom zu eigenem Preis (z. B. Mieterstrom)",
+        "own_pv": "Eigene Anlage: selbst genutzter Strom kostet die Einspeisevergütung"
       }
     }
   },

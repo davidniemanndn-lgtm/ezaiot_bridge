@@ -101,7 +101,28 @@ CONF_FEED_IN = "feed_in_tariff"  # ct/kWh: Wert des selbst genutzten PV-Stroms
 CONF_PV_POWER = "pv_power_entity"  # aktuelle PV-Leistung (W oder kW)
 CONF_HOUSE_POWER = "house_power_entity"  # aktueller Hausverbrauch (W oder kW)
 SECTION_COSTS = "costs"
-COST_KEYS = (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER)
+# Abrechnung des Stroms aus PV-Anlage/Batterie:
+# grid_only = nur Netzstrom (keine PV), pv_free = PV/Batterie kostenlos (Mieter zahlt nur Netz),
+# pv_price = PV/Batterie zu eigenem Preis (Mieterstrom), own_pv = eigene Anlage (entgangene Einspeisevergütung)
+SECTION_TUYA = "tuya_local"
+CONF_TUYA_RESTORE = "tuya_local_restore"  # Haken im Dialog, kein gespeicherter Wert
+CONF_COST_MODEL = "cost_model"
+COST_MODELS = ("grid_only", "pv_free", "pv_price", "own_pv")
+DEFAULT_COST_MODEL = "own_pv"
+CONF_PV_PRICE = "pv_price"  # ct/kWh, Preis für PV-/Batteriestrom (Mieterstrom)
+CONF_GRID_POWER = "grid_power_entity"  # aktueller Netzbezug (W oder kW), genauester Weg zum Eigenanteil
+CONF_BATTERY_POWER = "battery_power_entity"  # aktuelle Entladeleistung der Batterie (W oder kW)
+COST_KEYS = (
+    CONF_PRICE,
+    CONF_PRICE_ENTITY,
+    CONF_COST_MODEL,
+    CONF_PV_PRICE,
+    CONF_FEED_IN,
+    CONF_PV_POWER,
+    CONF_BATTERY_POWER,
+    CONF_GRID_POWER,
+    CONF_HOUSE_POWER,
+)
 
 # Aufheizzeit lernen (Optionen, standardmäßig aus)
 CONF_PREHEAT_LEARN = "preheat_learn"

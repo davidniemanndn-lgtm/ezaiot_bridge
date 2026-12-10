@@ -138,7 +138,8 @@ class EzaiotHeatingCostSensor(_HeatingSensor):
             **super().extra_state_attributes,
             "leistung_w": self.tracker.power,
             "preis_netz": info.get("grid"),
-            "preis_pv": info.get("feed_in"),
+            "preis_pv": info.get("pv_price"),
+            "abrechnung": info.get("model"),
             "pv_anteil": round(info["pv_share"], 2) if "pv_share" in info else None,
             "hinweis": "Schätzung aus Heizleistung, Heizdauer und Strompreis. Weicht vom tatsächlichen Verbrauch ab.",
         }
