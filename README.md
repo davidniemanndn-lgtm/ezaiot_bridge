@@ -183,8 +183,8 @@ The collapsible section **Heating time and energy (optional)** is off by default
 
 | Option | Description |
 |---|---|
-| **Heating time sensors** | Creates sensors that count how long the thermostat has been heating (from its `hvac_action`): **today**, **yesterday**, **this week** (from Monday), **this month** and **this year**. They reset at the start of each period and survive restarts. |
-| **Heater power** | Power of the floor heating in watts. Greater than 0 creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. With an electricity price in the **EZAIoT Bridge** entry (see [heating costs](#heating-costs)), cost sensors are added. 0 = off. |
+| **Heating time sensors** | Creates sensors that count how long the thermostat has been heating (from its `hvac_action`): **today**, **yesterday**, **this week** (from Monday), **this month** and **this year**. They count from the moment you switch them on, reset at the start of each period and survive restarts. With a heater power set they are always created. |
+| **Heater power** | Power of the floor heating in watts. Greater than 0 also creates an **energy sensor** (kWh, *total increasing*) that you can add to the energy dashboard. It is an estimate: heating time × power. With an electricity price in the **EZAIoT Bridge** entry (see [heating costs](#heating-costs)), cost sensors are added. **0 = power unknown:** only the heating time is counted, no energy sensor. |
 
 ### Heating costs
 

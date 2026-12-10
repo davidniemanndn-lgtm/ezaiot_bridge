@@ -95,8 +95,8 @@
               "heater_power": "Heater power"
             },
             "data_description": {
-              "track_heating": "Creates heating time sensors: today, yesterday, this week (from Monday), this month and this year (from \"hvac_action\").",
-              "heater_power": "Power of the underfloor heating in watts. Greater than 0 creates an energy sensor (kWh) for the energy dashboard: heating time × power, i.e. an estimate. With an electricity price in the \"EZAIoT Bridge\" entry (Configure → Heating costs) cost sensors are added. 0 = off."
+              "track_heating": "Creates heating time sensors: today, yesterday, this week (from Monday), this month and this year (from \"hvac_action\"). They count from the moment you turn them on. With a power below they are always created.",
+              "heater_power": "Power of the underfloor heating in watts. Greater than 0 also creates an energy sensor (kWh) for the energy dashboard: heating time × power, i.e. an estimate. With an electricity price in the \"EZAIoT Bridge\" entry (Configure → Heating costs) cost sensors are added. 0 = power unknown, heating time only."
             }
           },
           "preheat": {
