@@ -223,7 +223,7 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 - **More entities:** floor temperature, schedule mode, anti-frost and child lock are detected automatically. Set them here only if detection picks the wrong entity.
 - **Show floor temperature:** *In the dial* (below the room temperature) or *As chip*.
 - **Show profile row:** shows the *Profile* and *Boost* buttons below the mode buttons.
-- **Profile row per user:** *Show only for these users* or *Hide for these users* – tick the users in the list (admins only). Everyone else sees the card without the Profile and Boost buttons.
+- **Who sees the profile row:** *Only selected users* or *Everyone except selected users* – tick the users in the list (admins only). Everyone else sees the card without the Profile and Boost buttons.
 - **Always collapse schedule when opening:** the schedule section starts collapsed every time you open the dashboard.
 
 **Preview in the card picker:** the picker shows a live preview with your first thermostat that is set up with the bridge. Without one, an animated demo is shown.
@@ -321,7 +321,7 @@ Both are off by default and can be switched on in the card editor:
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/editor-restrict.png" alt="Card editor: restriction per user" width="320">
 </p>
 
-For a kids' room, for example, you can restrict what selected users may do in this card. Open **Restriction per user (child lock)** in the card editor (requires an admin account) and tick the users. Then choose what they may do:
+For a kids' room, for example, you can restrict what selected users may do in this card. Open **Who may operate it (child lock)** in the card editor (requires an admin account) and tick the users. Then choose what they may do:
 
 | Mode | What these users can do |
 |---|---|
@@ -332,6 +332,17 @@ For a kids' room, for example, you can restrict what selected users may do in th
 In every mode the schedule section is hidden, the mode buttons only show the state, and detail dialogs of the thermostat (where everything could be changed) don't open. A chip such as *Restricted: ±2 °C* shows the restriction, and a short message explains why an action was blocked. Everyone else uses the card as usual.
 
 > **Note:** This only restricts **this card**. The users can still reach the thermostat in other dashboards, in the entity settings or with automations. For a real child lock, give them a non-admin account and a dashboard of their own that only contains this card. The thermostat's own child lock (the hand button) blocks the buttons on the device.
+
+#### User permissions
+
+All cards of this author use the same two settings and the same words:
+
+| Setting | Options | Keys |
+|---|---|---|
+| **Who sees it** | Everyone / Only selected users / Everyone except selected users | `<area>_visible_users`, `<area>_visible_mode` (`only` / `except`) |
+| **Who may operate it** | Everyone who can see it / selected users restricted | `restricted_users`, `restricted_mode` |
+
+No selection = all users. Older keys (`profile_users`, `profile_users_mode`, `restrict_users`, `restrict_mode`, `restrict_range`) keep working and are converted the next time you save the card in the editor.
 
 ### Custom schedule mode (week plan)
 
@@ -679,15 +690,15 @@ card_style: prism_auto                       # classic (default), prism_auto, pr
 button_labels: true                          # labels under the mode buttons (default: on for prism, off for classic)
 schedule_collapsed: true                     # always start collapsed
 show_profiles: true                          # Profile + Boost buttons (default true)
-profile_users:                               # optional: users for the profile row
+profile_visible_users:                               # optional: users for the profile row
   - 1234567890abcdef1234567890abcdef
-profile_users_mode: include                  # include = only these users see it, exclude = hidden for them
+profile_visible_mode: only                  # only = only these users see it, except = everyone except them
 show_countdown: true                         # optional: window shut-off countdown in the dial
 show_week_graph: true                        # optional: week overview (true = always, schedule = collapses with the schedule)
-restrict_users:                              # optional: users with a restricted card
+restricted_users:                              # optional: users with a restricted card
   - 1234567890abcdef1234567890abcdef
-restrict_mode: range                         # range (default), profile or view
-restrict_range: 2                            # ±°C around the schedule temperature (range only)
+restricted_mode: range                         # range (default), profile or view
+restricted_range: 2                            # ±°C around the schedule temperature (range only)
 # Only needed if automatic detection picks the wrong entity:
 floor_sensor: sensor.living_room_heating_floor_temperature
 schedule_select: select.living_room_heating_schedule
@@ -709,13 +720,13 @@ lock_entity: lock.living_room_heating_child_lock
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
-| `profile_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
-| `profile_users_mode` | `include` | `include`: only the listed users see the Profile and Boost buttons. `exclude`: the listed users don't see them, everyone else does. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
+| `profile_visible_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
+| `profile_visible_mode` | `only` | `only`: only the listed users see the Profile and Boost buttons. `except`: everyone except the listed users sees them. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
 | `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
 | `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. `true`: always shown above the schedule. `schedule`: inside the schedule section, collapses with it. In *Custom* mode a tap on a day opens it. |
-| `restrict_users` | none | User IDs with a [restricted card](#restrict-the-card-per-user-optional). Empty = no restriction. |
-| `restrict_mode` | `range` | `range`: temperature ±`restrict_range` around the schedule. `profile`: only switch profiles. `view`: view only. |
-| `restrict_range` | `2` | Allowed deviation in °C for `range`. |
+| `restricted_users` | none | User IDs with a [restricted card](#restrict-the-card-per-user-optional). Empty = no restriction. |
+| `restricted_mode` | `range` | `range`: temperature ±`restricted_range` around the schedule. `profile`: only switch profiles. `view`: view only. |
+| `restricted_range` | `2` | Allowed deviation in °C for `range`. |
 | `floor_sensor`, `schedule_select`, `frost_switch`, `lock_entity` | auto | Override automatic detection. |
 
 ---

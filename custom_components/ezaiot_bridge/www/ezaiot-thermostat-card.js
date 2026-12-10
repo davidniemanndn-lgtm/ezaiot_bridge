@@ -112,13 +112,13 @@ const I18N = {
         show_hub_button: "Taste „Heizzeitplan Zentrale“",
         icon_color: "Farbe der Symbole",
         text_color: "Farbe der Texte",
-        profile_users: "Profil-Reihe nur für bestimmte Benutzer",
-        profile_users_mode: "Ausgewählte Benutzer",
+        profile_visible_users: "Wer sieht die Profil-Reihe",
+        profile_visible_mode: "Art der Auswahl",
         show_countdown: "Countdown der Fensterabschaltung",
         show_week_graph: "Wochenübersicht als Grafik",
-        restrict_users: "Eingeschränkte Benutzer",
-        restrict_mode: "Diese Benutzer dürfen",
-        restrict_range: "Erlaubte Abweichung (°C)",
+        restricted_users: "Eingeschränkte Benutzer",
+        restricted_mode: "Diese Benutzer dürfen",
+        restricted_range: "Erlaubte Abweichung (°C)",
         card_style: "Design",
         button_labels: "Beschriftung unter den Modus-Buttons",
       },
@@ -137,26 +137,26 @@ const I18N = {
         icon_color: "Leer = Standard (blau). Gilt für alle Symbole ohne Statusfarbe; orange (heizt), grün (Leerlauf) usw. bleiben.",
         text_color: "Leer = Standard (weiß, im hellen Design dunkel).",
         show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizzeitplan Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
-        profile_users: "Leer lassen = alle Benutzer sehen die Profil-Reihe. Wählst du Benutzer aus, legst du darunter fest, ob nur sie sie sehen oder gerade sie nicht.",
-        profile_users_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
+        profile_visible_users: "Keine Auswahl = alle Benutzer. Wählst du Benutzer aus, legst du darunter fest: nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
+        profile_visible_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
           "Zeigt im Thermostat-Kreis statt „Leerlauf“/„Heizen“ „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
           "Farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung. „Immer anzeigen“: über dem Zeitplan, auch wenn er eingeklappt ist. „Mit dem Zeitplan“: im Zeitplan-Bereich, klappt mit ihm ein und aus.",
-        restrict_users:
-          "Leer lassen = keine Einschränkung. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
-        restrict_mode:
+        restricted_users:
+          "Keine Auswahl = alle Benutzer dürfen bedienen. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
+        restricted_mode:
           "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
-        restrict_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
+        restricted_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
         card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und eigenem Regler (Ring grün im Leerlauf, orange beim Heizen), hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
         button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Prism-Design, aus im klassischen.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
-      users_include: "Nur für diese Benutzer anzeigen",
-      users_exclude: "Für diese Benutzer ausblenden",
+      users_include: "Nur ausgewählte Benutzer",
+      users_exclude: "Alle außer ausgewählten Benutzern",
       wg_off: "Aus",
       wg_always: "Immer anzeigen",
       wg_schedule: "Mit dem Zeitplan ein- und ausklappen",
@@ -164,7 +164,7 @@ const I18N = {
       style_prism: "Prism (dunkel)",
       style_prism_light: "Prism (hell)",
       style_prism_auto: "Prism (automatisch hell/dunkel)",
-      restrict: "Einschränkung pro Benutzer (Kindersicherung)",
+      restrict: "Wer darf bedienen (Kindersicherung)",
       restrict_opt_range: "Temperatur ändern, aber begrenzt",
       restrict_opt_profile: "Nur das Profil wechseln",
       restrict_opt_view: "Nur ansehen",
@@ -273,13 +273,13 @@ const I18N = {
         show_hub_button: "\"Heating plan hub\" button",
         icon_color: "Icon colour",
         text_color: "Text colour",
-        profile_users: "Profile row for specific users only",
-        profile_users_mode: "Selected users",
+        profile_visible_users: "Who sees the profile row",
+        profile_visible_mode: "Kind of selection",
         show_countdown: "Window shut-off countdown",
         show_week_graph: "Week overview graph",
-        restrict_users: "Restricted users",
-        restrict_mode: "These users may",
-        restrict_range: "Allowed deviation (°C)",
+        restricted_users: "Restricted users",
+        restricted_mode: "These users may",
+        restricted_range: "Allowed deviation (°C)",
         card_style: "Design",
         button_labels: "Labels under the mode buttons",
       },
@@ -298,26 +298,26 @@ const I18N = {
         icon_color: "Empty = default (blue). Applies to all icons without a status colour; orange (heating), green (idle) etc. stay.",
         text_color: "Empty = default (white, dark in the light design).",
         show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
-        profile_users: "Leave empty = all users see the profile row. Once you select users, choose below whether only they see it or exactly they don't.",
-        profile_users_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
+        profile_visible_users: "No selection = all users. Once you select users, choose below: only selected users or everyone except selected users.",
+        profile_visible_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
           "Shows \"Off in 25 s\" / \"On in 8 s\" in the dial instead of \"Idle\" / \"Heating\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
           "Coloured Mon–Sun timeline with the temperatures and a now marker. \"Always show\": above the schedule, even when it is collapsed. \"With the schedule\": inside the schedule section, collapses with it.",
-        restrict_users:
-          "Leave empty = no restriction. Applies to this card only, not to other dashboards or the entities themselves.",
-        restrict_mode:
+        restricted_users:
+          "No selection = all users may operate it. Applies to this card only, not to other dashboards or the entities themselves.",
+        restricted_mode:
           "Schedule, mode buttons and detail dialogs are always locked for these users.",
-        restrict_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
+        restricted_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
         card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and its own dial (ring green while idle, orange while heating), light, dark or automatically following the Home Assistant light/dark mode.",
         button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the Prism design, off in the classic one.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
-      users_include: "Show only for these users",
-      users_exclude: "Hide for these users",
+      users_include: "Only selected users",
+      users_exclude: "Everyone except selected users",
       wg_off: "Off",
       wg_always: "Always show",
       wg_schedule: "Collapse with the schedule",
@@ -325,7 +325,7 @@ const I18N = {
       style_prism: "Prism (dark)",
       style_prism_light: "Prism (light)",
       style_prism_auto: "Prism (automatic light/dark)",
-      restrict: "Restriction per user (child lock)",
+      restrict: "Who may operate it (child lock)",
       restrict_opt_range: "Change the temperature, within limits",
       restrict_opt_profile: "Only switch the profile",
       restrict_opt_view: "View only",
@@ -489,6 +489,29 @@ function showButtonLabels(cfg) {
   return cardStyle(cfg?.card_style) !== "classic";
 }
 
+// Benutzerrechte nach dem gemeinsamen Standard aller Karten von David:
+// "Wer sieht es" (*_visible_users + *_visible_mode only/except) und
+// "Wer darf bedienen" (restricted_users + restricted_mode). Alte Schlüssel
+// werden beim Laden übernommen; der Editor speichert nur noch die neuen.
+const normalizeUserKeys = (config) => {
+  if (!config || typeof config !== "object") return config;
+  const c = { ...config };
+  const move = (from, to) => {
+    if (c[from] === undefined) return;
+    if (c[to] === undefined) c[to] = c[from];
+    delete c[from];
+  };
+  move("restrict_users", "restricted_users");
+  move("restrict_mode", "restricted_mode");
+  move("restrict_range", "restricted_range");
+  move("profile_users", "profile_visible_users");
+  if (c.profile_users_mode !== undefined) {
+    if (c.profile_visible_mode === undefined) c.profile_visible_mode = c.profile_users_mode === "exclude" ? "except" : "only";
+    delete c.profile_users_mode;
+  }
+  return c;
+};
+
 const weekGraphMode = (value) =>
   value === true || value === "always" ? "always" : value === "schedule" ? "schedule" : "off";
 const wgRgb = (tp) => {
@@ -633,6 +656,7 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   setConfig(config) {
+    config = normalizeUserKeys(config);
     if (config && config.demo && !config.entity) {
       // Vorschau in der Kartenauswahl, wenn noch kein Thermostat mit Bridge existiert
       this.config = { demo: true };
@@ -836,14 +860,14 @@ class EzaiotThermostatCard extends HTMLElement {
 
   // ------------------------------------------------ Einschränkung pro Benutzer
   // Nur in dieser Karte: Dienstaufrufe laufen über eine Kopie von hass, deren
-  // callService prüft, was der Benutzer darf. Ohne restrict_users ändert sich nichts.
+  // callService prüft, was der Benutzer darf. Ohne restricted_users ändert sich nichts.
   _restriction(hass) {
     const cfg = this.config;
     if (!cfg || cfg.demo) return null;
-    const users = Array.isArray(cfg.restrict_users) ? cfg.restrict_users : [];
+    const users = Array.isArray(cfg.restricted_users) ? cfg.restricted_users : [];
     if (!users.length || !users.includes(hass?.user?.id)) return null;
-    const mode = ["range", "profile", "view"].includes(cfg.restrict_mode) ? cfg.restrict_mode : "range";
-    let range = parseFloat(cfg.restrict_range);
+    const mode = ["range", "profile", "view"].includes(cfg.restricted_mode) ? cfg.restricted_mode : "range";
+    let range = parseFloat(cfg.restricted_range);
     if (isNaN(range) || range < 0) range = 2;
     return { mode, range: Math.min(range, 10) };
   }
@@ -3613,9 +3637,9 @@ class EzaiotThermostatCard extends HTMLElement {
   _renderProfiles(hass, resolved) {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
-    const users = Array.isArray(this.config.profile_users) ? this.config.profile_users : [];
+    const users = Array.isArray(this.config.profile_visible_users) ? this.config.profile_visible_users : [];
     const listed = users.includes(hass.user?.id);
-    const allowed = (!users.length || (this.config.profile_users_mode === "exclude" ? !listed : listed))
+    const allowed = (!users.length || (this.config.profile_visible_mode === "except" ? !listed : listed))
       && (!this._restrict || this._restrict.mode === "profile");
     const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
@@ -4464,6 +4488,7 @@ if (!customElements.get("ezaiot-thermostat-card")) {
 // Basis-Formular wie bisher plus ein Namensfeld je eingetragenem Tür-/Fensterkontakt.
 class EzaiotThermostatCardEditor extends HTMLElement {
   setConfig(config) {
+    config = normalizeUserKeys(config);
     this._config = { ...config };
     this._render();
   }
@@ -4508,14 +4533,14 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       ...cfg,
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
-      profile_users_mode: cfg.profile_users_mode === "exclude" ? "exclude" : "include",
+      profile_visible_mode: cfg.profile_visible_mode === "except" ? "except" : "only",
       show_week_graph: weekGraphMode(cfg.show_week_graph),
       card_style: cardStyle(cfg.card_style),
       button_labels: showButtonLabels(cfg),
-      ...(Array.isArray(cfg.restrict_users) && cfg.restrict_users.length
+      ...(Array.isArray(cfg.restricted_users) && cfg.restricted_users.length
         ? {
-            restrict_mode: ["range", "profile", "view"].includes(cfg.restrict_mode) ? cfg.restrict_mode : "range",
-            restrict_range: cfg.restrict_range ?? 2,
+            restricted_mode: ["range", "profile", "view"].includes(cfg.restricted_mode) ? cfg.restricted_mode : "range",
+            restricted_range: cfg.restricted_range ?? 2,
           }
         : {}),
       door_sensors: doors.ids,
@@ -4548,19 +4573,19 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       const idx = schema.findIndex((s) => s.name === "show_profiles");
       const profileFields = [
         {
-          name: "profile_users",
+          name: "profile_visible_users",
           selector: { select: { multiple: true, mode: "list", options: this._users } },
         },
       ];
-      if (Array.isArray(data.profile_users) && data.profile_users.length) {
+      if (Array.isArray(data.profile_visible_users) && data.profile_visible_users.length) {
         profileFields.push({
-          name: "profile_users_mode",
+          name: "profile_visible_mode",
           selector: {
             select: {
               mode: "dropdown",
               options: [
-                { value: "include", label: t(this._hass).editor.users_include },
-                { value: "exclude", label: t(this._hass).editor.users_exclude },
+                { value: "only", label: t(this._hass).editor.users_include },
+                { value: "except", label: t(this._hass).editor.users_exclude },
               ],
             },
           },
@@ -4571,12 +4596,12 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     if (this._users?.length) {
       const ed = t(this._hass).editor;
       const restrictFields = [
-        { name: "restrict_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
+        { name: "restricted_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
       ];
-      if (Array.isArray(data.restrict_users) && data.restrict_users.length) {
+      if (Array.isArray(data.restricted_users) && data.restricted_users.length) {
         restrictFields.push(
           {
-            name: "restrict_mode",
+            name: "restricted_mode",
             selector: {
               select: {
                 mode: "dropdown",
@@ -4589,9 +4614,9 @@ class EzaiotThermostatCardEditor extends HTMLElement {
             },
           }
         );
-        if (data.restrict_mode === "range") {
+        if (data.restricted_mode === "range") {
           restrictFields.push({
-            name: "restrict_range",
+            name: "restricted_range",
             selector: { number: { min: 0, max: 5, step: 0.5, mode: "box", unit_of_measurement: "°C" } },
           });
         }
@@ -4616,9 +4641,9 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = this._formData();
-    const restrictKey = Array.isArray(data.restrict_users) && data.restrict_users.length ? data.restrict_mode : "";
+    const restrictKey = Array.isArray(data.restricted_users) && data.restricted_users.length ? data.restricted_mode : "";
     const profileKey = data.show_profiles
-      ? `p${Array.isArray(data.profile_users) && data.profile_users.length ? "u" : ""}`
+      ? `p${Array.isArray(data.profile_visible_users) && data.profile_visible_users.length ? "u" : ""}`
       : "";
     const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}|${profileKey}`;
     if (key !== this._schemaKey) {
@@ -4653,7 +4678,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors", "profile_users", "restrict_users"]) {
+    for (const key of ["door_sensors", "window_sensors", "profile_visible_users", "restricted_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
     // Wochenübersicht: true = immer (wie bisher), "schedule" = mit dem Zeitplan, sonst weglassen
@@ -4661,14 +4686,14 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     if (wg === "always") value.show_week_graph = true;
     else if (wg === "schedule") value.show_week_graph = "schedule";
     else delete value.show_week_graph;
-    // Profil-Reihe: Auswahl-Art nur mit ausgewählten Benutzern, Standard "include" nicht speichern
-    if (!value.profile_users || value.profile_users_mode !== "exclude") delete value.profile_users_mode;
+    // Profil-Reihe: Auswahl-Art nur mit ausgewählten Benutzern, Standard "only" nicht speichern
+    if (!value.profile_visible_users || value.profile_visible_mode !== "except") delete value.profile_visible_mode;
     // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
-    if (!value.restrict_users) {
-      delete value.restrict_mode;
-      delete value.restrict_range;
-    } else if (value.restrict_mode !== "range") {
-      delete value.restrict_range;
+    if (!value.restricted_users) {
+      delete value.restricted_mode;
+      delete value.restricted_range;
+    } else if (value.restricted_mode !== "range") {
+      delete value.restricted_range;
     }
     // Design: klassisch ist der Standard und wird nicht gespeichert
     if (cardStyle(value.card_style) === "classic") delete value.card_style;
