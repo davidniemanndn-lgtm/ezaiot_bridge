@@ -99,8 +99,8 @@
               "heater_power": "Leistung der Heizung"
             },
             "data_description": {
-              "track_heating": "Legt Sensoren für die Heizdauer an: heute, gestern, diese Woche (ab Montag), diesen Monat und dieses Jahr (aus „hvac_action“).",
-              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. Mit einem Strompreis im Eintrag „EZAIoT Bridge“ (Konfigurieren → Heizkosten) kommen Kosten-Sensoren dazu. 0 = aus."
+              "track_heating": "Legt Sensoren für die Heizdauer an: heute, gestern, diese Woche (ab Montag), diesen Monat und dieses Jahr (aus „hvac_action“). Sie zählen ab dem Einschalten. Mit einer Leistung unten gibt es sie immer.",
+              "heater_power": "Leistung der Fußbodenheizung in Watt. Größer als 0 legt zusätzlich einen Energie-Sensor (kWh) für das Energie-Dashboard an: Heizdauer × Leistung, also eine Schätzung. Mit einem Strompreis im Eintrag „EZAIoT Bridge“ (Konfigurieren → Heizkosten) kommen Kosten-Sensoren dazu. 0 = Leistung unbekannt, nur Heizdauer."
             }
           },
           "preheat": {
