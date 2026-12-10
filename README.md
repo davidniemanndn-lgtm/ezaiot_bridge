@@ -7,8 +7,12 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/davidniemanndn-lgtm/ezaiot_bridge)](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/releases)
 [![Works with Tuya Local](https://img.shields.io/badge/works%20with-Tuya%20Local-ff6a00)](https://github.com/make-all/tuya-local)
+[![Validate](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/actions/workflows/validate.yml/badge.svg)](https://github.com/davidniemanndn-lgtm/ezaiot_bridge/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A local Home Assistant integration and dashboard card for **EZAIoT R9Lite / V8W** underfloor heating thermostats (`dq6nlukkifyawj9n`), built on top of **[Tuya Local](https://github.com/make-all/tuya-local)**.
+
+> **Independent project:** this integration is made by the community. It is not made, supported or endorsed by EZAIoT / Rti-Tek or Tuya.
 
 The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106`) as raw Base64 strings. The bridge decodes them into normal Home Assistant entities, writes your changes back, and ships a complete dashboard card. Everything runs locally and cloud-free, without dozens of `input_datetime` / `input_number` helpers.
 
@@ -41,6 +45,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - [Troubleshooting](#troubleshooting)
 - [Thanks](#thanks)
 - [Copyright & trademarks](#copyright--trademarks)
+- [License](#license)
 
 ---
 
@@ -53,7 +58,7 @@ The thermostat stores its weekly schedule (`DP 30`) and display dimming (`DP 106
 - **Window & door shut-off:** turns the heating off while a selected contact is open and restores the previous mode once *all* of them are closed again.
 - **Schedule profiles & boost:** your own schedules per room (e.g. *Normal*, *Home office*, *Vacation*). Edit them directly in the card, switch with one tap, give them a period (e.g. *Vacation: 12.12. – 19.12.*) for automatic switching, or boost the heating for 30 minutes.
 - **Heating plan hub:** switch profiles, set periods, view and copy week plans and start a boost for several thermostats at once.
-- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time and energy sensors, a profile backup (export/import), a restricted card for selected users (e.g. children) and learned pre-heating in *Custom* mode.
+- **Optional extras (off by default):** window shut-off countdown and a coloured week overview in the card, notifications when a window stays open or a thermostat goes offline, a repair notice when entities are missing, an away profile when nobody is home, profiles from calendar events, holiday plans in *Custom* mode, heating time, energy and estimated heating cost sensors (also for PV and tenant electricity), calendar rules for all thermostats from one place, a profile backup (export/import), learned pre-heating in *Custom* mode and [user permissions](#user-permissions) per card (who sees it, who may operate it, e.g. for children).
 - **Multilingual:** German and English for entities, dialogs, card and editor.
 - **No helper clutter:** all entities are grouped under one device per thermostat.
 
@@ -83,7 +88,7 @@ EZAIoT is a brand of **[Rti-Tek](https://www.rti-tek.com/)** (Shenzhen, China), 
 
 ## Requirements
 
-1. **Home Assistant 2024.12** or newer.
+1. **Home Assistant 2025.7** or newer.
 2. **[Tuya Local](https://github.com/make-all/tuya-local)** with an EZAIoT R9Lite / V8W device definition that exposes:
    - `schedule_base64` (`DP 30`, `text` entity)
    - `backlight_base64` (`DP 106`, `text` entity)
@@ -97,10 +102,13 @@ EZAIoT is a brand of **[Rti-Tek](https://www.rti-tek.com/)** (Shenzhen, China), 
 
 ### Option 1: HACS (recommended)
 
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=davidniemanndn-lgtm&repository=ezaiot_bridge&category=integration)
+
 1. Open **HACS** in Home Assistant.
-2. Click the three dots (`⋮`) in the top right corner and select **Custom repositories**.
-3. Add `https://github.com/davidniemanndn-lgtm/ezaiot_bridge` with the type **Integration**.
-4. Search for **EZAIoT Thermostat (Tuya Local)**, install it and **restart Home Assistant**.
+2. Search for **EZAIoT Thermostat (Tuya Local)** and install it.
+3. **Restart Home Assistant.**
+
+If the search finds nothing yet, add the repository by hand first: in HACS click the three dots (`⋮`) in the top right corner, select **Custom repositories** and add `https://github.com/davidniemanndn-lgtm/ezaiot_bridge` with the type **Integration**.
 
 ### Option 2: Manual
 
@@ -812,3 +820,9 @@ Thanks also to the Home Assistant community for the countless ideas and examples
 - The **product photos** in [`docs/images/devices`](docs/images/devices) and the **data point list** in [Data points (DP)](#data-points-dp) are © Rti-Tek and were provided by the manufacturer. They are not covered by this project's license. Please ask Rti-Tek before using them elsewhere.
 - **Tuya** is a trademark of Tuya Inc. **[Tuya Local](https://github.com/make-all/tuya-local)** is a project by make-all and contributors.
 - This bridge is an independent community project and not an official Rti-Tek or Tuya product.
+
+---
+
+## License
+
+The code of this project is released under the [MIT License](LICENSE). The product photos and the data point list of Rti-Tek (see above) are not covered by this license.
