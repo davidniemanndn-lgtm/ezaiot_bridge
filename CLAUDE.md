@@ -84,8 +84,14 @@ Profile, eigene Wochenpläne, Boost, Kalender, Abwesenheit, Heizkosten usw.
   Aussehen **und** Verhalten möglichst genau übernehmen. Im README oder in Texten aber **nicht** erwähnen.
 - **Thermostat-Karte und Heizzeitplan Zentrale sehen gleich aus:** gleiche Tasten, Felder, Kopfzeile,
   Stepper (− / +) statt Zahlenfelder. Neue Bedienelemente immer in beiden Karten im selben Stil.
-- Kartenstile: *Classic* und *Prism* (hell/dunkel/automatisch). Farben für Symbole und Text sind
-  einstellbar (`icon_color`, `text_color`), Standard: Symbole blau, Text weiß.
+- Kartenstile: *Klassisch* und *Glas* (hell, dunkel, „automatisch (folgt Home Assistant)“). Intern heißen
+  die Werte weiter `prism`, `prism_light`, `prism_auto`, aber **in sichtbaren Texten nie „Prism“**.
+  Farben für Symbole und Text sind einstellbar (`icon_color`, `text_color`), Standard: Symbole blau, Text weiß.
+- **Benutzerrechte nach dem gemeinsamen Standard aller Karten des Nutzers:** „Wer sieht es“
+  (`<bereich>_visible_users` + `<bereich>_visible_mode` = `only`/`except`, Funktion `ezVisibleFor`) und
+  „Wer darf bedienen“ (`restricted_users`, `restricted_mode`). Keine Auswahl = alle. Alte Schlüssel werden in
+  `normalizeUserKeys` übernommen. Beispiel `schedule_visible_users`: wer den Zeitplan (Thermostat-Karte) bzw. die
+  Heizzeitplan Zentrale nicht sehen darf, bekommt keinen Pfeil zum Ausklappen.
 - Kein Bindestrich-Wortsalat: „Heizzeitplan Zentrale“, nicht „Heizplan-Zentrale“.
 - Was man täglich einstellt, gehört **in die Karte** (Zeitpläne, Profile, Boost-Dauer/-Temperatur).
   In *Konfigurieren* steht nur, was man einmal einrichtet.
@@ -132,7 +138,7 @@ Profile, eigene Wochenpläne, Boost, Kalender, Abwesenheit, Heizkosten usw.
   dann die Formulardaten bzw. bei Menüs `{next_step_id: …}` senden.
 - Screenshots mit Playwright (Chromium ist vorinstalliert), Sprache `de`, dunkles Design.
   Optionsdialog öffnen: in `ha-config-entry-row` des Eintrags den **zweiten** `ha-icon-button` (Zahnrad) klicken.
-- Karten im Editor und in Prism/Classic prüfen, beide Karten.
+- Karten im Editor und in Glas/Klassisch prüfen, beide Karten.
 
 ## Offen / Ideen
 
