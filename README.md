@@ -129,6 +129,8 @@ Select the `climate` entity of your thermostat. The schedule (`DP 30`) and displ
 
 Only thermostats that **Tuya Local** set up with the **EZAIoT device definition** (`ezaiot_r9lite_thermostat`, R9Lite and V8W) are offered. Thermostats that are already set up are not listed again. The bridge writes the schedule and display settings as raw Tuya data points to the device, so a different device could end up with wrong settings.
 
+A new thermostat starts with these settings, which you can change any time under *Configure*: window shut-off delay **10 s** when opening (10 s when closing), **heating time** sensors switched on, and a copy of the [calendar rules of the hub](#calendars-for-all-thermostats) if the hub has any. Thermostats you set up earlier keep their settings.
+
 For identical devices that use another device definition in Tuya Local, turn on **Allow other Tuya Local thermostats at your own risk**. The next step then lists every thermostat from Tuya Local. Thermostats from other integrations are never offered, because `DP 30` and `DP 106` are Tuya data points.
 
 > **First installation:** when you add the integration for the first time, the bridge puts its device definition into Tuya Local (see [Tuya Local device definition](#tuya-local-device-definition)). If the setup then says the schedule entity (`DP 30`) is missing, restart Home Assistant once (*Settings → Repairs* offers it) and add the thermostat again.
@@ -144,7 +146,7 @@ For identical devices that use another device definition in Tuya Local, turn on 
 | Option | Description |
 |---|---|
 | **Contacts that turn the heating off** | Window or door contacts (`binary_sensor`). If **any** of them is open, the thermostat is switched off. |
-| **Delay when opening** | How long a contact must stay open before the heating turns off (default 30 s), so short airing is ignored. |
+| **Delay when opening** | How long a contact must stay open before the heating turns off (10 s for new thermostats, 30 s for thermostats set up before this version), so short airing is ignored. |
 | **Delay when closing** | How long **all** contacts must be closed before the previous mode (auto or manual) is restored (default 10 s). |
 | **Week plan: daytime / evening transfer** | Times at which the *Custom* week plan is sent to the thermostat (default 9:00 and 18:00, never at night). See [Custom schedule mode](#custom-schedule-mode-week-plan). |
 
@@ -795,7 +797,7 @@ The card finds the bridge entities through the entity registry, so it works with
 - **Schedule shows `--`:** check that the thermostat was added under *Settings → Devices & services → EZAIoT Thermostat (Tuya Local)* and that the Tuya Local `schedule_base64` entity has a value.
 - **Floor temperature is shown as a chip although "In the dial" is selected:** the card couldn't find the dial's info area, for example after a Home Assistant frontend change. It falls back to the chip automatically. Please open an issue.
 - **A contact doesn't turn the heating off:**
-  - The heating is switched off only after the contact has been open for the *delay when opening* (default **30 s**). For a quick test, set it to 0.
+  - The heating is switched off only after the contact has been open for the *delay when opening* (**10 s** for new thermostats, 30 s for older ones). For a quick test, set it to 0.
   - Contacts in the card are display-only. Add them under *Configure* of the integration (see [step 2](#2-window--door-shut-off-optional)).
   - A contact shown in red as *unknown entity* under *Configure* doesn't exist (anymore), e.g. after renaming. Remove it and select the correct one.
   - Check the *Window/door shut-off* switch: it must be on, and its attributes show the configured and currently open contacts.
