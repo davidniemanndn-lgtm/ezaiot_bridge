@@ -134,3 +134,10 @@ COST_KEYS = (
 CONF_PREHEAT_LEARN = "preheat_learn"
 CONF_PREHEAT_MAX_MINUTES = "preheat_max_minutes"
 DEFAULT_PREHEAT_MAX_MINUTES = 120
+
+# Standardwerte für neu angelegte Thermostate (vom Nutzer festgelegt, wie im Wohnzimmer).
+# Bestehende Einträge behalten ihre bisherigen Werte; die DEFAULT_* oben bleiben deshalb gleich.
+NEW_ENTRY_OPTIONS = {
+    CONF_OPEN_DELAY: 10,
+    CONF_TRACK_HEATING: True,
+}

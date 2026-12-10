@@ -30,7 +30,9 @@ async def async_setup_entry(
     coordinator: EzaiotBridgeCoordinator = hass.data[DOMAIN][entry.entry_id]
     tracker = coordinator.heating
     entities: list[SensorEntity] = [EzaiotFirmwareSensor(coordinator, entry.entry_id)]
-    if tracker.track_time:
+    # Heizdauer: eingeschaltet oder eine Leistung eingetragen (die Energie beruht auf ihr).
+    # Leistung 0 = unbekannt: nur Heizdauer, kein Energie-Sensor (er würde 0 kWh zählen).
+    if tracker.track_time or tracker.power > 0:
         entities.append(EzaiotHeatingTimeSensor(coordinator, entry.entry_id))
         entities.extend(
             EzaiotHeatingTimePeriodSensor(coordinator, entry.entry_id, period)
