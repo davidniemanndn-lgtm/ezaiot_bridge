@@ -15,7 +15,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COST_MODELS,
+    CONF_BATTERY_POWER,
+    CONF_COST_MODEL,
     CONF_FEED_IN,
+    CONF_GRID_POWER,
+    CONF_PV_PRICE,
+    DEFAULT_COST_MODEL,
     CONF_HEATER_POWER,
     CONF_HOUSE_POWER,
     CONF_PRICE,
@@ -104,13 +110,44 @@ def price_info(hass: HomeAssistant) -> dict[str, Any] | None:
             grid = fixed / 100
     if grid is None:
         return None
-    feed_in = max(0.0, _float(opts.get(CONF_FEED_IN)) or 0.0) / 100
-    share = 0.0
-    pv = _power_w(hass, opts.get(CONF_PV_POWER))
+    model = opts.get(CONF_COST_MODEL)
+    if model not in COST_MODELS:
+        # ältere Einstellungen: mit PV-Sensor wie eigene Anlage, sonst nur Netz
+        model = DEFAULT_COST_MODEL if opts.get(CONF_PV_POWER) else "grid_only"
+    if model == "pv_free":
+        pv_price = 0.0
+    elif model == "pv_price":
+        pv_price = max(0.0, _float(opts.get(CONF_PV_PRICE)) or 0.0) / 100
+    else:
+        pv_price = max(0.0, _float(opts.get(CONF_FEED_IN)) or 0.0) / 100
+    share = 0.0 if model == "grid_only" else pv_share(hass, opts)
+    return {
+        "model": model,
+        "grid": grid,
+        "pv_price": pv_price,
+        "pv_share": share,
+        "price": (1 - share) * grid + share * pv_price,
+    }
+
+
+def pv_share(hass: HomeAssistant, opts: dict) -> float:
+    """Anteil des Hausverbrauchs aus PV-Anlage und Batterie (0–1).
+
+    Mit Netzbezug-Sensor: 1 − Netzbezug ÷ Hausverbrauch (berücksichtigt Batterie von selbst).
+    Sonst: (PV-Leistung + Batterie-Entladung) ÷ Hausverbrauch.
+    """
     house = _power_w(hass, opts.get(CONF_HOUSE_POWER))
-    if pv is not None and house is not None and house > 0:
-        share = max(0.0, min(1.0, pv / house))
-    return {"grid": grid, "feed_in": feed_in, "pv_share": share, "price": (1 - share) * grid + share * feed_in}
+    if house is None or house <= 0:
+        return 0.0
+    grid_power = _power_w(hass, opts.get(CONF_GRID_POWER))
+    if grid_power is not None:
+        return max(0.0, min(1.0, 1 - max(0.0, grid_power) / house))
+    pv = _power_w(hass, opts.get(CONF_PV_POWER))
+    battery = _power_w(hass, opts.get(CONF_BATTERY_POWER))
+    if pv is None and battery is None:
+        return 0.0
+    own = max(0.0, pv or 0.0) + max(0.0, battery or 0.0)
+    return max(0.0, min(1.0, own / house))
 
 
 class HeatingTracker:

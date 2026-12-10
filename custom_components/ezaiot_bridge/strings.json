@@ -74,13 +74,17 @@
               "away_persons": "Away: persons",
               "away_profile": "Away: profile",
               "away_delay": "Away: switch after",
-              "away_return_zone": "Away: return from zone"
+              "away_return_zone": "Away: return from zone",
+              "holiday_sensor": "Days off from the Workday sensor",
+              "holiday_plan_day": "Week plan on days off of the Workday sensor"
             },
             "data_description": {
               "away_persons": "When none of these persons is home, the away profile is selected after the delay. When someone comes home, the previous profile is restored. Leave empty = off.",
               "away_profile": "For example a profile \"Away\" with lower temperatures. Create it in the card first.",
               "away_delay": "How long everyone has to be away before switching.",
-              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already."
+              "away_return_zone": "Optional: when someone is in this zone (e.g. \"Almost home\"), the previous profile is restored already.",
+              "holiday_sensor": "Sensor of the \"Workday\" integration. A day off from Monday to Friday gets the week plan of the day below. Empty = off. Add calendars with days off as a calendar rule.",
+              "holiday_plan_day": "Only in \"Custom\" mode."
             }
           },
           "energy": {
@@ -109,72 +113,70 @@
           },
           "calendars": {
             "name": "Calendars",
-            "description": "The hub (entry \"EZAIoT Bridge\") enters its calendar rules here. You can change them for this thermostat (e.g. another school holiday calendar); when saving you are asked if it then differs from the hub.",
+            "description": "The hub enters its calendar rules here. You can change them for this thermostat (e.g. another school holiday calendar); when saving you are asked if it then differs from the hub.",
             "data": {
               "calendar_rules": "Calendar rules of this thermostat",
-              "calendar_entity": "Profile by event title (optional)",
-              "holiday_sensor": "Days off from the Workday sensor (optional)",
-              "holiday_plan_day": "Week plan on days off of the Workday sensor"
+              "calendar_entity": "Profile by event title (optional)"
             },
             "data_description": {
               "calendar_rules": "Per rule: a calendar and what applies then, e.g. \"Vacation → Profile: Vacation\", \"School holidays → Profile: School holidays\" or \"Public holidays → week plan of Sunday\". Missing profiles are created as a copy of the base profile; set their times on the card. If several rules match, the upper one wins (drag ☰ to reorder).",
-              "calendar_entity": "For a calendar with events named exactly like a profile (e.g. \"Home office\"). The profile applies for the duration of the event.",
-              "holiday_sensor": "Sensor of the \"Workday\" integration. A day off from Monday to Friday gets the week plan of the day below.",
-              "holiday_plan_day": "Only in \"Custom\" mode."
+              "calendar_entity": "For a calendar with events named exactly like a profile (e.g. \"Home office\"). The profile applies for the duration of the event."
             }
           }
         }
       },
-      "general_menu": {
-        "title": "EZAIoT Bridge – General",
-        "description": "Settings for the whole integration.\n\nTuya Local backup: {tuya_backup}",
-        "menu_options": {
-          "general": "Settings",
-          "restore": "Restore Tuya Local"
-        }
-      },
       "general": {
-        "title": "EZAIoT Bridge – General",
-        "description": "Settings for all thermostats.\n\n**Tuya Local (device definition):** updating Tuya Local through HACS removes the EZAIoT device definition. The bridge puts it back on startup and after an update (the original files are backed up first). To restore: Configure → Restore Tuya Local.\n\nBackup in the configuration folder: {tuya_backup}",
-        "data": {
-          "tuya_local_patch": "Apply changes automatically"
-        },
-        "data_description": {
-          "tuya_local_patch": "Applies to all thermostats. If the changes are applied on startup, a restart is offered under Settings → Repairs."
-        },
+        "title": "Hub: settings for all thermostats",
+        "description": "What you set here applies to all thermostats. Single thermostats can differ in their own settings.",
         "sections": {
           "calendars": {
-            "name": "Calendars",
-            "description": "On every day with an event in the calendar the assigned profile applies, afterwards the previous one. On saving, the rules are entered into all thermostats; each one then has its own copy. If nothing is set here, every thermostat keeps its own rules.",
+            "name": "Calendar rules",
+            "description": "On every day with an event in the calendar the assigned profile applies, afterwards the previous one. On saving, the rules are entered into all thermostats. If nothing is set here, every thermostat keeps its own rules.",
             "data": {
               "calendar_rules": "Calendar rules for all thermostats",
-              "calendar_entity": "Profile by event title (optional)",
-              "holiday_sensor": "Days off from the Workday sensor (optional)",
-              "holiday_plan_day": "Week plan on days off of the Workday sensor"
+              "calendar_entity": "Profile by event title (optional)"
             },
             "data_description": {
               "calendar_rules": "Per rule: a calendar and what applies then, e.g. \"Vacation → Profile: Vacation\", \"School holidays → Profile: School holidays\" or \"Public holidays → week plan of Sunday\". Missing profiles are created as a copy of the base profile; set their times on the card. If several rules match, the upper one wins (drag ☰ to reorder).",
-              "calendar_entity": "For a calendar with events named exactly like a profile (e.g. \"Home office\"). The profile applies for the duration of the event.",
-              "holiday_sensor": "Sensor of the \"Workday\" integration. A day off from Monday to Friday gets the week plan of the day below.",
-              "holiday_plan_day": "Only in \"Custom\" mode."
+              "calendar_entity": "For a calendar with events named exactly like a profile. Usually the rules above are enough."
             }
           },
           "costs": {
             "name": "Heating costs (optional)",
-            "description": "Applies to all thermostats with a heater power set. The costs are an estimate: heater power × heating time × electricity price at that moment. They differ from the actual consumption (the heating does not always draw full power, the PV share is estimated).",
+            "description": "Applies to all thermostats with a heater power set. The costs are an estimate: heater power × heating time × electricity price at that moment. They differ from the actual consumption (the heating does not always draw full power, the share from PV and battery is estimated).",
             "data": {
-              "energy_price": "Electricity price (grid)",
-              "energy_price_entity": "Electricity price from sensor",
+              "energy_price": "Grid electricity price",
+              "energy_price_entity": "Electricity price from sensor (optional)",
+              "cost_model": "How is power from PV and battery billed?",
+              "pv_price": "Price for PV/battery power",
               "feed_in_tariff": "Feed-in tariff",
-              "pv_power_entity": "PV power",
-              "house_power_entity": "House consumption"
+              "house_power_entity": "House consumption",
+              "grid_power_entity": "Grid import (optional, most accurate)",
+              "pv_power_entity": "PV power (optional)",
+              "battery_power_entity": "Battery discharge (optional)"
             },
             "data_description": {
               "energy_price": "Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set).",
-              "energy_price_entity": "Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh.",
-              "feed_in_tariff": "Self-consumed PV power is valued at this rate (lost feed-in). 0 = PV power is free.",
-              "pv_power_entity": "Current power of the PV system (W or kW), e.g. from the inverter. Leave empty without PV.",
-              "house_power_entity": "Current consumption of the house (W or kW). The PV share is PV power ÷ house consumption (at most 100 %)."
+              "energy_price_entity": "E.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh.",
+              "cost_model": "Decides what the share from PV and battery costs.",
+              "pv_price": "Only with \"PV/battery power at its own price\", e.g. tenant electricity from the landlord at 16 ct/kWh.",
+              "feed_in_tariff": "Only with \"Own system\": self-consumed power costs the lost feed-in tariff. 0 = free.",
+              "house_power_entity": "Current consumption of the house or flat (W or kW). Needed for the share from PV and battery.",
+              "grid_power_entity": "Current import from the grid (W or kW). PV/battery share = 1 − grid import ÷ house consumption. If set, PV and battery below are not needed.",
+              "pv_power_entity": "Current PV power or PV self-consumption (W or kW), if there is no grid import sensor.",
+              "battery_power_entity": "Current battery discharge power (W or kW), added to the PV power."
+            }
+          },
+          "tuya_local": {
+            "name": "Tuya Local (device definition)",
+            "description": "Updating Tuya Local through HACS removes the EZAIoT device definition. The bridge puts it back on startup and after an update; the original files are backed up first.\n\nBackup in the configuration folder: {tuya_backup}",
+            "data": {
+              "tuya_local_patch": "Apply changes automatically",
+              "tuya_local_restore": "Restore Tuya Local now"
+            },
+            "data_description": {
+              "tuya_local_patch": "Applies to all thermostats. After applying on startup, a restart is offered under Settings → Repairs.",
+              "tuya_local_restore": "After saving, puts the original files back (with confirmation) and turns automatic applying off."
             }
           }
         }
@@ -670,6 +672,14 @@
       "fields": {
         "calendar": "Calendar",
         "target": "Then use"
+      }
+    },
+    "cost_model": {
+      "options": {
+        "grid_only": "Grid power only (no PV system)",
+        "pv_free": "PV/battery power is free, pay only for grid power",
+        "pv_price": "PV/battery power at its own price (e.g. tenant electricity)",
+        "own_pv": "Own system: self-consumed power costs the feed-in tariff"
       }
     }
   },
