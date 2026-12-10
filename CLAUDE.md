@@ -96,6 +96,8 @@ Profile, eigene Wochenpläne, Boost, Kalender, Abwesenheit, Heizkosten usw.
 - Was man täglich einstellt, gehört **in die Karte** (Zeitpläne, Profile, Boost-Dauer/-Temperatur).
   In *Konfigurieren* steht nur, was man einmal einrichtet.
 - Texte: kurz, erklären „was passiert“, Beispiele nennen, „Leer = aus“ wo passend.
+- **Benutzerrechte** nach `BENUTZERRECHTE-STANDARD.md` (liegt neben den Repos), Bedienung wie in Glass Cards:
+  ein Bereich „Benutzerrechte“ unter dem Formular (`EzPermPanel` in der Karte), in beiden Karten.
 
 ## Zentrale und Kalender (wichtigstes Konzept)
 

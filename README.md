@@ -321,7 +321,7 @@ Both are off by default and can be switched on in the card editor:
   <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/editor-restrict.png" alt="Card editor: restriction per user" width="320">
 </p>
 
-For a kids' room, for example, you can restrict what selected users may do in this card. Open **Who may operate it (child lock)** in the card editor (requires an admin account) and tick the users. Then choose what they may do:
+For a kids' room, for example, you can restrict what selected users may do in this card. Open **User permissions** in the card editor (requires an admin account) and tick the users under **Who can operate it**. Then choose what they may do:
 
 | Mode | What these users can do |
 |---|---|
@@ -335,14 +335,18 @@ In every mode the schedule section is hidden, the mode buttons only show the sta
 
 #### User permissions
 
-All cards of this author use the same two settings and the same words:
+All permissions are in one section of the card editor, **User permissions** (requires an admin account). Each part shows a summary (e.g. *Visible to 2 of 5 users*, *1 user restricted*) and a list of the Home Assistant users with picture or initials. Service accounts (system users, Claude, mqtt, Supervisor …) are not listed. The choice *only / except* appears once a user is ticked.
 
 | Setting | Options | Keys |
 |---|---|---|
-| **Who sees it** | Everyone / Only selected users / Everyone except selected users | `<area>_visible_users`, `<area>_visible_mode` (`only` / `except`) |
-| **Who may operate it** | Everyone who can see it / selected users restricted | `restricted_users`, `restricted_mode` |
+| **Who can see it** (the whole card) | Everyone / Only selected users / Everyone except selected users | `visible_users`, `visible_mode` (`only` / `except`) |
+| **Who sees the profile row** | same | `profile_visible_users`, `profile_visible_mode` |
+| **Who sees the schedule (expand)** | same | `schedule_visible_users`, `schedule_visible_mode` |
+| **Who can operate it** | Everyone who can see it / selected users restricted (temperature within limits, only switch the profile, view only) | `restricted_users`, `restricted_mode`, `restricted_range` |
 
-No selection = all users. Older keys (`profile_users`, `profile_users_mode`, `restrict_users`, `restrict_mode`, `restrict_range`) keep working and are converted the next time you save the card in the editor.
+The heating plan hub has *Who can see it* and *Who sees the hub (expand)*.
+
+No selection = all users. If a user may not see the card, it is hidden for them. In the editor preview admins always see everything, with the note *Hidden for you*. Older keys (`profile_users`, `profile_users_mode`, `restrict_users`, `restrict_mode`, `restrict_range`) keep working and are converted the next time you save the card in the editor.
 
 ### Custom schedule mode (week plan)
 
@@ -566,6 +570,7 @@ entities:                     # optional, default: all thermostats with the brid
   - climate.bathroom_heating
 preselect: all                # all (default) or none
 start_collapsed: true         # default; false = remember open/collapsed
+visible_users: []             # optional: who sees the card (empty = everyone), with visible_mode only/except
 schedule_visible_users: []    # optional: who may expand the hub (empty = everyone), with schedule_visible_mode only/except
 show_mode: true
 show_week: true
@@ -690,6 +695,9 @@ floor_position: dial                         # dial (default) or chip
 card_style: prism_auto                       # classic (default), prism_auto, prism or prism_light
 button_labels: true                          # labels under the mode buttons (default: on for the glass design, off for classic)
 schedule_collapsed: true                     # always start collapsed
+visible_users:                               # optional: who sees the card at all (empty = everyone)
+  - 1234567890abcdef1234567890abcdef
+visible_mode: except                         # only or except
 schedule_visible_users:                      # optional: who may expand the schedule (empty = everyone)
   - 1234567890abcdef1234567890abcdef
 schedule_visible_mode: only                  # only or except
@@ -722,11 +730,13 @@ lock_entity: lock.living_room_heating_child_lock
 | `button_labels` | glass: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
+| `visible_users` | all users | Who sees the card: user IDs (editor: *User permissions → Who can see it*). The card is hidden for everyone else; in the editor preview admins always see it, with the note *Hidden for you*. |
+| `visible_mode` | `only` | `only`: only the listed users. `except`: everyone except the listed users. |
 | `schedule_visible_users` | all users | Who sees the schedule: user IDs (editor: tick the users). Users who may not see it get no arrow to expand it, and it stays collapsed for them. |
 | `schedule_visible_mode` | `only` | `only`: only the listed users. `except`: everyone except the listed users. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
-| `profile_visible_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
+| `profile_visible_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you tick the users under *User permissions* (requires an admin account); this part appears only while the profile row is switched on. |
 | `profile_visible_mode` | `only` | `only`: only the listed users see the Profile and Boost buttons. `except`: everyone except the listed users sees them. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
 | `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
 | `show_week_graph` | `false` | Coloured Mon–Sun timeline of the schedule with a *now* marker. `true`: always shown above the schedule. `schedule`: inside the schedule section, collapses with it. In *Custom* mode a tap on a day opens it. |
