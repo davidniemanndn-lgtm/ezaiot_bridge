@@ -53,13 +53,19 @@ GENERAL_UNIQUE_ID = "general"
 CONF_TUYA_PATCH = "tuya_local_patch"
 DEFAULT_TUYA_PATCH = True
 
-PLATFORMS = ["time", "number", "switch", "button", "select", "sensor"]
+PLATFORMS = ["time", "number", "switch", "button", "select", "sensor", "binary_sensor"]
 
-# Hinweise (Optionen, standardmäßig aus)
+# Hinweise (Optionen; Push standardmäßig aus, Reparaturmeldungen an)
 CONF_NOTIFY_SERVICE = "notify_service"
 CONF_NOTIFY_WINDOW_MINUTES = "notify_window_minutes"
 CONF_NOTIFY_OFFLINE_MINUTES = "notify_offline_minutes"
 CONF_REPAIR_HINTS = "repair_hints"
+DEFAULT_REPAIR_HINTS = True  # Hinweis bei fehlenden Entitäten (seit dem Ausfall-Standard an)
+# Ausfall-Meldung nach gemeinsamem Standard (Reparaturmeldung, standardmäßig an)
+CONF_OUTAGE_ISSUE = "outage_issue"
+CONF_OUTAGE_MINUTES = "outage_minutes"
+DEFAULT_OUTAGE_ISSUE = True
+DEFAULT_OUTAGE_MINUTES = 15
 DEFAULT_NOTIFY_WINDOW_MINUTES = 0
 DEFAULT_NOTIFY_OFFLINE_MINUTES = 0
 

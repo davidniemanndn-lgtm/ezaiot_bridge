@@ -42,7 +42,7 @@ from .const import (
 )
 from .auto_profiles import AutoProfiles
 from .contact_guard import ContactGuard
-from .health import HealthCheck
+from .health import HealthCheck, OutageWatch
 from .heating import HeatingTracker
 from .calendars import normalize as normalize_calendars, rule_profiles
 from .holidays import HolidayPlans
@@ -80,6 +80,7 @@ class EzaiotBridgeCoordinator:
         self.profiles = ProfileManager(hass, entry, self)
         self.notifier = Notifier(hass, entry, self.name, self.climate_entity)
         self.health = HealthCheck(hass, entry)
+        self.outage = OutageWatch(hass, entry, self.name, self.climate_entity)
         self.holidays = HolidayPlans(hass, entry, self.profiles)
         self.auto_profiles = AutoProfiles(hass, entry, self.profiles)
         self.heating = HeatingTracker(hass, entry, self.climate_entity)
@@ -301,6 +302,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(coordinator.notifier.async_stop)
     await coordinator.health.async_start()
     entry.async_on_unload(coordinator.health.async_stop)
+    await coordinator.outage.async_start()
+    entry.async_on_unload(coordinator.outage.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

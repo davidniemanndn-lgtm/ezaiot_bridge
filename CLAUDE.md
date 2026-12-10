@@ -80,6 +80,8 @@ Profile, eigene Wochenpläne, Boost, Kalender, Abwesenheit, Heizkosten usw.
 - Optionen werden **flach** gespeichert, im Formular aber in **Abschnitten** (`section`). `_flatten` in
   `config_flow.py` löst sie auf; fehlt ein Abschnitt, bleiben seine alten Werte erhalten.
 - Neue Funktionen sind **standardmäßig aus** und ändern nichts, solange sie aus sind.
+  **Ausnahme:** die Ausfall-Meldung nach `AUSFALL-MELDUNG-STANDARD.md` (liegt neben den Repos) ist standardmäßig an
+  (`outage_issue`, `outage_minutes` = 15, Binärsensor „Verbindung“; Code in `health.py`, `binary_sensor.py`).
 - Prüfen: `python3 -m pyflakes custom_components/ezaiot_bridge/*.py` und `python3 -m py_compile …`
   (eine bekannte Meldung: `DEFAULT_TUYA_PATCH` ungenutzt in `__init__.py`, alt, egal).
 

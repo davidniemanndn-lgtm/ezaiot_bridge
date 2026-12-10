@@ -52,15 +52,19 @@
         },
         "sections": {
           "notifications": {
-            "name": "Notifications (optional)",
-            "description": "Everything here is off by default.",
+            "name": "Notifications",
+            "description": "Repair issues are on by default, push notifications are off.",
             "data": {
+              "outage_issue": "Repair issue on outage",
+              "outage_minutes": "Delay before the notice (minutes)",
               "notify_service": "Notification service",
               "notify_window_minutes": "Window open: notify after",
               "notify_offline_minutes": "Thermostat unavailable: notify after",
               "repair_hints": "Repair notice for missing entities"
             },
             "data_description": {
+              "outage_issue": "Shows an issue under Settings → Repairs when the thermostat has been unavailable this long (e.g. power, Wi-Fi or Tuya Local). It disappears by itself once the thermostat is back. There is also a \"Connection\" sensor for automations.",
+              "outage_minutes": "Default 15 minutes. After a restart, nothing is reported before this time has passed.",
               "notify_service": "For example notify.mobile_app_my_phone. Leave empty = no notifications.",
               "notify_window_minutes": "One notification when one of the contacts above has been open this long. 0 = off.",
               "notify_offline_minutes": "One notification when the thermostat has been unavailable this long, and one when it is back. 0 = off.",
@@ -308,6 +312,11 @@
     "select": {
       "profile": {
         "name": "Schedule profile"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Connection"
       }
     },
     "sensor": {
@@ -623,6 +632,10 @@
     }
   },
   "issues": {
+    "outage": {
+      "title": "EZAIoT {name}: thermostat unavailable",
+      "description": "The thermostat **{name}** ({entity}) has been unavailable since {since} (longer than {minutes} minutes).\n\nPlease check:\n- Does the thermostat have power (fuse, display on)?\n- Is it on Wi-Fi, does it still have the same IP address?\n- Is Tuya Local running and is the device connected there?\n\nThe issue disappears by itself once the thermostat delivers data again. To turn it off or change the delay: Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure → Notifications."
+    },
     "missing_entities": {
       "title": "EZAIoT {name}: entities missing",
       "description": "These entities are missing for **{name}**: {entities}.\n\nWere they renamed, deleted or disabled? Contacts are changed under Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → Configure. If the thermostat or its schedule entities are missing, check tuya_local or set the thermostat up again. The notice disappears by itself once everything is back."
