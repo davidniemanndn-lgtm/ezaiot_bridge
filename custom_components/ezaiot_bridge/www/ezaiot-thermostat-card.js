@@ -107,20 +107,13 @@ const I18N = {
         frost_switch: "Frostschutz-Schalter",
         lock_entity: "Kindersicherung",
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
-        schedule_visible_users: "Wer sieht den Zeitplan (Ausklappen)",
-        schedule_visible_mode: "Art der Auswahl",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
         show_hub_button: "Taste „Heizzeitplan Zentrale“",
         icon_color: "Farbe der Symbole",
         text_color: "Farbe der Texte",
-        profile_visible_users: "Wer sieht die Profil-Reihe",
-        profile_visible_mode: "Art der Auswahl",
         show_countdown: "Countdown der Fensterabschaltung",
         show_week_graph: "Wochenübersicht als Grafik",
-        restricted_users: "Eingeschränkte Benutzer",
-        restricted_mode: "Diese Benutzer dürfen",
-        restricted_range: "Erlaubte Abweichung (°C)",
         card_style: "Design",
         button_labels: "Beschriftung unter den Modus-Buttons",
       },
@@ -139,29 +132,17 @@ const I18N = {
         icon_color: "Leer = Standard (blau). Gilt für alle Symbole ohne Statusfarbe; orange (heizt), grün (Leerlauf) usw. bleiben.",
         text_color: "Leer = Standard (weiß, im hellen Design dunkel).",
         show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizzeitplan Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
-        profile_visible_users: "Keine Auswahl = alle Benutzer. Wählst du Benutzer aus, legst du darunter fest: nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
-        profile_visible_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
-        schedule_visible_users:
-          "Keine Auswahl = alle Benutzer. Wer den Zeitplan nicht sehen darf, bekommt keinen Pfeil zum Ausklappen; der Zeitplan bleibt für ihn eingeklappt.",
-        schedule_visible_mode: "Nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
           "Zeigt im Thermostat-Kreis statt „Leerlauf“/„Heizen“ „Aus in 25 s“ / „An in 8 s“, solange die Fensterabschaltung der Bridge wartet, und „Heizung pausiert“, solange sie aus ist.",
         show_week_graph:
           "Farbige Zeitleiste Mo–So mit den Temperaturen und einer Jetzt-Markierung. „Immer anzeigen“: über dem Zeitplan, auch wenn er eingeklappt ist. „Mit dem Zeitplan“: im Zeitplan-Bereich, klappt mit ihm ein und aus.",
-        restricted_users:
-          "Keine Auswahl = alle Benutzer dürfen bedienen. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
-        restricted_mode:
-          "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
-        restricted_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
         card_style: "„Klassisch“ ist das bisherige Aussehen. „Glas“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und eigenem Regler (Ring grün im Leerlauf, orange beim Heizen), hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
         button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Glas-Design, aus im klassischen.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
-      users_include: "Nur ausgewählte Benutzer",
-      users_exclude: "Alle außer ausgewählten Benutzern",
       wg_off: "Aus",
       wg_always: "Immer anzeigen",
       wg_schedule: "Mit dem Zeitplan ein- und ausklappen",
@@ -169,7 +150,6 @@ const I18N = {
       style_prism: "Glas (dunkel)",
       style_prism_light: "Glas (hell)",
       style_prism_auto: "Glas, automatisch (folgt Home Assistant)",
-      restrict: "Wer darf bedienen (Kindersicherung)",
       restrict_opt_range: "Temperatur ändern, aber begrenzt",
       restrict_opt_profile: "Nur das Profil wechseln",
       restrict_opt_view: "Nur ansehen",
@@ -273,20 +253,13 @@ const I18N = {
         frost_switch: "Frost protection switch",
         lock_entity: "Child lock",
         schedule_collapsed: "Always collapse schedule when opening",
-        schedule_visible_users: "Who sees the schedule (expand)",
-        schedule_visible_mode: "Kind of selection",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
         show_hub_button: "\"Heating plan hub\" button",
         icon_color: "Icon colour",
         text_color: "Text colour",
-        profile_visible_users: "Who sees the profile row",
-        profile_visible_mode: "Kind of selection",
         show_countdown: "Window shut-off countdown",
         show_week_graph: "Week overview graph",
-        restricted_users: "Restricted users",
-        restricted_mode: "These users may",
-        restricted_range: "Allowed deviation (°C)",
         card_style: "Design",
         button_labels: "Labels under the mode buttons",
       },
@@ -305,29 +278,17 @@ const I18N = {
         icon_color: "Empty = default (blue). Applies to all icons without a status colour; orange (heating), green (idle) etc. stay.",
         text_color: "Empty = default (white, dark in the light design).",
         show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
-        profile_visible_users: "No selection = all users. Once you select users, choose below: only selected users or everyone except selected users.",
-        profile_visible_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
-        schedule_visible_users:
-          "No selection = all users. Users who may not see the schedule get no arrow to expand it; it stays collapsed for them.",
-        schedule_visible_mode: "Only selected users or everyone except selected users.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
           "Shows \"Off in 25 s\" / \"On in 8 s\" in the dial instead of \"Idle\" / \"Heating\" while the bridge's window shut-off is waiting, and \"Heating paused\" while the heating is off.",
         show_week_graph:
           "Coloured Mon–Sun timeline with the temperatures and a now marker. \"Always show\": above the schedule, even when it is collapsed. \"With the schedule\": inside the schedule section, collapses with it.",
-        restricted_users:
-          "No selection = all users may operate it. Applies to this card only, not to other dashboards or the entities themselves.",
-        restricted_mode:
-          "Schedule, mode buttons and detail dialogs are always locked for these users.",
-        restricted_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
         card_style: "\"Classic\" is the previous look. \"Glass\" shows the card in a glass look with pressed buttons and its own dial (ring green while idle, orange while heating), light, dark or automatically following the Home Assistant light/dark mode.",
         button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the glass design, off in the classic one.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
-      users_include: "Only selected users",
-      users_exclude: "Everyone except selected users",
       wg_off: "Off",
       wg_always: "Always show",
       wg_schedule: "Collapse with the schedule",
@@ -335,7 +296,6 @@ const I18N = {
       style_prism: "Glass (dark)",
       style_prism_light: "Glass (light)",
       style_prism_auto: "Glass, automatic (follows Home Assistant)",
-      restrict: "Who may operate it (child lock)",
       restrict_opt_range: "Change the temperature, within limits",
       restrict_opt_profile: "Only switch the profile",
       restrict_opt_view: "View only",
@@ -529,6 +489,346 @@ function ezVisibleFor(users, mode, hass) {
   if (!list.length) return true;
   const listed = list.includes(hass?.user?.id);
   return mode === "except" ? !listed : listed;
+}
+
+// ---------------------------------------------------------------- Benutzerrechte im Editor
+// Gleiche Bedienung wie in den anderen Karten von David (gemeinsamer Standard):
+// Zusammenfassung, Haken-Liste der HA-Benutzer mit Bild/Initialen, Art der Auswahl
+// erst sichtbar, wenn jemand angehakt ist.
+
+/** Läuft die Karte in der Vorschau des Karteneditors? (über Shadow-DOM-Grenzen hinweg) */
+const ezIsPreview = (el) => {
+  if (el.preview === true || el.hasAttribute?.("preview")) return true;
+  let n = el;
+  for (let i = 0; n && i < 40; i++) {
+    if (["HUI-CARD-PREVIEW", "HUI-DIALOG-EDIT-CARD", "HUI-CARD-PICKER"].includes(n.tagName)) return true;
+    n = n.parentNode || n.host;
+  }
+  return false;
+};
+
+/** Hinweis „Für dich ausgeblendet“ oben in der Karte (nur in der Editor-Vorschau) */
+const ezHiddenNote = (haCard, show, hass) => {
+  let note = haCard.querySelector(":scope > .ez-hidden-note");
+  if (!show) {
+    note?.remove();
+    return;
+  }
+  if (!note) {
+    note = document.createElement("div");
+    note.className = "ez-hidden-note";
+    note.style.cssText =
+      "display:flex;align-items:center;gap:8px;margin:10px 12px 0;padding:6px 10px;border-radius:8px;" +
+      "background:rgba(255,152,0,0.15);color:var(--primary-text-color);font-size:13px;position:relative;z-index:1";
+    note.innerHTML = `<ha-icon icon="mdi:eye-off-outline" style="--mdc-icon-size:18px;color:var(--warning-color,#ff9800)"></ha-icon><span></span>`;
+    haCard.prepend(note);
+  }
+  note.querySelector("span").textContent = EZ_PERM[detectLang(hass)].hidden;
+};
+
+// Dienstkonten, die keine echten Menschen sind (Claude, mqtt, Supervisor usw.)
+const EZ_SERVICE_NAMES = /^(claude|mqtt|mqtt[-_ ]?user|node[-_ ]?red|esphome|zigbee2mqtt|music assistant|supervisor|home assistant.*)$/i;
+let ezUsersPromise = null;
+/** HA-Benutzer laden (nur Admins dürfen das); Ergebnis: [{ id, name, pic }] */
+const ezLoadUsers = (hass) => {
+  if (!ezUsersPromise) {
+    ezUsersPromise = Promise.resolve(hass.callWS({ type: "config/auth/list" }))
+      .then((list) => {
+        const pics = {};
+        Object.entries(hass.states || {}).forEach(([id, s]) => {
+          if (id.startsWith("person.") && s?.attributes?.user_id) pics[s.attributes.user_id] = s.attributes.entity_picture || null;
+        });
+        return (Array.isArray(list) ? list : [])
+          .filter((u) => !u.system_generated && u.is_active !== false && !EZ_SERVICE_NAMES.test(u.name || u.username || ""))
+          .map((u) => ({ id: u.id, name: u.name || u.username || u.id, pic: pics[u.id] || null }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      })
+      .catch(() => {
+        // keine Admin-Rechte: beim nächsten Öffnen erneut versuchen
+        ezUsersPromise = null;
+        return [];
+      });
+  }
+  return ezUsersPromise;
+};
+
+const EZ_PERM = {
+  de: {
+    title: "Benutzerrechte",
+    see: "Wer sieht es",
+    see_profile: "Wer sieht die Profil-Reihe",
+    see_schedule: "Wer sieht den Zeitplan (Ausklappen)",
+    control: "Wer darf bedienen",
+    all: "Alle",
+    only: "Nur ausgewählte Benutzer",
+    except: "Alle außer ausgewählten Benutzern",
+    sum: (n, total) => `Sichtbar für ${n} von ${total} Benutzern`,
+    everyone_ctl: "Alle, die es sehen",
+    ro: (n) => `${n} Benutzer eingeschränkt`,
+    ro_label: "Eingeschränkte Benutzer:",
+    may: "Diese Benutzer dürfen:",
+    range: "Erlaubte Abweichung",
+    range_hint: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
+    hint: "Keine Auswahl = alle Benutzer.",
+    hint_card: "Keine Auswahl = alle Benutzer. Wer die Karte nicht sehen darf, für den ist sie ausgeblendet.",
+    hint_profile: "Keine Auswahl = alle Benutzer. Gilt nur für die Profil- und Boost-Buttons.",
+    hint_schedule: "Keine Auswahl = alle Benutzer. Wer den Zeitplan nicht sehen darf, bekommt keinen Pfeil zum Ausklappen.",
+    hint_ctl: "Keine Auswahl = alle, die es sehen, dürfen bedienen. Gilt nur in dieser Karte, nicht in anderen Dashboards oder in den Entitäten selbst.",
+    may_hint: "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
+    loading: "Benutzer werden geladen …",
+    no_users: "Die Benutzerliste können nur Administratoren sehen.",
+    hidden: "Für dich ausgeblendet",
+    dec: "Weniger",
+    inc: "Mehr",
+  },
+  en: {
+    title: "User permissions",
+    see: "Who can see it",
+    see_profile: "Who sees the profile row",
+    see_schedule: "Who sees the schedule (expand)",
+    control: "Who can operate it",
+    all: "Everyone",
+    only: "Only selected users",
+    except: "Everyone except selected users",
+    sum: (n, total) => `Visible to ${n} of ${total} users`,
+    everyone_ctl: "Everyone who can see it",
+    ro: (n) => `${n} ${n === 1 ? "user" : "users"} restricted`,
+    ro_label: "Restricted users:",
+    may: "These users may:",
+    range: "Allowed deviation",
+    range_hint: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
+    hint: "No selection = all users.",
+    hint_card: "No selection = all users. The card is hidden for users who may not see it.",
+    hint_profile: "No selection = all users. Applies to the profile and boost buttons only.",
+    hint_schedule: "No selection = all users. Users who may not see the schedule get no arrow to expand it.",
+    hint_ctl: "No selection = everyone who can see it may operate it. Applies to this card only, not to other dashboards or the entities themselves.",
+    may_hint: "Schedule, mode buttons and detail dialogs are always locked for these users.",
+    loading: "Loading users …",
+    no_users: "Only administrators can see the user list.",
+    hidden: "Hidden for you",
+    dec: "Less",
+    inc: "More",
+  },
+};
+const ezPermT = (hass) => EZ_PERM[detectLang(hass)];
+
+const EZ_PERM_CSS = `
+  .ezp { display: flex; flex-direction: column; }
+  .ezp .ph { font-weight: 500; font-size: 14px; margin: 16px 0 6px; }
+  .ezp .ph:first-child { margin-top: 4px; }
+  .ezp .sum { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; margin-bottom: 6px; font-size: 14px; }
+  .ezp .sum.ok { background: rgba(76, 175, 80, 0.12); }
+  .ezp .sum.lim { background: rgba(255, 152, 0, 0.13); }
+  .ezp .sum ha-icon { --mdc-icon-size: 20px; }
+  .ezp .sum.ok ha-icon { color: var(--success-color, #4caf50); }
+  .ezp .sum.lim ha-icon { color: var(--warning-color, #ff9800); }
+  .ezp .modes { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; font-size: 14px; }
+  .ezp .modes label, .ezp .u { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .ezp .u { padding: 4px 0; font-size: 14px; }
+  .ezp input { width: 18px; height: 18px; accent-color: var(--primary-color); cursor: pointer; margin: 0; }
+  .ezp .av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--secondary-background-color, #333); color: var(--secondary-text-color); font-size: 11px; font-weight: 600; flex: 0 0 auto; }
+  .ezp .hint { color: var(--secondary-text-color); font-size: 12px; margin-top: 2px; }
+  .ezp .rolab { font-size: 13px; color: var(--secondary-text-color); margin: 8px 0 2px; }
+  .ezp .rng { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 14px; }
+  .ezp .rng .lab { flex: 1 1 auto; }
+  .ezp .rng button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--divider-color); background: transparent;
+    color: var(--primary-text-color); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .ezp .rng button:disabled { opacity: 0.35; cursor: default; }
+  .ezp .rng button ha-icon { --mdc-icon-size: 18px; }
+  .ezp .rng .val { min-width: 56px; text-align: center; font-weight: 500; }
+  .ezp-sec { margin-top: 24px; }
+  details.ezp-sec { border: 1px solid var(--divider-color); border-radius: 12px; }
+  details.ezp-sec > summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style: none; display: flex; align-items: center; gap: 12px; }
+  details.ezp-sec > summary::-webkit-details-marker { display: none; }
+  .ezp-head { display: flex; align-items: center; gap: 16px; }
+  .ezp-head ha-icon { color: var(--secondary-text-color); }
+  .ezp-body { padding: 0 16px 16px; }
+  ha-expansion-panel .ezp-body { padding: 0 0 8px; }
+`;
+
+const ezRestrictMode = (m) => (["range", "profile", "view"].includes(m) ? m : "range");
+
+/** Aufklappbarer Bereich „Benutzerrechte“ für einen Karten-Editor.
+ *  blocks: [{ kind: "see", prefix: "" | "profile_" | "schedule_", title, hint }, { kind: "control" }]
+ *  onChange(patch): undefined in patch = Schlüssel entfernen. */
+class EzPermPanel {
+  constructor(onChange) {
+    this._onChange = onChange;
+    this.el = document.createElement("div");
+    this.el.className = "ezp-sec";
+    const style = document.createElement("style");
+    style.textContent = EZ_PERM_CSS;
+    this.el.appendChild(style);
+    this._body = document.createElement("div");
+    this._body.className = "ezp-body";
+    this._users = null;
+  }
+
+  // Rahmen erst bauen, wenn hass da ist (Sprache); HA-Aufklapper, sonst <details>
+  _frame(t) {
+    if (this._head) {
+      this._head.querySelector("span").textContent = t.title;
+      return;
+    }
+    this._head = document.createElement("div");
+    this._head.className = "ezp-head";
+    this._head.innerHTML = `<ha-icon icon="mdi:account-lock-outline"></ha-icon><span></span>`;
+    this._head.querySelector("span").textContent = t.title;
+    let box;
+    if (customElements.get("ha-expansion-panel")) {
+      box = document.createElement("ha-expansion-panel");
+      box.outlined = true;
+      box.setAttribute("outlined", "");
+      this._head.slot = "header";
+      box.append(this._head, this._body);
+    } else {
+      box = document.createElement("details");
+      box.className = "ezp-sec";
+      const sum = document.createElement("summary");
+      sum.appendChild(this._head);
+      box.append(sum, this._body);
+      this.el.className = "";
+    }
+    this.el.appendChild(box);
+  }
+
+  update(hass, cfg, blocks) {
+    this._hass = hass;
+    this._cfg = cfg || {};
+    this._blocks = blocks;
+    const t = ezPermT(hass);
+    this._frame(t);
+    if (this._users === null && !this._loading && hass?.callWS) {
+      this._loading = true;
+      ezLoadUsers(hass).then((users) => {
+        this._users = users;
+        this._loading = false;
+        this._sig = null;
+        this._draw();
+      });
+    }
+    this._draw();
+  }
+
+  _state() {
+    const c = this._cfg;
+    const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+    const st = {};
+    for (const b of this._blocks) {
+      if (b.kind === "see") {
+        st[b.prefix] = { users: list(c[`${b.prefix}visible_users`]), mode: c[`${b.prefix}visible_mode`] === "except" ? "except" : "only" };
+      } else {
+        let range = parseFloat(c.restricted_range);
+        if (isNaN(range) || range < 0) range = 2;
+        st.ctl = { users: list(c.restricted_users), mode: ezRestrictMode(c.restricted_mode), range: Math.min(range, 5) };
+      }
+    }
+    return st;
+  }
+
+  _emit(st) {
+    const patch = {};
+    for (const b of this._blocks) {
+      if (b.kind === "see") {
+        const s = st[b.prefix];
+        patch[`${b.prefix}visible_users`] = s.users.length ? [...s.users] : undefined;
+        patch[`${b.prefix}visible_mode`] = s.users.length && s.mode === "except" ? "except" : undefined;
+      } else {
+        const s = st.ctl;
+        patch.restricted_users = s.users.length ? [...s.users] : undefined;
+        patch.restricted_mode = s.users.length ? s.mode : undefined;
+        patch.restricted_range = s.users.length && s.mode === "range" ? s.range : undefined;
+      }
+    }
+    this._onChange(patch);
+  }
+
+  _draw() {
+    if (!this._hass || !this._blocks) return;
+    const t = ezPermT(this._hass);
+    const st = this._state();
+    const sig = JSON.stringify([detectLang(this._hass), this._blocks, st, this._users && this._users.length]);
+    if (sig === this._sig) return;
+    this._sig = sig;
+    if (this._users === null) {
+      this._body.innerHTML = `<div class="ezp"><div class="hint">${escapeHtml(t.loading)}</div></div>`;
+      return;
+    }
+    const known = new Set(this._users.map((u) => u.id));
+    const extraIds = new Set();
+    Object.values(st).forEach((s) => s.users.forEach((id) => { if (!known.has(id)) extraIds.add(id); }));
+    const all = [...this._users, ...[...extraIds].map((id) => ({ id, name: id, pic: null }))];
+    if (!all.length) {
+      this._body.innerHTML = `<div class="ezp"><div class="hint">${escapeHtml(t.no_users)}</div></div>`;
+      return;
+    }
+    const esc = escapeHtml;
+    const avatar = (u) => u.pic
+      ? `<img class="av" src="${esc(u.pic)}" alt="">`
+      : `<span class="av">${esc(u.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase())}</span>`;
+    const row = (u, checked, key) =>
+      `<label class="u"><input type="checkbox" data-b="${esc(key)}" data-id="${esc(u.id)}" ${checked ? "checked" : ""}>${avatar(u)}<span>${esc(u.name)}</span></label>`;
+    const ed = t;
+    const opts = I18N[detectLang(this._hass)].editor;
+    const parts = this._blocks.map((b) => {
+      if (b.kind === "see") {
+        const s = st[b.prefix];
+        const n = !s.users.length ? all.length : s.mode === "except" ? all.length - s.users.length : s.users.length;
+        return `<div class="ph">${esc(b.title || ed.see)}</div>
+          <div class="sum ${s.users.length ? "lim" : "ok"}"><ha-icon icon="${s.users.length ? "mdi:eye-check" : "mdi:eye"}"></ha-icon>
+            <span>${esc(s.users.length ? ed.sum(n, all.length) : `${ed.all} – ${ed.sum(all.length, all.length)}`)}</span></div>
+          ${s.users.length ? `<div class="modes">
+            <label><input type="radio" name="ezm_${esc(b.prefix)}" data-b="${esc(b.prefix)}" value="only" ${s.mode !== "except" ? "checked" : ""}>${esc(ed.only)}</label>
+            <label><input type="radio" name="ezm_${esc(b.prefix)}" data-b="${esc(b.prefix)}" value="except" ${s.mode === "except" ? "checked" : ""}>${esc(ed.except)}</label></div>` : ""}
+          ${all.map((u) => row(u, s.users.includes(u.id), b.prefix)).join("")}
+          <div class="hint">${esc(b.hint || ed.hint)}</div>`;
+      }
+      const s = st.ctl;
+      const modes = [["range", opts.restrict_opt_range], ["profile", opts.restrict_opt_profile], ["view", opts.restrict_opt_view]];
+      return `<div class="ph">${esc(ed.control)}</div>
+        <div class="sum ${s.users.length ? "lim" : "ok"}"><ha-icon icon="${s.users.length ? "mdi:hand-back-left-off" : "mdi:gesture-tap"}"></ha-icon>
+          <span>${esc(s.users.length ? ed.ro(s.users.length) : ed.everyone_ctl)}</span></div>
+        ${s.users.length ? `<div class="rolab">${esc(ed.may)}</div><div class="modes">
+          ${modes.map(([v, label]) => `<label><input type="radio" name="ezr" data-b="ctl" value="${v}" ${s.mode === v ? "checked" : ""}>${esc(label)}</label>`).join("")}</div>
+          ${s.mode === "range" ? `<div class="rng"><span class="lab">${esc(ed.range)}</span>
+            <button type="button" data-step="-0.5" title="${esc(ed.dec)}" ${s.range <= 0 ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
+            <span class="val">± ${esc(fmtNum(s.range, this._hass))} °C</span>
+            <button type="button" data-step="0.5" title="${esc(ed.inc)}" ${s.range >= 5 ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div>
+            <div class="hint">${esc(ed.range_hint)}</div>` : ""}
+          <div class="hint">${esc(ed.may_hint)}</div>` : ""}
+        <div class="rolab">${esc(ed.ro_label)}</div>
+        ${all.map((u) => row(u, s.users.includes(u.id), "ctl")).join("")}
+        <div class="hint">${esc(ed.hint_ctl)}</div>`;
+    });
+    this._body.innerHTML = `<div class="ezp">${parts.join("")}</div>`;
+    const change = (fn) => {
+      const next = this._state();
+      fn(next);
+      this._emit(next);
+    };
+    this._body.querySelectorAll("input[type=checkbox]").forEach((cb) =>
+      cb.addEventListener("change", () =>
+        change((next) => {
+          const list = next[cb.dataset.b].users;
+          const i = list.indexOf(cb.dataset.id);
+          if (cb.checked && i < 0) list.push(cb.dataset.id);
+          if (!cb.checked && i >= 0) list.splice(i, 1);
+        })
+      )
+    );
+    this._body.querySelectorAll("input[type=radio]").forEach((rb) =>
+      rb.addEventListener("change", () => change((next) => { next[rb.dataset.b].mode = rb.value; }))
+    );
+    this._body.querySelectorAll("button[data-step]").forEach((btn) =>
+      btn.addEventListener("click", () =>
+        change((next) => {
+          const v = Math.round((next.ctl.range + Number(btn.dataset.step)) * 2) / 2;
+          next.ctl.range = Math.max(0, Math.min(5, v));
+        })
+      )
+    );
+  }
 }
 
 const weekGraphMode = (value) =>
@@ -3239,7 +3539,8 @@ class EzaiotThermostatCard extends HTMLElement {
   //                             Zustand wird nicht dauerhaft gespeichert.
   // sonst                      -> letzter Zustand wird pro Gerät gespeichert.
   _scheduleAllowed() {
-    return ezVisibleFor(this.config?.schedule_visible_users, this.config?.schedule_visible_mode, this._hass);
+    // in der Editor-Vorschau sieht man immer alles
+    return this._preview || ezVisibleFor(this.config?.schedule_visible_users, this.config?.schedule_visible_mode, this._hass);
   }
 
   _isScheduleCollapsed() {
@@ -3667,9 +3968,7 @@ class EzaiotThermostatCard extends HTMLElement {
   _renderProfiles(hass, resolved) {
     const row = this.shadowRoot.querySelector("#profile-row");
     if (!row) return;
-    const users = Array.isArray(this.config.profile_visible_users) ? this.config.profile_visible_users : [];
-    const listed = users.includes(hass.user?.id);
-    const allowed = (!users.length || (this.config.profile_visible_mode === "except" ? !listed : listed))
+    const allowed = (this._preview || ezVisibleFor(this.config.profile_visible_users, this.config.profile_visible_mode, hass))
       && (!this._restrict || this._restrict.mode === "profile");
     const ps = this.config.show_profiles === false || !allowed ? null : this._profileState(hass, resolved);
     this._ps = ps;
@@ -4244,6 +4543,11 @@ class EzaiotThermostatCard extends HTMLElement {
       this._renderDemo(hass);
       return;
     }
+    // „Wer sieht es“: Karte ausblenden, außer in der Editor-Vorschau (dort mit Hinweis)
+    this._preview = ezIsPreview(this);
+    const cardVisible = ezVisibleFor(this.config?.visible_users, this.config?.visible_mode, hass);
+    this.style.display = cardVisible || this._preview ? "" : "none";
+    if (!cardVisible && !this._preview) return;
 
     try {
       const resolved = this._resolveEntities(hass);
@@ -4261,6 +4565,7 @@ class EzaiotThermostatCard extends HTMLElement {
       }
       const haCard = this.shadowRoot.querySelector("ha-card");
       haCard?.classList.toggle("restricted", !!this._restrict);
+      if (haCard) ezHiddenNote(haCard, !cardVisible, hass);
       // Prism automatisch: Theme-Wechsel in Home Assistant sofort übernehmen
       if (haCard && cardStyle(this.config.card_style) === "prism_auto") {
         haCard.classList.toggle("light", prismLight("prism_auto", hass));
@@ -4526,27 +4831,9 @@ class EzaiotThermostatCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     currentLang = hass?.locale?.language || hass?.language || currentLang;
-    this._loadUsers();
     this._render();
   }
 
-  // Benutzerliste für die Auswahl "Profil-Reihe nur für diese Benutzer" (nur Admins dürfen sie lesen)
-  async _loadUsers() {
-    if (this._users || this._usersLoading || !this._hass?.callWS) return;
-    this._usersLoading = true;
-    try {
-      const list = await this._hass.callWS({ type: "config/auth/list" });
-      this._users = list
-        .filter((u) => !u.system_generated && u.is_active !== false)
-        .map((u) => ({ value: u.id, label: u.name || u.username || u.id }));
-    } catch (e) {
-      // keine Admin-Rechte: Feld bleibt ausgeblendet, YAML funktioniert weiterhin
-      this._users = [];
-    }
-    this._usersLoading = false;
-    this._schemaKey = null;
-    this._render();
-  }
 
   _contactIds(cfg) {
     const doors = normalizeContacts(cfg.door_sensors).ids;
@@ -4563,17 +4850,9 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       ...cfg,
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
-      profile_visible_mode: cfg.profile_visible_mode === "except" ? "except" : "only",
-      schedule_visible_mode: cfg.schedule_visible_mode === "except" ? "except" : "only",
       show_week_graph: weekGraphMode(cfg.show_week_graph),
       card_style: cardStyle(cfg.card_style),
       button_labels: showButtonLabels(cfg),
-      ...(Array.isArray(cfg.restricted_users) && cfg.restricted_users.length
-        ? {
-            restricted_mode: ["range", "profile", "view"].includes(cfg.restricted_mode) ? cfg.restricted_mode : "range",
-            restricted_range: cfg.restricted_range ?? 2,
-          }
-        : {}),
       door_sensors: doors.ids,
       window_sensors: windows.ids,
       contact_names: {
@@ -4599,90 +4878,6 @@ class EzaiotThermostatCardEditor extends HTMLElement {
         schema: ids.map((id) => ({ name: id, selector: { text: {} } })),
       });
     }
-    if (this._users?.length && data.show_profiles) {
-      // Erst die Benutzer wählen, die Art der Auswahl erscheint erst danach
-      const idx = schema.findIndex((s) => s.name === "show_profiles");
-      const profileFields = [
-        {
-          name: "profile_visible_users",
-          selector: { select: { multiple: true, mode: "list", options: this._users } },
-        },
-      ];
-      if (Array.isArray(data.profile_visible_users) && data.profile_visible_users.length) {
-        profileFields.push({
-          name: "profile_visible_mode",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "only", label: t(this._hass).editor.users_include },
-                { value: "except", label: t(this._hass).editor.users_exclude },
-              ],
-            },
-          },
-        });
-      }
-      schema.splice(idx + 1, 0, ...profileFields);
-    }
-    if (this._users?.length) {
-      // Wer sieht den Zeitplan: direkt hinter „Zeitplan beim Öffnen eingeklappt“
-      const idx = schema.findIndex((s) => s.name === "schedule_collapsed");
-      const fields = [
-        { name: "schedule_visible_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
-      ];
-      if (Array.isArray(data.schedule_visible_users) && data.schedule_visible_users.length) {
-        fields.push({
-          name: "schedule_visible_mode",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "only", label: t(this._hass).editor.users_include },
-                { value: "except", label: t(this._hass).editor.users_exclude },
-              ],
-            },
-          },
-        });
-      }
-      schema.splice(idx + 1, 0, ...fields);
-    }
-    if (this._users?.length) {
-      const ed = t(this._hass).editor;
-      const restrictFields = [
-        { name: "restricted_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
-      ];
-      if (Array.isArray(data.restricted_users) && data.restricted_users.length) {
-        restrictFields.push(
-          {
-            name: "restricted_mode",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "range", label: ed.restrict_opt_range },
-                  { value: "profile", label: ed.restrict_opt_profile },
-                  { value: "view", label: ed.restrict_opt_view },
-                ],
-              },
-            },
-          }
-        );
-        if (data.restricted_mode === "range") {
-          restrictFields.push({
-            name: "restricted_range",
-            selector: { number: { min: 0, max: 5, step: 0.5, mode: "box", unit_of_measurement: "°C" } },
-          });
-        }
-      }
-      schema.push({
-        type: "expandable",
-        name: "",
-        flatten: true,
-        title: ed.restrict,
-        icon: "mdi:account-lock-outline",
-        schema: restrictFields,
-      });
-    }
     return { schema, base };
   }
 
@@ -4694,12 +4889,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = this._formData();
-    const restrictKey = Array.isArray(data.restricted_users) && data.restricted_users.length ? data.restricted_mode : "";
-    const profileKey = data.show_profiles
-      ? `p${Array.isArray(data.profile_visible_users) && data.profile_visible_users.length ? "u" : ""}`
-      : "";
-    const schedKey = Array.isArray(data.schedule_visible_users) && data.schedule_visible_users.length ? "s" : "";
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}|${profileKey}|${schedKey}`;
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -4717,11 +4907,33 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     };
     this._form.computeHelper = (s) =>
       isContact(s.name) ? t(this._hass).editor.contact_names_helper : base.computeHelper(s);
+    // Benutzerrechte: eigener Bereich unter dem Formular (wie in den anderen Karten)
+    if (!this._perm) {
+      this._perm = new EzPermPanel((patch) => {
+        const value = this._formData();
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === undefined) delete value[k];
+          else value[k] = v;
+        }
+        this._applyValue(value);
+      });
+      this.appendChild(this._perm.el);
+    }
+    const pt = ezPermT(this._hass);
+    this._perm.update(this._hass, this._config, [
+      { kind: "see", prefix: "", title: pt.see, hint: pt.hint_card },
+      ...(data.show_profiles ? [{ kind: "see", prefix: "profile_", title: pt.see_profile, hint: pt.hint_profile }] : []),
+      { kind: "see", prefix: "schedule_", title: pt.see_schedule, hint: pt.hint_schedule },
+      { kind: "control" },
+    ]);
   }
 
   _valueChanged(ev) {
     ev.stopPropagation();
-    const value = { ...ev.detail.value };
+    this._applyValue({ ...ev.detail.value });
+  }
+
+  _applyValue(value) {
     const ids = this._contactIds(value);
     // Nur Namen für noch eingetragene Kontakte behalten, leere entfernen
     const names = {};
@@ -4732,7 +4944,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors", "profile_visible_users", "restricted_users", "schedule_visible_users"]) {
+    for (const key of ["door_sensors", "window_sensors", "visible_users", "profile_visible_users", "restricted_users", "schedule_visible_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
     // Wochenübersicht: true = immer (wie bisher), "schedule" = mit dem Zeitplan, sonst weglassen
@@ -4740,14 +4952,15 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     if (wg === "always") value.show_week_graph = true;
     else if (wg === "schedule") value.show_week_graph = "schedule";
     else delete value.show_week_graph;
-    // Profil-Reihe: Auswahl-Art nur mit ausgewählten Benutzern, Standard "only" nicht speichern
-    if (!value.profile_visible_users || value.profile_visible_mode !== "except") delete value.profile_visible_mode;
-    if (!value.schedule_visible_users || value.schedule_visible_mode !== "except") delete value.schedule_visible_mode;
+    // Art der Auswahl nur mit ausgewählten Benutzern, Standard "only" nicht speichern
+    for (const p of ["", "profile_", "schedule_"]) {
+      if (!value[`${p}visible_users`] || value[`${p}visible_mode`] !== "except") delete value[`${p}visible_mode`];
+    }
     // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
     if (!value.restricted_users) {
       delete value.restricted_mode;
       delete value.restricted_range;
-    } else if (value.restricted_mode !== "range") {
+    } else if (ezRestrictMode(value.restricted_mode) !== "range") {
       delete value.restricted_range;
     }
     // Design: klassisch ist der Standard und wird nicht gespeichert
@@ -4872,8 +5085,6 @@ const RC_I18N = {
     e_start_collapsed: "Beim Öffnen des Dashboards eingeklappt",
     e_schedule_visible_users: "Wer sieht die Zentrale (Ausklappen)",
     h_schedule_visible_users: "Keine Auswahl = alle Benutzer. Wer sie nicht sehen darf, bekommt keinen Pfeil zum Ausklappen; die Zentrale bleibt für ihn eingeklappt.",
-    e_schedule_visible_mode: "Art der Auswahl",
-    h_schedule_visible_mode: "Nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
     e_card_style: "Design",
     e_show_mode: "Bereich „Zeitplan-Modus“ anzeigen",
     e_show_week: "Bereich „Wochenplan“ anzeigen",
@@ -4991,8 +5202,6 @@ const RC_I18N = {
     e_start_collapsed: "Collapsed when opening the dashboard",
     e_schedule_visible_users: "Who sees the hub (expand)",
     h_schedule_visible_users: "No selection = all users. Users who may not see it get no arrow to expand it; the hub stays collapsed for them.",
-    e_schedule_visible_mode: "Kind of selection",
-    h_schedule_visible_mode: "Only selected users or everyone except selected users.",
     e_card_style: "Design",
     e_show_mode: "Show \"Schedule mode\" section",
     e_show_week: "Show \"Week plan\" section",
@@ -5287,7 +5496,8 @@ class EzaiotRoomsCard extends HTMLElement {
   }
 
   _scheduleAllowed() {
-    return ezVisibleFor(this.config.schedule_visible_users, this.config.schedule_visible_mode, this._hass);
+    // in der Editor-Vorschau sieht man immer alles
+    return this._preview || ezVisibleFor(this.config.schedule_visible_users, this.config.schedule_visible_mode, this._hass);
   }
 
   _toggleCollapsed() {
@@ -5431,6 +5641,11 @@ class EzaiotRoomsCard extends HTMLElement {
   // ---------------------------------------------------------------- Darstellung
   _render(force = false) {
     if (!this.shadowRoot || !this._hass || !this.config) return;
+    // „Wer sieht es“: Karte ausblenden, außer in der Editor-Vorschau (dort mit Hinweis)
+    this._preview = !this.config.popup && ezIsPreview(this);
+    this._hiddenForMe = !ezVisibleFor(this.config.visible_users, this.config.visible_mode, this._hass);
+    this.style.display = !this._hiddenForMe || this._preview ? "" : "none";
+    if (this._hiddenForMe && !this._preview) return;
     const { list, demo, chosen } = this._data();
     this._demo = demo;
     const ui0 = this._ui;
@@ -5659,6 +5874,7 @@ class EzaiotRoomsCard extends HTMLElement {
     const body = `${head}<div class="panel ${collapsed ? "collapsed" : ""}"><div class="panel-inner">${inner}</div></div>`;
 
     this.shadowRoot.innerHTML = `<style>${EzaiotRoomsCard.styles}</style><ha-card class="${cardClass}${ezColorClass(this.config)}" style="${ezColorStyle(this.config)}"><div class="wrap ${this._busy ? "busy" : ""} ${collapsed ? "collapsed" : ""}">${body}</div></ha-card>`;
+    ezHiddenNote(this.shadowRoot.querySelector("ha-card"), this._hiddenForMe, this._hass);
     this._bind(list, chosen, profiles);
   }
 
@@ -6250,44 +6466,32 @@ class EzaiotRoomsCardEditor extends HTMLElement {
     this._render();
   }
 
-  // Benutzerliste wie in der Thermostat-Karte (nur Admins dürfen sie lesen)
-  async _loadUsers() {
-    if (this._users || this._usersLoading || !this._hass?.callWS) return;
-    this._usersLoading = true;
-    try {
-      const list = await this._hass.callWS({ type: "config/auth/list" });
-      this._users = list
-        .filter((u) => !u.system_generated && u.is_active !== false)
-        .map((u) => ({ value: u.id, label: u.name || u.username || u.id }));
-    } catch (e) {
-      this._users = [];
+  // Konfiguration aufräumen und melden (aus dem Formular oder dem Bereich Benutzerrechte)
+  _apply(value) {
+    if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
+    if (!value.title) delete value.title;
+    if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
+    if (!value.card_style || value.card_style === "classic") delete value.card_style;
+    for (const p of ["", "schedule_"]) {
+      if (Array.isArray(value[`${p}visible_users`]) && !value[`${p}visible_users`].length) delete value[`${p}visible_users`];
+      if (!value[`${p}visible_users`] || value[`${p}visible_mode`] !== "except") delete value[`${p}visible_mode`];
     }
-    this._usersLoading = false;
+    this._config = value;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
     this._render();
   }
 
   _render() {
     if (!this._hass || !this._config) return;
-    this._loadUsers();
     const tr = rcT(this._hass);
     const climates = rcRooms(this._hass, {}).map((r) => r.climate);
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => tr[`e_${s.name}`] || s.name;
-      this._form.computeHelper = (s) => tr[`h_${s.name}`];
-      this._form.addEventListener("value-changed", (ev) => {
-        const value = { ...ev.detail.value };
-        if (Array.isArray(value.entities) && !value.entities.length) delete value.entities;
-        if (!value.title) delete value.title;
-        if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
-        if (!value.card_style || value.card_style === "classic") delete value.card_style;
-        if (Array.isArray(value.schedule_visible_users) && !value.schedule_visible_users.length) delete value.schedule_visible_users;
-        if (!value.schedule_visible_users || value.schedule_visible_mode !== "except") delete value.schedule_visible_mode;
-        this._config = value;
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
-      });
+      this._form.addEventListener("value-changed", (ev) => this._apply({ ...ev.detail.value }));
       this.appendChild(this._form);
     }
+    this._form.computeLabel = (s) => tr[`e_${s.name}`] || s.name;
+    this._form.computeHelper = (s) => tr[`h_${s.name}`];
     this._form.hass = this._hass;
     this._form.schema = [
       { name: "title", selector: { text: {} } },
@@ -6311,30 +6515,30 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "entities", selector: { entity: { multiple: true, domain: "climate", include_entities: climates } } },
       { name: "preselect", selector: { select: { mode: "dropdown", options: [{ value: "all", label: tr.e_pre_all }, { value: "none", label: tr.e_pre_none }] } } },
       { name: "start_collapsed", selector: { boolean: {} } },
-      ...(this._users?.length
-        ? [{ name: "schedule_visible_users", selector: { select: { multiple: true, mode: "list", options: this._users } } }]
-        : []),
-      ...(this._users?.length && Array.isArray(this._config.schedule_visible_users) && this._config.schedule_visible_users.length
-        ? [{
-            name: "schedule_visible_mode",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "only", label: t(this._hass).editor.users_include },
-                  { value: "except", label: t(this._hass).editor.users_exclude },
-                ],
-              },
-            },
-          }]
-        : []),
       { name: "show_mode", selector: { boolean: {} } },
       { name: "show_week", selector: { boolean: {} } },
       { name: "show_display", selector: { boolean: {} } },
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { card_style: "classic", preselect: "all", start_collapsed: true, schedule_visible_mode: "only", show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
+    this._form.data = { card_style: "classic", preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
+    // Benutzerrechte: eigener Bereich unter dem Formular (wie in der Thermostat-Karte)
+    if (!this._perm) {
+      this._perm = new EzPermPanel((patch) => {
+        const value = { ...this._config };
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === undefined) delete value[k];
+          else value[k] = v;
+        }
+        this._apply(value);
+      });
+      this.appendChild(this._perm.el);
+    }
+    const pt = ezPermT(this._hass);
+    this._perm.update(this._hass, this._config, [
+      { kind: "see", prefix: "", title: pt.see, hint: pt.hint_card },
+      { kind: "see", prefix: "schedule_", title: tr.e_schedule_visible_users, hint: tr.h_schedule_visible_users },
+    ]);
   }
 }
 
