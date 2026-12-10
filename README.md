@@ -157,6 +157,8 @@ The collapsible section **Automation (optional)** is off by default as well. See
 | **Away: profile** | Profile used while away, e.g. *Away* with lower temperatures. Create it in the card first. |
 | **Away: switch after** | How long everyone has to be away (default 30 min). |
 | **Away: return from zone** | Optional `zone`. As soon as someone is in it (e.g. *Almost home*), the previous profile is restored, so the rooms are warm on arrival. |
+| **Days off from the Workday sensor** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. A day off from Monday to Friday gets the week plan of the weekday below. Empty = off. Calendars with days off are added as a calendar rule instead. |
+| **Week plan on days off of the Workday sensor** | Weekday whose *Custom* plan is used (default Sunday). |
 
 The collapsible section **Calendars** holds the calendar rules of this thermostat. See [Calendars](#calendars) and [holidays](#holidays):
 
@@ -164,8 +166,6 @@ The collapsible section **Calendars** holds the calendar rules of this thermosta
 |---|---|
 | **Calendar rules** | A list: per rule a `calendar` entity and what applies on its days, either a **profile** (e.g. *Vacation → Profile: Vacation*, *School holidays → Profile: School holidays*) or the **week plan of a weekday** (e.g. *Public holidays → week plan of Sunday*). Add, edit, delete and reorder with the buttons of the list; the upper rule wins. Missing profiles are created as a copy of the base profile. |
 | **Profile by event title (optional)** | One or more `calendar` entities. While an event is running whose title matches a profile name, that profile is selected. |
-| **Days off from the Workday sensor (optional)** | `binary_sensor` of the [Workday](https://www.home-assistant.io/integrations/workday/) integration. A day off from Monday to Friday gets the week plan of the weekday below. |
-| **Week plan on days off of the Workday sensor** | Weekday whose *Custom* plan is used (default Sunday). |
 
 Older settings (vacation, school holiday and public holiday calendars, *Calendars with a fixed profile*) are turned into rules automatically.
 
@@ -178,19 +178,22 @@ The collapsible section **Heating time and energy (optional)** is off by default
 
 ### Heating costs
 
-In the entry **EZAIoT Bridge** (Settings → Devices & services → EZAIoT Thermostat (Tuya Local) → *EZAIoT Bridge – General* → Configure), the collapsible section **Heating costs (optional)** applies to all thermostats with a heater power:
+In the hub (entry **EZAIoT Bridge**, *Configure*), the collapsible section **Heating costs (optional)** applies to all thermostats with a heater power:
 
 | Option | Description |
 |---|---|
-| **Electricity price (grid)** | Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set). |
+| **Grid electricity price** | Fixed price in ct/kWh. Empty or 0 = no costs (unless a price sensor is set). |
 | **Electricity price from sensor** | Optional, e.g. a dynamic tariff. Takes precedence over the fixed price. Unit €/kWh or ct/kWh. |
-| **Feed-in tariff** | Self-consumed PV power is valued at this rate (the feed-in you lose). 0 = PV power is free. |
-| **PV power** | Current power of the PV system (W or kW), e.g. from the inverter. Leave empty without PV. |
-| **House consumption** | Current consumption of the house (W or kW). |
+| **How is power from PV and battery billed?** | **Grid power only** (no PV) · **PV/battery power is free** (e.g. a tenant pays only for grid power) · **PV/battery power at its own price** (e.g. tenant electricity from the landlord) · **Own system** (self-consumed power costs the lost feed-in tariff). |
+| **Price for PV/battery power** | ct/kWh, only for *at its own price*, e.g. 16 ct/kWh. |
+| **Feed-in tariff** | ct/kWh, only for *Own system*. 0 = self-consumed power is free. |
+| **House consumption** | Current consumption of the house or flat (W or kW). Needed for the PV/battery share. |
+| **Grid import (optional)** | Current import from the grid (W or kW). The most accurate way: share = 1 − grid import ÷ house consumption (includes the battery). |
+| **PV power / battery discharge (optional)** | If there is no grid import sensor: share = (PV power + battery discharge) ÷ house consumption. A *PV self-consumption* sensor works as PV power too. |
 
-Each thermostat then gets **Heating cost today / yesterday / this week / this month / this year** (in your Home Assistant currency). Every minute while heating, the bridge adds *energy × price*. With PV, the price is mixed: PV share = PV power ÷ house consumption (at most 100 %), price = grid price × (1 − PV share) + feed-in tariff × PV share. Without the PV sensors it simply uses the grid price, so it works for normal grid supply as well.
+Each thermostat then gets **Heating cost today / yesterday / this week / this month / this year** (in your Home Assistant currency). Every minute while heating, the bridge adds *energy × price*, with price = grid price × (1 − share) + PV/battery price × share (at most 100 % share). Example: grid 30 ct, tenant electricity 16 ct, half of the consumption from PV → 23 ct/kWh.
 
-> **The costs are an estimate.** They assume the heating draws its full power whenever the thermostat reports *heating*, and the PV share is estimated from the whole house. The actual consumption can differ noticeably. The attributes show the price, the PV share and this note.
+> **The costs are an estimate.** They assume the heating draws its full power whenever the thermostat reports *heating*, and the PV/battery share is estimated from the whole house. The actual consumption can differ noticeably. The attributes show the prices, the billing model, the share and this note.
 
 The collapsible section **Learn heat-up time (optional)** is off by default as well:
 
@@ -351,7 +354,7 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
-<a id="holidays"></a>**Holidays:** with a calendar rule *→ week plan of …* and/or a Workday sensor under *Configure → Calendars*, a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (e.g. Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
+<a id="holidays"></a>**Holidays:** with a calendar rule *→ week plan of …* (under *Configure → Calendars*) and/or a Workday sensor (under *Configure → Automation*), a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (e.g. Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
 
 <a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
 
@@ -432,7 +435,7 @@ Optional, set up under *Configure → Automation* and *Configure → Calendars* 
 <a id="calendars"></a>
 ### Calendars for all thermostats
 
-In the **EZAIoT Bridge** entry (*Settings → Devices & services → EZAIoT Thermostat → EZAIoT Bridge → Configure*, section **Calendars**) you set the calendar rules once. On saving they are entered into every thermostat, so each thermostat has its own copy. If nothing is set there, every thermostat keeps its own rules.
+In the **EZAIoT Bridge** entry (*Settings → Devices & services → EZAIoT Thermostat → EZAIoT Bridge → Configure*, section **Calendar rules**) you set the calendar rules once. On saving they are entered into every thermostat, so each thermostat has its own copy. If nothing is set there, every thermostat keeps its own rules.
 
 - **Different rules in one thermostat:** change them under *Configure → Calendars* of that thermostat. The difference is kept. If the change makes it differ from the hub, you are asked first: **Save the difference** or **Use the hub's calendars**.
 - **Change the hub:** if a thermostat has other calendars than the hub had before, a second step lists them and asks: **Overwrite all thermostats** or **Keep differences, update only the others**. Thermostats without a difference are updated without asking.
@@ -586,10 +589,10 @@ So the one restart Tuya Local asks for after an update is enough.
 
 **Backup:** before the first change to a Tuya Local version, the bridge copies the original files to `ezaiot_bridge_backup/tuya_local/<version>/` in your configuration folder (outside `custom_components`, so HACS updates don't remove it). Each file is backed up only once per version, so the backup always holds the files exactly as Tuya Local shipped them. Besides the backup of the installed version, the two most recent older ones are kept; older backups are deleted automatically.
 
-**Settings:** the integration creates an extra entry **EZAIoT Bridge – General** by itself (once, next to your thermostats). Its *Configure* holds the settings for the whole integration; a thermostat's *Configure* only has that thermostat's settings.
+**Settings:** the integration creates an extra entry **EZAIoT Bridge** by itself (once, next to your thermostats). Its *Configure* opens the **hub: settings for all thermostats** (calendar rules, heating costs, Tuya Local); a thermostat's *Configure* only has that thermostat's settings.
 
-- *Settings → Apply changes automatically*: on by default. Applies to all thermostats.
-- *Restore Tuya Local* (shown once a backup exists): puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
+- *Tuya Local → Apply changes automatically*: on by default. Applies to all thermostats.
+- *Tuya Local → Restore Tuya Local now* (shown once a backup exists): after saving, asks once more, then puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
 
 **Device EZAIoT Bridge:** the general entry has a service device with two buttons (under *Configuration*) and diagnostic sensors. All of them can be put on a dashboard:
 
