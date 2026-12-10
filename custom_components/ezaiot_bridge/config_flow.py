@@ -50,7 +50,12 @@ from .const import (
     CONF_OPEN_DELAY,
     CONF_PREHEAT_LEARN,
     CONF_PREHEAT_MAX_MINUTES,
+    CONF_OUTAGE_ISSUE,
+    CONF_OUTAGE_MINUTES,
     CONF_REPAIR_HINTS,
+    DEFAULT_OUTAGE_ISSUE,
+    DEFAULT_OUTAGE_MINUTES,
+    DEFAULT_REPAIR_HINTS,
     CONF_KIND,
     CONF_TRACK_HEATING,
     CONF_TUYA_PATCH,
@@ -82,6 +87,8 @@ SECTION_ENERGY = "energy"
 SECTION_PREHEAT = "preheat"
 SECTIONS = {
     SECTION_NOTIFICATIONS: (
+        CONF_OUTAGE_ISSUE,
+        CONF_OUTAGE_MINUTES,
         CONF_NOTIFY_SERVICE,
         CONF_NOTIFY_WINDOW_MINUTES,
         CONF_NOTIFY_OFFLINE_MINUTES,
@@ -428,6 +435,19 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                     vol.Schema(
                         {
                             vol.Optional(
+                                CONF_OUTAGE_ISSUE,
+                                default=options.get(CONF_OUTAGE_ISSUE, DEFAULT_OUTAGE_ISSUE),
+                            ): selector.BooleanSelector(),
+                            vol.Optional(
+                                CONF_OUTAGE_MINUTES,
+                                default=options.get(CONF_OUTAGE_MINUTES, DEFAULT_OUTAGE_MINUTES),
+                            ): selector.NumberSelector(
+                                selector.NumberSelectorConfig(
+                                    min=1, max=1440, step=1, unit_of_measurement="min",
+                                    mode=selector.NumberSelectorMode.BOX,
+                                )
+                            ),
+                            vol.Optional(
                                 CONF_NOTIFY_SERVICE,
                                 default=options.get(CONF_NOTIFY_SERVICE, ""),
                             ): selector.TextSelector(),
@@ -445,7 +465,7 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                             ): minutes,
                             vol.Optional(
                                 CONF_REPAIR_HINTS,
-                                default=options.get(CONF_REPAIR_HINTS, False),
+                                default=options.get(CONF_REPAIR_HINTS, DEFAULT_REPAIR_HINTS),
                             ): selector.BooleanSelector(),
                         }
                     ),
