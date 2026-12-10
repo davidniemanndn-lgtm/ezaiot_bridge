@@ -260,24 +260,24 @@ Edit a dashboard → **Add card** → **EZAIoT Thermostat Card**. Everything can
 | the floor temperature in the dial | details and history of the floor sensor |
 | the **Auto** button | collapses / expands the schedule section |
 
-### Card design: classic or Prism
+### Card design: classic or glass
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-styles.png" alt="Thermostat card in the Prism design (dark and light) and in the classic design" width="720">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-styles.png" alt="Thermostat card in the glass design (dark and light) and in the classic design" width="720">
 </p>
 
 In the card editor, **Design** switches the thermostat card between:
 
 - **Classic**: the previous look (default, nothing changes for existing cards).
-- **Prism (automatic light/dark)** / **Prism (dark)** / **Prism (light)**: a glass look: raised buttons that look pressed when active with a glowing icon (the *Profile* and *Boost* buttons too), inset fields, an orange accent for heating and the schedule section in Prism blue. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
+- **Glass, automatic (follows Home Assistant)** / **Glass (dark)** / **Glass (light)**: a glass look: raised buttons that look pressed when active with a glowing icon (the *Profile* and *Boost* buttons too), inset fields, an orange accent for heating and the schedule section in glass blue. *Automatic* follows the light/dark mode of Home Assistant (your profile or the theme) and switches along when it changes. Everything else works exactly the same.
 
   - **Dark** uses the card colour of your dashboard theme (in the default theme a neutral graphite grey), slightly lighter at the top, so the card blends in with your other cards.
   - **Light** uses a bright frosted surface with soft shadows.
 
-  In the Prism design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). A small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details.
+  In the glass design the card has its **own dial** instead of the Home Assistant thermostat: drag the ring or use − / + to set the target temperature (sent to the thermostat when you let go, or shortly after the last tap). A small dot shows the room temperature on the ring. The centre shows the status (or the window shut-off countdown), the target, the room temperature and the floor temperature. A long press works as before: on the target for history, on the floor temperature for the floor sensor, elsewhere for the thermostat details.
 
   <p align="center">
-    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-ring.png" alt="Prism dial: green while idle, orange while heating" width="560">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-ring.png" alt="Glass dial: green while idle, orange while heating" width="560">
   </p>
 
   The dial is a wide ring in a dark groove with a fine scale, and a centre disc that is lighter at the top. The **ring colour** shows what the thermostat is doing: **green** while idle and **orange** while heating. When the thermostat is off, the ring is hidden and the centre shows *Off*. The ring has no glow effects, so it looks the same on a PC, on Android and on an iPhone.
@@ -287,18 +287,18 @@ In the card editor, **Design** switches the thermostat card between:
   **Windows and doors** are shown as round buttons in an inset frame that is as wide as the mode buttons below, with the name underneath. A closed contact is raised, an open one is pressed in with an orange edge and orange text, and the icon changes: the window sash swings into the room, the door leaf swings open. Doors come before windows. Long names are shortened with "…". A long press opens the sensor details. Without contacts the frame is hidden. The window shut-off countdown is never shown in the frame but in the dial instead of *Idle*.
 
   <p align="center">
-    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-contacts.png" alt="Prism: door and window open (top) and closed (bottom), dark and light" width="640">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-contacts.png" alt="Glass: door and window open (top) and closed (bottom), dark and light" width="640">
   </p>
 
-  The **schedule section** uses Prism blue instead of orange: the section icon, the selected day, the time slot heading, the temperatures and the *Save* button. Orange stays reserved for heating.
+  The **schedule section** uses blue instead of orange: the section icon, the selected day, the time slot heading, the temperatures and the *Save* button. Orange stays reserved for heating.
 
   <p align="center">
-    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-schedule-prism.png" alt="Prism: schedule section in blue, dark and light" width="640">
+    <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/card-schedule-prism.png" alt="Glass: schedule section in blue, dark and light" width="640">
   </p>
 
 **Active profile:** in both designs the schedule header shows *Active profile: Normal* (the profile you are editing). If the card is narrow, it moves to its own line below the title.
 
-**Labels under the mode buttons** (`button_labels`) shows *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the icons. It is on by default in the Prism design and off in the classic one, and can be switched in both.
+**Labels under the mode buttons** (`button_labels`) shows *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the icons. It is on by default in the glass design and off in the classic one, and can be switched in both.
 
 ### Window countdown and week overview (optional)
 
@@ -533,10 +533,10 @@ Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `cu
 
 **Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Collapsed when opening the dashboard*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
-**Design:** like the thermostat card, the hub can be shown in the **Prism** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-prism)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, and the active profile, the selected days and the main actions in Prism blue (like the schedule section of the thermostat card). Default is `classic`.
+**Design:** like the thermostat card, the hub can be shown in the **glass** design (`card_style`: `prism_auto`, `prism` or `prism_light`, see [Card design](#card-design-classic-or-glass)): sections as inset fields, raised buttons, selected rooms pressed in with a green edge, and the active profile, the selected days and the main actions in glass blue (like the schedule section of the thermostat card). Default is `classic`.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-prism.png" alt="Heating plan hub in the Prism design, dark and light" width="720">
+  <img src="https://raw.githubusercontent.com/davidniemanndn-lgtm/ezaiot_bridge/main/docs/images/rooms-prism.png" alt="Heating plan hub in the glass design, dark and light" width="720">
 </p>
 
 1. **Select rooms:** tap the rooms you want to change (or *All* / *None*). Each room shows its current profile and temperature; a calendar icon means *Custom* mode, a rocket means boost, a flame means heating.
@@ -566,6 +566,7 @@ entities:                     # optional, default: all thermostats with the brid
   - climate.bathroom_heating
 preselect: all                # all (default) or none
 start_collapsed: true         # default; false = remember open/collapsed
+schedule_visible_users: []    # optional: who may expand the hub (empty = everyone), with schedule_visible_mode only/except
 show_mode: true
 show_week: true
 show_display: true            # display always off
@@ -687,8 +688,11 @@ contact_names:                               # alternative way to set display na
   binary_sensor.terrace_door: Terrace
 floor_position: dial                         # dial (default) or chip
 card_style: prism_auto                       # classic (default), prism_auto, prism or prism_light
-button_labels: true                          # labels under the mode buttons (default: on for prism, off for classic)
+button_labels: true                          # labels under the mode buttons (default: on for the glass design, off for classic)
 schedule_collapsed: true                     # always start collapsed
+schedule_visible_users:                      # optional: who may expand the schedule (empty = everyone)
+  - 1234567890abcdef1234567890abcdef
+schedule_visible_mode: only                  # only or except
 show_profiles: true                          # Profile + Boost buttons (default true)
 profile_visible_users:                               # optional: users for the profile row
   - 1234567890abcdef1234567890abcdef
@@ -712,12 +716,14 @@ lock_entity: lock.living_room_heating_child_lock
 | `name` | thermostat name | Title of the dial and the schedule section. |
 | `door_sensors` / `window_sensors` | `[]` | Contacts shown as round icons below the dial. Entries can be entity IDs or `{entity, name}`. |
 | `contact_names` | `{}` | Map of entity ID → display name. |
-| `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism_auto` (glass look, light or dark like Home Assistant), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-prism). |
+| `card_style` | `classic` | Design of the card: `classic` (the previous look), `prism_auto` (glass look, light or dark like Home Assistant), `prism` (glass look, dark) or `prism_light` (glass look, light). See [Card design](#card-design-classic-or-glass). |
 | `icon_color` | blue | Colour of all icons without a status colour (orange = heating, green = idle etc. stay). In the editor: a Home Assistant colour, in YAML also `"#rrggbb"` or `[r, g, b]`. Also used by the hub popup. |
 | `text_color` | white (dark in the light design) | Colour of the texts. Same values as `icon_color`. |
-| `button_labels` | `prism`: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
+| `button_labels` | glass: on, `classic`: off | Show *Frost*, *Lock*, *Auto*, *Manual* and *Off* under the mode button icons. |
 | `floor_position` | `dial` | `dial` shows the floor temperature below the room temperature, `chip` shows it as a chip. |
 | `schedule_collapsed` | `false` | `true`: schedule is collapsed every time the dashboard is opened. `false`: the last state is remembered per device. |
+| `schedule_visible_users` | all users | Who sees the schedule: user IDs (editor: tick the users). Users who may not see it get no arrow to expand it, and it stays collapsed for them. |
+| `schedule_visible_mode` | `only` | `only`: only the listed users. `except`: everyone except the listed users. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
 | `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
 | `profile_visible_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you simply tick the users (requires an admin account); the field appears only while the profile row is switched on. |
