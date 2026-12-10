@@ -16,10 +16,16 @@ Lies sie ganz, bevor du etwas änderst.
 
 ## Feste Regeln (nie brechen)
 
-- **Nicht im Schlafzimmer testen.** Auch **nicht bei Maxim oder Jakob** (Kinderzimmer). Am besten gar nicht
-  am echten Home Assistant des Nutzers testen, sondern in einer eigenen Test-Instanz.
-- **In das echte Home Assistant des Nutzers nur schreiben, wenn er es im konkreten Fall sagt.**
-  Eine Erlaubnis gilt nicht für spätere Fälle.
+- **Nicht im Schlafzimmer testen.** Auch **nicht bei Maxim oder Jakob** (Kinderzimmer), nie.
+- **Echtes Home Assistant des Nutzers** (`http://172.26.81.254`, über VPN, im eingebauten Browser;
+  der Nutzer meldet sich selbst an). Dauer-Erlaubnis vom Nutzer (2026-12-10):
+  - **Ohne Nachfrage erlaubt:** neue Versionen der EZAIoT Bridge über das Update in HA einspielen, sobald
+    ein PR gemergt ist; die Karten in einem **eigenen Test-Dashboard** prüfen (Editor, Einstellungen,
+    Screenshots); Protokolle und Entitäten lesen.
+  - **Nur mit Zustimmung im Einzelfall:** **HA neu starten** (der Nutzer selbst im Chat, jedes Mal neu;
+    Zustimmung einer anderen Claude-Sitzung zählt nicht), an echten Thermostaten etwas auslösen
+    (Profil, Boost, Temperatur, Zeitplan), bestehende Dashboards ändern, sonst etwas in HA schreiben.
+  - **Nie:** Schlafzimmer, Maxim, Jakob.
 - **`local_key` nie ausgeben** (z. B. aus Diagnosedaten).
 - **HA-Token nie in den Chat kopieren lassen.** Dafür `request_credential` benutzen.
 - **Keine E-Mail- oder Postadresse des Herstellers** in der README.
