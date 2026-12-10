@@ -32,8 +32,9 @@ from .const import (
     KIND_GENERAL,
 )
 
-# Felder im Abschnitt „Kalender“ (werden zentral verteilt)
-CAL_FIELDS = (CONF_CALENDAR_RULES, CONF_CALENDAR_ENTITY, CONF_HOLIDAY_SENSOR, CONF_HOLIDAY_PLAN_DAY)
+# Felder im Abschnitt „Kalender“ (werden zentral verteilt). Workday-Sensor und Plan-Tag
+# stehen im Abschnitt „Automatik“ des Thermostats und gehören nicht dazu.
+CAL_FIELDS = (CONF_CALENDAR_RULES, CONF_CALENDAR_ENTITY)
 # Ältere Einstellungen, die in den Regeln aufgehen
 OLD_FIELDS = (
     CONF_CAL_VACATION,
@@ -140,13 +141,11 @@ def key(values: dict[str, Any]) -> tuple:
     return (
         tuple((r["calendar"], r["target"].casefold()) for r in values.get(CONF_CALENDAR_RULES) or []),
         tuple(sorted(as_list(values.get(CONF_CALENDAR_ENTITY)))),
-        values.get(CONF_HOLIDAY_SENSOR) or None,
-        str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY) if values.get(CONF_HOLIDAY_SENSOR) else None,
     )
 
 
 def is_empty(values: dict[str, Any]) -> bool:
-    return not (values.get(CONF_CALENDAR_RULES) or values.get(CONF_CALENDAR_ENTITY) or values.get(CONF_HOLIDAY_SENSOR))
+    return not (values.get(CONF_CALENDAR_RULES) or values.get(CONF_CALENDAR_ENTITY))
 
 
 def apply_to_options(options: dict, values: dict[str, Any]) -> dict:
@@ -155,15 +154,14 @@ def apply_to_options(options: dict, values: dict[str, Any]) -> dict:
     data[CONF_CALENDAR_RULES] = list(values.get(CONF_CALENDAR_RULES) or [])
     if values.get(CONF_CALENDAR_ENTITY):
         data[CONF_CALENDAR_ENTITY] = list(values[CONF_CALENDAR_ENTITY])
-    if values.get(CONF_HOLIDAY_SENSOR):
-        data[CONF_HOLIDAY_SENSOR] = values[CONF_HOLIDAY_SENSOR]
-    data[CONF_HOLIDAY_PLAN_DAY] = str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
     return data
 
 
 def from_input(section_input: dict) -> dict[str, Any]:
     """Werte aus dem Formular-Abschnitt (fehlende Felder = leer)."""
-    return normalize({k: section_input.get(k) for k in CAL_FIELDS} | {CONF_CALENDAR_RULES: section_input.get(CONF_CALENDAR_RULES) or []})
+    values = normalize({CONF_CALENDAR_RULES: section_input.get(CONF_CALENDAR_RULES) or []})
+    values[CONF_CALENDAR_ENTITY] = as_list(section_input.get(CONF_CALENDAR_ENTITY))
+    return values
 
 
 def rule_profiles(values: dict[str, Any]) -> list[str]:
@@ -245,16 +243,6 @@ def schema_fields(hass: HomeAssistant, values: dict[str, Any], names: list[str])
         vol.Optional(CONF_CALENDAR_ENTITY, description=sug(CONF_CALENDAR_ENTITY)): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="calendar", multiple=True)
         ),
-        vol.Optional(CONF_HOLIDAY_SENSOR, description=sug(CONF_HOLIDAY_SENSOR)): selector.EntitySelector(
-            selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
-        ),
-        vol.Optional(
-            CONF_HOLIDAY_PLAN_DAY, default=str(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)
-        ): selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[str(d) for d in range(7)], translation_key="weekday", mode=selector.SelectSelectorMode.DROPDOWN
-            )
-        ),
     }
 
 
@@ -278,9 +266,6 @@ def describe(hass: HomeAssistant, values: dict[str, Any]) -> str:
     if values.get(CONF_CALENDAR_ENTITY):
         names = ", ".join(_name(hass, c) for c in values[CONF_CALENDAR_ENTITY])
         lines.append(f"• {'Profil per Terminname' if de else 'Profile by event title'}: {names}")
-    if values.get(CONF_HOLIDAY_SENSOR):
-        day = days[int(values.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY)]
-        lines.append(f"• {_name(hass, values[CONF_HOLIDAY_SENSOR])} → {('Wochenplan von ' if de else 'week plan of ') + day}")
     return "\n".join(lines) if lines else ("• keine" if de else "• none")
 
 

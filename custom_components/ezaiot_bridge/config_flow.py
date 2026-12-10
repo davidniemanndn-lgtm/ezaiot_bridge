@@ -25,6 +25,18 @@ from .const import (
     CONF_DP30_ENTITY,
     CONF_DP106_ENTITY,
     CONF_FEED_IN,
+    CONF_BATTERY_POWER,
+    CONF_COST_MODEL,
+    CONF_GRID_POWER,
+    CONF_HOLIDAY_PLAN_DAY,
+    CONF_HOLIDAY_SENSOR,
+    CONF_PV_PRICE,
+    CONF_TUYA_RESTORE,
+    COST_KEYS,
+    COST_MODELS,
+    DEFAULT_COST_MODEL,
+    DEFAULT_HOLIDAY_PLAN_DAY,
+    SECTION_TUYA,
     CONF_HOUSE_POWER,
     CONF_PRICE,
     CONF_PRICE_ENTITY,
@@ -80,6 +92,8 @@ SECTIONS = {
         CONF_AWAY_PROFILE,
         CONF_AWAY_DELAY,
         CONF_AWAY_RETURN_ZONE,
+        CONF_HOLIDAY_SENSOR,
+        CONF_HOLIDAY_PLAN_DAY,
     ),
     SECTION_ENERGY: (
         CONF_TRACK_HEATING,
@@ -94,7 +108,7 @@ SECTIONS = {
 
 # Abschnitte im Dialog des allgemeinen Eintrags (flach gespeichert)
 GENERAL_SECTIONS = {
-    SECTION_COSTS: (CONF_PRICE, CONF_PRICE_ENTITY, CONF_FEED_IN, CONF_PV_POWER, CONF_HOUSE_POWER),
+    SECTION_COSTS: COST_KEYS,
 }
 
 
@@ -461,6 +475,21 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
                             vol.Optional(
                                 CONF_AWAY_RETURN_ZONE, description=_suggested(options, CONF_AWAY_RETURN_ZONE)
                             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="zone")),
+                            vol.Optional(
+                                CONF_HOLIDAY_SENSOR, description=_suggested(options, CONF_HOLIDAY_SENSOR)
+                            ): selector.EntitySelector(
+                                selector.EntitySelectorConfig(domain="binary_sensor", integration="workday")
+                            ),
+                            vol.Optional(
+                                CONF_HOLIDAY_PLAN_DAY,
+                                default=str(options.get(CONF_HOLIDAY_PLAN_DAY) or DEFAULT_HOLIDAY_PLAN_DAY),
+                            ): selector.SelectSelector(
+                                selector.SelectSelectorConfig(
+                                    options=[str(d) for d in range(7)],
+                                    translation_key="weekday",
+                                    mode=selector.SelectSelectorMode.DROPDOWN,
+                                )
+                            ),
                         }
                     ),
                     {"collapsed": True},
@@ -544,27 +573,20 @@ class EzaiotBridgeOptionsFlow(config_entries.OptionsFlow):
 
 
 class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
-    """Einstellungen der ganzen Integration (Tuya Local, Backup)."""
+    """Zentrale (Eintrag „EZAIoT Bridge“): Kalender-Regeln für alle Thermostate, Heizkosten, Tuya Local.
+
+    Die Kalender-Regeln werden beim Speichern in alle Thermostate geschrieben; weicht ein
+    Thermostat bisher ab, wird vorher gefragt.
+    """
 
     async def async_step_init(self, user_input=None):
-        return await self.async_step_general_menu()
-
-    async def async_step_general_menu(self, user_input=None):
-        # Gibt es ein Backup von Tuya Local, zuerst das Menü (Einstellungen / Wiederherstellen)
-        backup = await _tuya_backup_text(self.hass)
-        if backup != "–":
-            return self.async_show_menu(
-                step_id="general_menu",
-                menu_options=["general", "restore"],
-                description_placeholders={"tuya_backup": backup},
-            )
-        return await self.async_step_general()
+        return await self.async_step_general(user_input)
 
     async def async_step_general(self, user_input=None):
         opts = dict(self.config_entry.options)
-        errors: dict[str, str] = {}
         if user_input is not None:
             cal_input = user_input.pop(SECTION_CALENDARS, None)
+            tuya_input = user_input.pop(SECTION_TUYA, None)
             data = {**opts}
             for key, value in user_input.items():
                 if key in GENERAL_SECTIONS and isinstance(value, dict):
@@ -574,18 +596,24 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                     data.update({k: v for k, v in value.items() if v not in (None, "", [])})
                 else:
                     data[key] = value
+            restore = False
+            if isinstance(tuya_input, dict):
+                data[CONF_TUYA_PATCH] = bool(tuya_input.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH))
+                restore = bool(tuya_input.get(CONF_TUYA_RESTORE))
             old_hub = calendars.normalize(opts)
             new_hub = calendars.from_input(cal_input) if isinstance(cal_input, dict) else old_hub
             data = calendars.apply_to_options(data, new_hub)
-            # Leer = jeder Thermostat behält seine Kalender; sonst bei Änderung verteilen
-            if calendars.key(new_hub) == calendars.key(old_hub) or calendars.is_empty(new_hub):
-                return self.async_create_entry(title="", data=data)
-            deviating = calendars.deviating(self.hass, old_hub, new_hub)
-            if deviating:
-                self._pending = (data, new_hub, deviating)
-                return await self.async_step_calendar_distribute()
-            calendars.distribute(self.hass, new_hub)
-            return self.async_create_entry(title="", data=data)
+            self._pending = (data, new_hub, [])
+            self._restore = restore
+            # Leer = jedes Thermostat behält seine Kalender; sonst bei Änderung verteilen
+            if calendars.key(new_hub) != calendars.key(old_hub) and not calendars.is_empty(new_hub):
+                deviating = calendars.deviating(self.hass, old_hub, new_hub)
+                if deviating:
+                    self._pending = (data, new_hub, deviating)
+                    return await self.async_step_calendar_distribute()
+                calendars.distribute(self.hass, new_hub)
+            return await self._async_finish()
+
         hub_form = calendars.normalize(opts)
         names = calendars.profile_names(self.hass, calendars.thermostat_entries(self.hass))
         power = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power"))
@@ -594,34 +622,50 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                 min=0, max=200, step=0.01, unit_of_measurement="ct/kWh", mode=selector.NumberSelectorMode.BOX
             )
         )
+        model = opts.get(CONF_COST_MODEL) or (DEFAULT_COST_MODEL if opts.get(CONF_PV_POWER) else "grid_only")
         costs = {
             vol.Optional(CONF_PRICE, description=_suggested(opts, CONF_PRICE)): cents,
             vol.Optional(CONF_PRICE_ENTITY, description=_suggested(opts, CONF_PRICE_ENTITY)): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["sensor", "input_number"])
             ),
+            vol.Optional(CONF_COST_MODEL, default=model): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(COST_MODELS), translation_key="cost_model", mode=selector.SelectSelectorMode.LIST
+                )
+            ),
+            vol.Optional(CONF_PV_PRICE, description=_suggested(opts, CONF_PV_PRICE)): cents,
             vol.Optional(CONF_FEED_IN, description=_suggested(opts, CONF_FEED_IN)): cents,
-            vol.Optional(CONF_PV_POWER, description=_suggested(opts, CONF_PV_POWER)): power,
             vol.Optional(CONF_HOUSE_POWER, description=_suggested(opts, CONF_HOUSE_POWER)): power,
+            vol.Optional(CONF_GRID_POWER, description=_suggested(opts, CONF_GRID_POWER)): power,
+            vol.Optional(CONF_PV_POWER, description=_suggested(opts, CONF_PV_POWER)): power,
+            vol.Optional(CONF_BATTERY_POWER, description=_suggested(opts, CONF_BATTERY_POWER)): power,
         }
-        has_costs = any(opts.get(k) for k in GENERAL_SECTIONS[SECTION_COSTS])
+        backup = await _tuya_backup_text(self.hass)
+        tuya = {
+            vol.Optional(CONF_TUYA_PATCH, default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH)): selector.BooleanSelector(),
+        }
+        if backup != "–":
+            tuya[vol.Optional(CONF_TUYA_RESTORE, default=False)] = selector.BooleanSelector()
         return self.async_show_form(
             step_id="general",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(
-                        CONF_TUYA_PATCH,
-                        default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH),
-                    ): selector.BooleanSelector(),
                     vol.Optional(SECTION_CALENDARS): section(
                         vol.Schema(calendars.schema_fields(self.hass, hub_form, names)),
                         {"collapsed": False},
                     ),
-                    vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": not has_costs}),
+                    vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": True}),
+                    vol.Optional(SECTION_TUYA): section(vol.Schema(tuya), {"collapsed": True}),
                 }
             ),
-            errors=errors,
-            description_placeholders={"tuya_backup": await _tuya_backup_text(self.hass)},
+            description_placeholders={"tuya_backup": backup},
         )
+
+    async def _async_finish(self):
+        """Speichern; war „Tuya Local wiederherstellen“ angehakt, zuerst die Rückfrage dazu."""
+        if getattr(self, "_restore", False):
+            return await self.async_step_restore()
+        return self.async_create_entry(title="", data=self._pending[0])
 
     async def async_step_calendar_distribute(self, user_input=None):
         """Rückfrage: Thermostate mit abweichenden Kalendern überschreiben oder behalten."""
@@ -637,14 +681,14 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_distribute_overwrite(self, user_input=None):
-        data, new_hub, _deviating = self._pending
+        _data, new_hub, _deviating = self._pending
         calendars.distribute(self.hass, new_hub)
-        return self.async_create_entry(title="", data=data)
+        return await self._async_finish()
 
     async def async_step_distribute_keep(self, user_input=None):
-        data, new_hub, deviating = self._pending
+        _data, new_hub, deviating = self._pending
         calendars.distribute(self.hass, new_hub, keep={entry.entry_id for entry, _ in deviating})
-        return self.async_create_entry(title="", data=data)
+        return await self._async_finish()
 
     async def async_step_restore(self, user_input=None):
         """Tuya Local wiederherstellen: bestätigen und ausführen."""
@@ -655,9 +699,8 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
             except HomeAssistantError as err:
                 errors["base"] = getattr(err, "translation_key", None) or "tuya_local_restore_failed"
             else:
-                return self.async_create_entry(
-                    title="", data={**self.config_entry.options, CONF_TUYA_PATCH: False}
-                )
+                base = self._pending[0] if getattr(self, "_pending", None) else self.config_entry.options
+                return self.async_create_entry(title="", data={**base, CONF_TUYA_PATCH: False})
         return self.async_show_form(
             step_id="restore",
             data_schema=vol.Schema({}),
