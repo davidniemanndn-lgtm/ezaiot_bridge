@@ -107,6 +107,8 @@ const I18N = {
         frost_switch: "Frostschutz-Schalter",
         lock_entity: "Kindersicherung",
         schedule_collapsed: "Zeitplan beim Öffnen immer eingeklappt",
+        schedule_visible_users: "Wer sieht den Zeitplan (Ausklappen)",
+        schedule_visible_mode: "Art der Auswahl",
         floor_position: "Bodentemperatur anzeigen",
         show_profiles: "Profil-Reihe anzeigen",
         show_hub_button: "Taste „Heizzeitplan Zentrale“",
@@ -139,6 +141,9 @@ const I18N = {
         show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizzeitplan Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
         profile_visible_users: "Keine Auswahl = alle Benutzer. Wählst du Benutzer aus, legst du darunter fest: nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
         profile_visible_mode: "Gilt nur für die Profil- und Boost-Buttons, der Rest der Karte bleibt für alle sichtbar.",
+        schedule_visible_users:
+          "Keine Auswahl = alle Benutzer. Wer den Zeitplan nicht sehen darf, bekommt keinen Pfeil zum Ausklappen; der Zeitplan bleibt für ihn eingeklappt.",
+        schedule_visible_mode: "Nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
@@ -150,8 +155,8 @@ const I18N = {
         restricted_mode:
           "Zeitplan, Modus-Buttons und Detail-Dialoge sind für diese Benutzer immer gesperrt.",
         restricted_range: "So weit darf die Temperatur von der Zeitplan-Temperatur abweichen, z. B. 2 = 19–23 °C bei 21 °C im Plan.",
-        card_style: "„Klassisch“ ist das bisherige Aussehen. „Prism“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und eigenem Regler (Ring grün im Leerlauf, orange beim Heizen), hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
-        button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Prism-Design, aus im klassischen.",
+        card_style: "„Klassisch“ ist das bisherige Aussehen. „Glas“ zeigt die Karte im Glas-Look mit eingedrückten Tasten und eigenem Regler (Ring grün im Leerlauf, orange beim Heizen), hell, dunkel oder automatisch passend zum Hell-/Dunkel-Modus von Home Assistant.",
+        button_labels: "Zeigt Frost, Sperre, Auto, Hand und Aus unter den Symbolen. Ohne Einstellung: an im Glas-Design, aus im klassischen.",
       },
       more_entities: "Weitere Entitäten (werden sonst automatisch erkannt)",
       floor_dial: "Im Thermostat (unter der Raumtemperatur)",
@@ -161,9 +166,9 @@ const I18N = {
       wg_always: "Immer anzeigen",
       wg_schedule: "Mit dem Zeitplan ein- und ausklappen",
       style_classic: "Klassisch",
-      style_prism: "Prism (dunkel)",
-      style_prism_light: "Prism (hell)",
-      style_prism_auto: "Prism (automatisch hell/dunkel)",
+      style_prism: "Glas (dunkel)",
+      style_prism_light: "Glas (hell)",
+      style_prism_auto: "Glas, automatisch (folgt Home Assistant)",
       restrict: "Wer darf bedienen (Kindersicherung)",
       restrict_opt_range: "Temperatur ändern, aber begrenzt",
       restrict_opt_profile: "Nur das Profil wechseln",
@@ -268,6 +273,8 @@ const I18N = {
         frost_switch: "Frost protection switch",
         lock_entity: "Child lock",
         schedule_collapsed: "Always collapse schedule when opening",
+        schedule_visible_users: "Who sees the schedule (expand)",
+        schedule_visible_mode: "Kind of selection",
         floor_position: "Show floor temperature",
         show_profiles: "Show profile row",
         show_hub_button: "\"Heating plan hub\" button",
@@ -300,6 +307,9 @@ const I18N = {
         show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
         profile_visible_users: "No selection = all users. Once you select users, choose below: only selected users or everyone except selected users.",
         profile_visible_mode: "Applies to the profile and boost buttons only, the rest of the card stays visible for everyone.",
+        schedule_visible_users:
+          "No selection = all users. Users who may not see the schedule get no arrow to expand it; it stays collapsed for them.",
+        schedule_visible_mode: "Only selected users or everyone except selected users.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
@@ -311,8 +321,8 @@ const I18N = {
         restricted_mode:
           "Schedule, mode buttons and detail dialogs are always locked for these users.",
         restricted_range: "How far the temperature may differ from the schedule temperature, e.g. 2 = 19–23 °C with 21 °C in the plan.",
-        card_style: "\"Classic\" is the previous look. \"Prism\" shows the card in a glass look with pressed buttons and its own dial (ring green while idle, orange while heating), light, dark or automatically following the Home Assistant light/dark mode.",
-        button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the Prism design, off in the classic one.",
+        card_style: "\"Classic\" is the previous look. \"Glass\" shows the card in a glass look with pressed buttons and its own dial (ring green while idle, orange while heating), light, dark or automatically following the Home Assistant light/dark mode.",
+        button_labels: "Shows Frost, Lock, Auto, Manual and Off under the icons. If not set: on in the glass design, off in the classic one.",
       },
       more_entities: "More entities (detected automatically otherwise)",
       floor_dial: "In the dial (below the room temperature)",
@@ -322,9 +332,9 @@ const I18N = {
       wg_always: "Always show",
       wg_schedule: "Collapse with the schedule",
       style_classic: "Classic",
-      style_prism: "Prism (dark)",
-      style_prism_light: "Prism (light)",
-      style_prism_auto: "Prism (automatic light/dark)",
+      style_prism: "Glass (dark)",
+      style_prism_light: "Glass (light)",
+      style_prism_auto: "Glass, automatic (follows Home Assistant)",
       restrict: "Who may operate it (child lock)",
       restrict_opt_range: "Change the temperature, within limits",
       restrict_opt_profile: "Only switch the profile",
@@ -511,6 +521,15 @@ const normalizeUserKeys = (config) => {
   }
   return c;
 };
+
+// „Wer sieht es“ nach dem gemeinsamen Standard: keine Auswahl = alle,
+// mode "only" = nur ausgewählte Benutzer, "except" = alle außer ausgewählten
+function ezVisibleFor(users, mode, hass) {
+  const list = Array.isArray(users) ? users : [];
+  if (!list.length) return true;
+  const listed = list.includes(hass?.user?.id);
+  return mode === "except" ? !listed : listed;
+}
 
 const weekGraphMode = (value) =>
   value === true || value === "always" ? "always" : value === "schedule" ? "schedule" : "off";
@@ -3219,7 +3238,12 @@ class EzaiotThermostatCard extends HTMLElement {
   // schedule_collapsed: true  -> beim Betreten des Dashboards immer eingeklappt,
   //                             Zustand wird nicht dauerhaft gespeichert.
   // sonst                      -> letzter Zustand wird pro Gerät gespeichert.
+  _scheduleAllowed() {
+    return ezVisibleFor(this.config?.schedule_visible_users, this.config?.schedule_visible_mode, this._hass);
+  }
+
   _isScheduleCollapsed() {
+    if (!this._scheduleAllowed()) return true;
     if (typeof this._scheduleCollapsed === "boolean") return this._scheduleCollapsed;
     if (this.config?.schedule_collapsed === true) return true;
     try {
@@ -3244,10 +3268,16 @@ class EzaiotThermostatCard extends HTMLElement {
   _applyScheduleCollapsed(collapsed) {
     const panel = this.shadowRoot.querySelector("#schedule-panel");
     if (panel) panel.classList.toggle("collapsed", collapsed);
-    this.shadowRoot.querySelector(".pz-more")?.classList.toggle("rot", !collapsed);
+    const more = this.shadowRoot.querySelector(".pz-more");
+    if (more) {
+      more.classList.toggle("rot", !collapsed);
+      // wer den Zeitplan nicht sehen darf, bekommt keinen Pfeil zum Ausklappen
+      more.style.display = this._scheduleAllowed() ? "" : "none";
+    }
   }
 
   _toggleScheduleCollapsed() {
+    if (!this._scheduleAllowed()) return;
     const collapsed = !this._isScheduleCollapsed();
     this._scheduleCollapsed = collapsed;
     if (this.config?.schedule_collapsed !== true) {
@@ -4534,6 +4564,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       floor_position: cfg.floor_position === "chip" ? "chip" : "dial",
       show_profiles: cfg.show_profiles !== false,
       profile_visible_mode: cfg.profile_visible_mode === "except" ? "except" : "only",
+      schedule_visible_mode: cfg.schedule_visible_mode === "except" ? "except" : "only",
       show_week_graph: weekGraphMode(cfg.show_week_graph),
       card_style: cardStyle(cfg.card_style),
       button_labels: showButtonLabels(cfg),
@@ -4594,6 +4625,28 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       schema.splice(idx + 1, 0, ...profileFields);
     }
     if (this._users?.length) {
+      // Wer sieht den Zeitplan: direkt hinter „Zeitplan beim Öffnen eingeklappt“
+      const idx = schema.findIndex((s) => s.name === "schedule_collapsed");
+      const fields = [
+        { name: "schedule_visible_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
+      ];
+      if (Array.isArray(data.schedule_visible_users) && data.schedule_visible_users.length) {
+        fields.push({
+          name: "schedule_visible_mode",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "only", label: t(this._hass).editor.users_include },
+                { value: "except", label: t(this._hass).editor.users_exclude },
+              ],
+            },
+          },
+        });
+      }
+      schema.splice(idx + 1, 0, ...fields);
+    }
+    if (this._users?.length) {
       const ed = t(this._hass).editor;
       const restrictFields = [
         { name: "restricted_users", selector: { select: { multiple: true, mode: "list", options: this._users } } },
@@ -4645,7 +4698,8 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     const profileKey = data.show_profiles
       ? `p${Array.isArray(data.profile_visible_users) && data.profile_visible_users.length ? "u" : ""}`
       : "";
-    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}|${profileKey}`;
+    const schedKey = Array.isArray(data.schedule_visible_users) && data.schedule_visible_users.length ? "s" : "";
+    const key = `${detectLang(this._hass)}|${this._contactIds(data).join(",")}|${(this._users || []).length}|${restrictKey}|${profileKey}|${schedKey}`;
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       this._schemaCache = this._schema(data);
@@ -4678,7 +4732,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     }
     if (Object.keys(names).length) value.contact_names = names;
     else delete value.contact_names;
-    for (const key of ["door_sensors", "window_sensors", "profile_visible_users", "restricted_users"]) {
+    for (const key of ["door_sensors", "window_sensors", "profile_visible_users", "restricted_users", "schedule_visible_users"]) {
       if (Array.isArray(value[key]) && !value[key].length) delete value[key];
     }
     // Wochenübersicht: true = immer (wie bisher), "schedule" = mit dem Zeitplan, sonst weglassen
@@ -4688,6 +4742,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
     else delete value.show_week_graph;
     // Profil-Reihe: Auswahl-Art nur mit ausgewählten Benutzern, Standard "only" nicht speichern
     if (!value.profile_visible_users || value.profile_visible_mode !== "except") delete value.profile_visible_mode;
+    if (!value.schedule_visible_users || value.schedule_visible_mode !== "except") delete value.schedule_visible_mode;
     // Ohne eingeschränkte Benutzer keine Reste der Einschränkung in der Konfiguration
     if (!value.restricted_users) {
       delete value.restricted_mode;
@@ -4815,6 +4870,10 @@ const RC_I18N = {
     e_pre_all: "Alle Räume",
     e_pre_none: "Keine",
     e_start_collapsed: "Beim Öffnen des Dashboards eingeklappt",
+    e_schedule_visible_users: "Wer sieht die Zentrale (Ausklappen)",
+    h_schedule_visible_users: "Keine Auswahl = alle Benutzer. Wer sie nicht sehen darf, bekommt keinen Pfeil zum Ausklappen; die Zentrale bleibt für ihn eingeklappt.",
+    e_schedule_visible_mode: "Art der Auswahl",
+    h_schedule_visible_mode: "Nur ausgewählte Benutzer oder alle außer ausgewählten Benutzern.",
     e_card_style: "Design",
     e_show_mode: "Bereich „Zeitplan-Modus“ anzeigen",
     e_show_week: "Bereich „Wochenplan“ anzeigen",
@@ -4825,7 +4884,7 @@ const RC_I18N = {
     e_text_color: "Farbe der Texte",
     h_icon_color: "Leer = Standard (blau). Statusfarben (grün = gewählt, orange = heizt) bleiben.",
     h_text_color: "Leer = Standard (weiß, im hellen Design dunkel).",
-    h_card_style: "Wie bei der Thermostat-Karte: „Klassisch“ oder Prism im Glas-Look (hell, dunkel oder automatisch).",
+    h_card_style: "Wie bei der Thermostat-Karte: „Klassisch“ oder Glas (hell, dunkel oder automatisch, folgt Home Assistant).",
     h_entities: "Leer lassen = alle Thermostate der EZAIoT Bridge. Sonst nur die gewählten, in dieser Reihenfolge.",
     h_preselect: "Welche Räume beim Laden schon angehakt sind. Änderungen gelten immer nur für die angehakten Räume.",
     h_start_collapsed: "An: Die Zentrale ist beim Öffnen des Dashboards nur ein Button. Aus: Der zuletzt gewählte Zustand bleibt erhalten.",
@@ -4930,6 +4989,10 @@ const RC_I18N = {
     e_pre_all: "All rooms",
     e_pre_none: "None",
     e_start_collapsed: "Collapsed when opening the dashboard",
+    e_schedule_visible_users: "Who sees the hub (expand)",
+    h_schedule_visible_users: "No selection = all users. Users who may not see it get no arrow to expand it; the hub stays collapsed for them.",
+    e_schedule_visible_mode: "Kind of selection",
+    h_schedule_visible_mode: "Only selected users or everyone except selected users.",
     e_card_style: "Design",
     e_show_mode: "Show \"Schedule mode\" section",
     e_show_week: "Show \"Week plan\" section",
@@ -4940,7 +5003,7 @@ const RC_I18N = {
     e_text_color: "Text colour",
     h_icon_color: "Empty = default (blue). Status colours (green = selected, orange = heating) stay.",
     h_text_color: "Empty = default (white, dark in the light design).",
-    h_card_style: "Same as the thermostat card: \"Classic\" or Prism in a glass look (light, dark or automatic).",
+    h_card_style: "Same as the thermostat card: \"Classic\" or glass (light, dark or automatic, follows Home Assistant).",
     h_entities: "Leave empty = all EZAIoT Bridge thermostats. Otherwise only the selected ones, in this order.",
     h_preselect: "Which rooms are already ticked on load. Changes always apply to the ticked rooms only.",
     h_start_collapsed: "On: the hub is just a button when you open the dashboard. Off: the last state is kept.",
@@ -5209,6 +5272,7 @@ class EzaiotRoomsCard extends HTMLElement {
   // start_collapsed (Standard an): beim Öffnen immer eingeklappt; false: der letzte Zustand wird gemerkt
   _isCollapsed() {
     if (this.config.popup) return false; // als Popup immer offen
+    if (!this._scheduleAllowed()) return true;
     if (this._collapsed === undefined) {
       if (this.config.start_collapsed === true) this._collapsed = true;
       else {
@@ -5222,7 +5286,12 @@ class EzaiotRoomsCard extends HTMLElement {
     return this._collapsed;
   }
 
+  _scheduleAllowed() {
+    return ezVisibleFor(this.config.schedule_visible_users, this.config.schedule_visible_mode, this._hass);
+  }
+
   _toggleCollapsed() {
+    if (!this.config.popup && !this._scheduleAllowed()) return;
     const collapsed = !this._isCollapsed();
     this._collapsed = collapsed;
     if (this.config.start_collapsed !== true) {
@@ -5569,8 +5638,9 @@ class EzaiotRoomsCard extends HTMLElement {
     const headText = `<ha-icon class="hicon" icon="mdi:home-thermometer-outline"></ha-icon>
         <span class="htext"><span class="title">${esc(this.config.title || tr.title)}</span>
         ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}</span>`;
-    const head = popup
-      ? `<div class="head">${headText}<button type="button" class="chev x" data-a="close" title="${esc(tr.close)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`
+    const head = popup || !this._scheduleAllowed()
+      ? popup ? `<div class="head">${headText}<button type="button" class="chev x" data-a="close" title="${esc(tr.close)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`
+        : `<div class="head">${headText}</div>`
       : `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">${headText}
         <span class="chev"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>`;
     const inner = list.length
@@ -6180,8 +6250,25 @@ class EzaiotRoomsCardEditor extends HTMLElement {
     this._render();
   }
 
+  // Benutzerliste wie in der Thermostat-Karte (nur Admins dürfen sie lesen)
+  async _loadUsers() {
+    if (this._users || this._usersLoading || !this._hass?.callWS) return;
+    this._usersLoading = true;
+    try {
+      const list = await this._hass.callWS({ type: "config/auth/list" });
+      this._users = list
+        .filter((u) => !u.system_generated && u.is_active !== false)
+        .map((u) => ({ value: u.id, label: u.name || u.username || u.id }));
+    } catch (e) {
+      this._users = [];
+    }
+    this._usersLoading = false;
+    this._render();
+  }
+
   _render() {
     if (!this._hass || !this._config) return;
+    this._loadUsers();
     const tr = rcT(this._hass);
     const climates = rcRooms(this._hass, {}).map((r) => r.climate);
     if (!this._form) {
@@ -6194,6 +6281,8 @@ class EzaiotRoomsCardEditor extends HTMLElement {
         if (!value.title) delete value.title;
         if (value.start_collapsed !== false) delete value.start_collapsed; // Standard: an
         if (!value.card_style || value.card_style === "classic") delete value.card_style;
+        if (Array.isArray(value.schedule_visible_users) && !value.schedule_visible_users.length) delete value.schedule_visible_users;
+        if (!value.schedule_visible_users || value.schedule_visible_mode !== "except") delete value.schedule_visible_mode;
         this._config = value;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
       });
@@ -6222,13 +6311,30 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { name: "entities", selector: { entity: { multiple: true, domain: "climate", include_entities: climates } } },
       { name: "preselect", selector: { select: { mode: "dropdown", options: [{ value: "all", label: tr.e_pre_all }, { value: "none", label: tr.e_pre_none }] } } },
       { name: "start_collapsed", selector: { boolean: {} } },
+      ...(this._users?.length
+        ? [{ name: "schedule_visible_users", selector: { select: { multiple: true, mode: "list", options: this._users } } }]
+        : []),
+      ...(this._users?.length && Array.isArray(this._config.schedule_visible_users) && this._config.schedule_visible_users.length
+        ? [{
+            name: "schedule_visible_mode",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "only", label: t(this._hass).editor.users_include },
+                  { value: "except", label: t(this._hass).editor.users_exclude },
+                ],
+              },
+            },
+          }]
+        : []),
       { name: "show_mode", selector: { boolean: {} } },
       { name: "show_week", selector: { boolean: {} } },
       { name: "show_display", selector: { boolean: {} } },
       { name: "show_boost", selector: { boolean: {} } },
       { name: "show_backup", selector: { boolean: {} } },
     ];
-    this._form.data = { card_style: "classic", preselect: "all", start_collapsed: true, show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
+    this._form.data = { card_style: "classic", preselect: "all", start_collapsed: true, schedule_visible_mode: "only", show_mode: true, show_week: true, show_display: true, show_boost: true, ...this._config };
   }
 }
 
