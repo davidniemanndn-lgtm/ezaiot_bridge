@@ -3559,9 +3559,27 @@ class EzaiotThermostatCard extends HTMLElement {
     return this.config.schedule_collapsed === true;
   }
 
+  // Editor-Vorschau: HA setzt `preview` oder hängt die Karte erst nach dem ersten hass ein.
+  // Dann sofort neu zeichnen, sonst bliebe eine ausgeblendete Karte bis zum nächsten
+  // Zustandswechsel leer.
+  set preview(value) {
+    this._previewFlag = value;
+    this._recheckPreview();
+  }
+
+  get preview() {
+    return this._previewFlag;
+  }
+
+  _recheckPreview() {
+    if (!this._rawHass || !this.config || this.config.demo) return;
+    if (ezIsPreview(this) !== !!this._preview) this.hass = this._rawHass;
+  }
+
   // Wird aufgerufen, wenn die Karte (wieder) im Dashboard angezeigt wird,
   // z. B. nach dem Zurückwechseln in die Ansicht.
   connectedCallback() {
+    this._recheckPreview();
     this._tickCountdown();
     if (this.config?.schedule_collapsed === true) {
       this._scheduleCollapsed = true;
@@ -5414,6 +5432,25 @@ class EzaiotRoomsCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._render();
+  }
+
+  // Editor-Vorschau sofort erkennen (wie in der Thermostat-Karte)
+  set preview(value) {
+    this._previewFlag = value;
+    this._recheckPreview();
+  }
+
+  get preview() {
+    return this._previewFlag;
+  }
+
+  connectedCallback() {
+    this._recheckPreview();
+  }
+
+  _recheckPreview() {
+    if (!this._hass || !this.config || this.config.popup) return;
+    if (ezIsPreview(this) !== !!this._preview) this._render(true);
   }
 
   getCardSize() {
