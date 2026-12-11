@@ -30,6 +30,10 @@ const I18N = {
       cancel: "Abbrechen",
       hint: "Jeder Tag hat eigene Zeiten und Temperaturen. Der Plan geht um {t1} und {t2} ans Thermostat, nachts nie. Was gerade gilt, wird sofort übertragen.",
       holiday: "Feiertag: Plan von {day}",
+      send_now: "Jetzt senden",
+      send_now_title: "Den Plan sofort ans Thermostat senden, nicht erst um {t1} oder {t2}",
+      sent: "Plan ans Thermostat gesendet.",
+      send_failed: "Senden fehlgeschlagen: {err}",
     },
     cd: { off_in: "Aus in {t}", on_in: "An in {t}", paused: "Heizung pausiert" },
     dial: { heating: "Heizen", idle: "Leerlauf", off: "Aus", minus: "Kälter", plus: "Wärmer", more: "Details", sched: "Zeitplan ein-/ausklappen" },
@@ -131,7 +135,7 @@ const I18N = {
         show_profiles: "Profil- und Boost-Button unter den Modus-Buttons (Zeitplan-Profile mit Zeiträumen).",
         icon_color: "Leer = Standard (blau). Gilt für alle Symbole ohne Statusfarbe; orange (heizt), grün (Leerlauf) usw. bleiben.",
         text_color: "Leer = Standard (weiß, im hellen Design dunkel).",
-        show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizzeitplan Zentrale als Popup öffnet (dieser Raum ist vorausgewählt). Nicht bei eingeschränkten Benutzern.",
+        show_hub_button: "Zeigt im ausgeklappten Zeitplan eine Taste, die die Heizzeitplan Zentrale als Popup öffnet (die ganze Zentrale, alle Räume ausgewählt). Nicht bei eingeschränkten Benutzern.",
         schedule_collapsed:
           "An: Beim Betreten des Dashboards ist der Zeitplan immer eingeklappt. Aus: Der zuletzt gewählte Zustand bleibt erhalten. Ein-/Ausklappen jederzeit über den Pfeil oben rechts oder per langem Druck auf den Auto-Button.",
         show_countdown:
@@ -176,6 +180,10 @@ const I18N = {
       cancel: "Cancel",
       hint: "Every day has its own times and temperatures. The plan is sent to the thermostat at {t1} and {t2}, never at night. Changes that apply right now are sent immediately.",
       holiday: "Holiday: plan of {day}",
+      send_now: "Send now",
+      send_now_title: "Send the plan to the thermostat right away instead of at {t1} or {t2}",
+      sent: "Plan sent to the thermostat.",
+      send_failed: "Sending failed: {err}",
     },
     cd: { off_in: "Off in {t}", on_in: "On in {t}", paused: "Heating paused" },
     dial: { heating: "Heating", idle: "Idle", off: "Off", minus: "Cooler", plus: "Warmer", more: "Details", sched: "Show / hide schedule" },
@@ -277,7 +285,7 @@ const I18N = {
         show_profiles: "Profile and boost buttons below the mode buttons (schedule profiles with periods).",
         icon_color: "Empty = default (blue). Applies to all icons without a status colour; orange (heating), green (idle) etc. stay.",
         text_color: "Empty = default (white, dark in the light design).",
-        show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (with this room selected). Not for restricted users.",
+        show_hub_button: "Shows a button in the expanded schedule that opens the heating plan hub as a popup (the whole hub, all rooms selected). Not for restricted users.",
         schedule_collapsed:
           "On: the schedule is always collapsed when you open the dashboard. Off: the last state is kept. Collapse/expand at any time with the arrow at the top right or a long press on the auto button.",
         show_countdown:
@@ -490,6 +498,18 @@ function ezVisibleFor(users, mode, hass) {
   const listed = list.includes(hass?.user?.id);
   return mode === "except" ? !listed : listed;
 }
+
+/** Taste „Zeitplan speichern“ der Bridge zum selben Gerät wie die Profil-Auswahl (oder null).
+ *  Drücken sendet den Wochenplan sofort, im Modus „Benutzerdefiniert“ wie die geplante Übertragung. */
+const ezSaveScheduleButton = (hass, selectId) => {
+  const entities = hass?.entities || {};
+  const device = entities[selectId]?.device_id;
+  if (!device) return null;
+  const hit = Object.entries(entities).find(
+    ([id, e]) => id.startsWith("button.") && e?.platform === "ezaiot_bridge" && e.device_id === device && e.translation_key === "save_schedule"
+  );
+  return hit ? hit[0] : null;
+};
 
 // ---------------------------------------------------------------- Benutzerrechte im Editor
 // Gleiche Bedienung wie in den anderen Karten von David (gemeinsamer Standard):
@@ -2418,6 +2438,29 @@ class EzaiotThermostatCard extends HTMLElement {
         .custom-box .cm-status {
           font-weight: 500;
         }
+        .custom-box .cm-statusrow {
+          align-items: center;
+          gap: 8px;
+        }
+        .custom-box .cm-statusrow .cm-status {
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .custom-box .cm-send {
+          flex: 0 0 auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          white-space: nowrap;
+        }
+        .custom-box .cm-send ha-icon {
+          --mdc-icon-size: 16px;
+          color: var(--ez-icon, var(--primary-color));
+        }
+        .custom-box .cm-send:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
         .custom-box .cm-hint {
           color: var(--secondary-text-color);
           font-size: 12px;
@@ -3829,12 +3872,15 @@ class EzaiotThermostatCard extends HTMLElement {
            .join("")}</div>
          <div class="cm-row" style="justify-content:flex-end;gap:8px"><button type="button" class="cm-btn" data-a="copy-cancel">${escapeHtml(tr.cancel)}</button><button type="button" class="cm-btn primary" data-a="copy-do">${escapeHtml(tr.copy_do)}</button></div>`
       : `<div class="cm-row" style="justify-content:flex-end"><button type="button" class="cm-btn" data-a="copy-open">${escapeHtml(tr.copy)}</button></div>`;
+    const sendBtn = ezSaveScheduleButton(hass, bridge.id);
     box.innerHTML = `
-      <div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}${
+      <div class="cm-row cm-statusrow"><div class="cm-status">${escapeHtml(fmt(tr.status, { today: tr.days_long[c.today ?? 0], ...this._sendTimes(c) }))}${
         c.plan_today !== undefined && c.plan_today !== null && c.plan_today !== c.today
           ? ` · ${escapeHtml(fmt(tr.holiday, { day: tr.days_long[c.plan_today] }))}`
           : ""
-      }</div>
+      }</div>${sendBtn
+        ? `<button type="button" class="cm-btn cm-send" data-a="send-now" title="${escapeHtml(fmt(tr.send_now_title, this._sendTimes(c)))}"><ha-icon icon="mdi:send"></ha-icon>${escapeHtml(tr.send_now)}</button>`
+        : ""}</div>
       <div class="cm-label">${escapeHtml(tr.edit_day)}</div>
       <div class="cm-days">${tr.days
         .map((d, i) => `<button type="button" class="cm-day ${i === day ? "on" : ""} ${i === c.today ? "today" : ""}" data-day="${i}">${escapeHtml(d)}</button>`)
@@ -3853,6 +3899,18 @@ class EzaiotThermostatCard extends HTMLElement {
     box.querySelectorAll(".cm-btn").forEach((b) =>
       b.addEventListener("click", async () => {
         const a = b.dataset.a;
+        if (a === "send-now") {
+          // wie die geplante Übertragung, nur sofort (Taste „Zeitplan speichern“ der Bridge)
+          b.disabled = true;
+          try {
+            await this._hass.callService("button", "press", { entity_id: sendBtn });
+            this._restrictToast(tr.sent);
+          } catch (err) {
+            this._restrictToast(fmt(tr.send_failed, { err: err?.message || err }));
+          }
+          b.disabled = false;
+          return;
+        }
         if (a === "copy-open" || a === "copy-cancel") {
           this._copyOpen = a === "copy-open";
           this._customSig = null;
@@ -4047,7 +4105,7 @@ class EzaiotThermostatCard extends HTMLElement {
   }
 
   // Heizzeitplan Zentrale als Popup über dem Dashboard (am <body>, damit kein Kartenrahmen
-  // mit backdrop-filter das Overlay einschränkt). Dieser Raum ist vorausgewählt.
+  // mit backdrop-filter das Overlay einschränkt). Es zeigt die ganze Zentrale, alle Räume ausgewählt.
   _openHub() {
     if (this._hub || this._restrict || !this._rawHass) return;
     const overlay = document.createElement("div");
@@ -4065,7 +4123,6 @@ class EzaiotThermostatCard extends HTMLElement {
       ...(this.config.icon_color ? { icon_color: this.config.icon_color } : {}),
       ...(this.config.text_color ? { text_color: this.config.text_color } : {}),
       popup: true,
-      preselect_entities: [this.config.entity],
     });
     card.hass = this._rawHass;
     box.appendChild(card);
@@ -5066,6 +5123,10 @@ const RC_I18N = {
     temperature: "Temperatur",
     slot_do: "Setzen",
     slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil der gewählten Räume (wirkt im Modus Benutzerdefiniert).",
+    send_title: "Wochenplan jetzt senden",
+    send_now: "Jetzt an {n} Räume senden",
+    send_what: "Wochenplan gesendet",
+    send_hint: "Räume im Modus „Benutzerdefiniert“ bekommen ihren Plan zu den Übertragungszeiten (z. B. 9:00 und 18:00). Hiermit geht er sofort raus; nur Räume im Modus „Benutzerdefiniert“ sind dabei.",
     slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil der gewählten Räume.",
     toggle: "Ein- oder ausklappen",
     close: "Schließen",
@@ -5185,6 +5246,10 @@ const RC_I18N = {
     temperature: "Temperature",
     slot_do: "Set",
     slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected rooms (applies in Custom mode).",
+    send_title: "Send the week plan now",
+    send_now: "Send now to {n} rooms",
+    send_what: "Week plan sent",
+    send_hint: "Rooms in Custom mode get their plan at the transfer times (e.g. 9:00 and 18:00). This sends it right away; only rooms in Custom mode are included.",
     slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected rooms.",
     toggle: "Collapse or expand",
     close: "Close",
@@ -5263,6 +5328,7 @@ const RC_I18N_ONE = {
     copy_hint_profile: "Kopiert den angezeigten Plan ins Profil „{name}“ des gewählten Raums (Modus „{mode}“). Fehlt es dort, wird es angelegt. Ans Thermostat geht er nur, wenn „{name}“ aktiv ist.",
     copy_hint_new: "Legt im gewählten Raum ein neues Profil mit dem angezeigten Plan an (Modus „{mode}“). Es wird nicht aktiviert.",
     slot_hint_custom: "Vorausgefüllt mit dem Plan oben. Ändert den Wochenplan im aktiven Profil des gewählten Raums (wirkt im Modus Benutzerdefiniert).",
+    send_now: "Jetzt an den Raum senden",
     slot_hint_device: "Vorausgefüllt mit dem Plan oben. Ändert den Zeitplan im aktiven Profil des gewählten Raums.",
     display_off_hint: "Gilt für den gewählten Raum und geht sofort ans Thermostat. Solange der Haken gesetzt ist, lassen sich die Display-Zeiten nicht ändern. Ohne Haken: aus von 20:00 bis 8:00.",
     backup_hint: "Exportiert die Profile des gewählten Raums als Datei. Beim Importieren bekommt der Raum die Profile aus der Datei.",
@@ -5275,6 +5341,7 @@ const RC_I18N_ONE = {
     copy_hint_profile: "Copies the plan shown into the profile “{name}” of the selected room (mode “{mode}”). If it doesn't exist there, it is created. It is only sent to the thermostat if “{name}” is active.",
     copy_hint_new: "Creates a new profile with the plan shown in the selected room (mode “{mode}”). It is not activated.",
     slot_hint_custom: "Prefilled from the plan above. Changes the week plan in the active profile of the selected room (applies in Custom mode).",
+    send_now: "Send now to the room",
     slot_hint_device: "Prefilled from the plan above. Changes the schedule in the active profile of the selected room.",
     display_off_hint: "Applies to the selected room and is sent to the thermostat right away. While ticked, the display times cannot be changed. Without the tick: off from 20:00 to 8:00.",
     backup_hint: "Exports the profiles of the selected room to a file. On import, the room gets the profiles from the file.",
@@ -5856,6 +5923,8 @@ class EzaiotRoomsCard extends HTMLElement {
       : dest ? fmt(tr.copy_hint_profile, { name: dest, mode: modeName })
       : fmt(tr.copy_hint, { mode: modeName });
 
+    // Räume im Modus „Benutzerdefiniert“: Plan auf Wunsch sofort senden statt zur nächsten Übertragungszeit
+    const sendRooms = chosen.filter((r) => r.mode === "custom" && ezSaveScheduleButton(this._hass, r.id));
     const weekSection = this.config.show_week
       ? `<div class="section"><div class="stitle">${esc(tr.week)}</div>
           <div class="row"><label>${esc(tr.copy_from)}</label><select data-f="source">${srcOptions}</select></div>
@@ -5875,7 +5944,12 @@ class EzaiotRoomsCard extends HTMLElement {
               <div class="hint">${esc(w.confirm.profiles)}</div>
               <div class="actions"><button type="button" data-a="slot-cancel">${esc(tr.cancel)}</button><button type="button" class="primary" data-a="slot-confirm">${esc(tr.confirm_do)}</button></div></div>`
             : `<div class="actions"><button type="button" class="primary" data-a="slot">${esc(tr.slot_do)}</button></div>`}
-          <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div></div>`
+          <div class="hint">${esc(custom ? tr.slot_hint_custom : tr.slot_hint_device)}</div>
+          ${sendRooms.length
+            ? `<div class="sub">${esc(tr.send_title)}</div>
+              <div class="actions left indent"><button type="button" class="iconbtn" data-a="send-now"><ha-icon icon="mdi:send"></ha-icon> ${esc(fmt(tr.send_now, { n: sendRooms.length }))}</button></div>
+              <div class="hint">${esc(tr.send_hint)}</div>`
+            : ""}</div>`
       : "";
 
     // Display immer aus (nur Räume mit dem Schalter der Bridge)
@@ -6139,6 +6213,11 @@ class EzaiotRoomsCard extends HTMLElement {
         if (a === "mode") {
           const mode = root.querySelector("[data-f=mode]")?.value;
           return this._run(t(this._hass).modes[mode], chosen, "set_schedule_mode", () => ({ mode }));
+        }
+        if (a === "send-now") {
+          // wie die geplante Übertragung um Tages-/Abendzeit, nur sofort (Taste „Zeitplan speichern“ je Raum)
+          const targets = chosen.filter((r) => r.mode === "custom" && ezSaveScheduleButton(this._hass, r.id));
+          return this._run(tr.send_what, targets, "button.press", (r) => ({ entity_id: ezSaveScheduleButton(this._hass, r.id) }), without(targets));
         }
         if (a === "copy") {
           // angezeigten Plan (Raum · Profil, im gewählten Modus) ins aktive Profil der Ziele
