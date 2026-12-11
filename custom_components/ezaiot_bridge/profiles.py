@@ -589,6 +589,16 @@ class ProfileManager:
                 _LOGGER.debug("plan_day_for fehlgeschlagen für %s", day, exc_info=True)
         return day.weekday()
 
+    async def async_send_now(self) -> None:
+        """Wochenplan sofort ans Thermostat senden (Taste in der Karte bzw. 'Zeitplan speichern').
+
+        Im Modus „Benutzerdefiniert“ wie die geplante Übertragung um Tages-/Abendzeit, also mit
+        Vorbereitung (z. B. Vorheizen); sonst der normale Zeitplan.
+        """
+        if self.custom_active:
+            await self._async_before_transfer()
+        await self.coordinator.async_push_dp30()
+
     async def _async_before_transfer(self) -> None:
         for hook in list(self.before_transfer):
             try:

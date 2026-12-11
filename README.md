@@ -392,6 +392,8 @@ The thermostat itself only knows 5+2, 6+1 and daily. Choose **Custom** in *Sched
 
 If tomorrow has the same plan as today, nothing is written at all. The bridge also skips writing whenever the thermostat already has the right plan (e.g. after a Home Assistant restart at night).
 
+**Send now:** to send the plan right away instead of waiting for the next transfer time, tap **Send now** next to the status line in the *Custom* section of the card, or **Send now to … rooms** in the *Week plan* section of the [hub](#heating-plan-hub-all-thermostats-at-once) (only rooms in *Custom* mode). It works like a scheduled transfer (including pre-heating). The *Save schedule* button entity of the bridge does the same, e.g. for automations.
+
 <a id="holidays"></a>**Holidays:** with a calendar rule *→ week plan of …* (under *Configure → Calendars*) and/or a Workday sensor (under *Configure → Automation*), a day off from Monday to Friday (e.g. a public holiday) uses the plan of another weekday (e.g. Sunday). In a calendar, every all-day event on that day counts (multi-day events such as school holidays too); events with a time don't. The bridge checks yesterday, today and tomorrow before each transfer, so the evening before a holiday already gets the holiday morning. Weekends keep their own plans. The card shows *Holiday: plan of Sunday* in the status line.
 
 <a id="pre-heating"></a>**Pre-heating (optional):** switched on under *Configure → Learn heat-up time*, the bridge measures how fast the room warms up. Each time the target temperature rises (by the schedule or by hand) and the room is colder, it measures the time until the room reaches the target and keeps a running average in °C per hour. From the second measurement on, every slot that is warmer than the one before starts earlier when the plan is sent: difference ÷ rate, in steps of 5 minutes and at most the set limit. Example: 18 → 21 °C at 1.5 °C/h starts 2 hours earlier, so it is warm at the set time. Measurements shorter than 10 minutes or longer than 6 hours, and those interrupted by an open window or a new target, are ignored. The saved plan and the card keep your times; the week overview shows *Pre-heating: 1.5 °C/h*. The learned rate survives restarts.
@@ -556,7 +558,7 @@ sequence:
 
 Edit a dashboard → **Add card** → **EZAIoT Heating plan hub** (card type `custom:ezaiot-rooms-card`). The card finds all thermostats set up with the bridge automatically.
 
-**As a popup from a thermostat card:** switch on **"Heating plan hub" button** (`show_hub_button: true`) in the thermostat card. When you expand the schedule, a button at its top opens the hub over the dashboard, in the design of the thermostat card and with this room selected (select more rooms as usual). Close it with ✕, a tap next to it or Esc.
+**As a popup from a thermostat card:** switch on **"Heating plan hub" button** (`show_hub_button: true`) in the thermostat card. When you expand the schedule, a button at its top opens the hub over the dashboard, in the design of the thermostat card: the whole hub with all rooms selected (tap *None* or single rooms to narrow it down). Close it with ✕, a tap next to it or Esc.
 
 **Tap the header** to collapse or expand the card. Collapsed, it is a single button. Like the schedule of the thermostat card, it is **collapsed every time you open the dashboard** (*Collapsed when opening the dashboard*, on by default). Switch that off (`start_collapsed: false`) and the card remembers whether it was open or collapsed. With only one room selected, the texts say *room* instead of *rooms*. With no room selected, only the room list and a short hint are shown.
 
@@ -759,7 +761,7 @@ lock_entity: lock.living_room_heating_child_lock
 | `schedule_visible_users` | all users | Who sees the schedule: user IDs (editor: tick the users). Users who may not see it get no arrow to expand it, and it stays collapsed for them. |
 | `schedule_visible_mode` | `only` | `only`: only the listed users. `except`: everyone except the listed users. |
 | `show_profiles` | `true` | Show the Profile and Boost buttons. |
-| `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup with this room selected. Hidden for restricted users. |
+| `show_hub_button` | `false` | Show a **Heating plan hub** button at the top of the expanded schedule that opens the [hub](#heating-plan-hub-all-thermostats-at-once) as a popup (the whole hub, all rooms selected). Hidden for restricted users. |
 | `profile_visible_users` | all users | User IDs for the Profile and Boost buttons. In the visual editor you tick the users under *User permissions* (requires an admin account); this part appears only while the profile row is switched on. |
 | `profile_visible_mode` | `only` | `only`: only the listed users see the Profile and Boost buttons. `except`: everyone except the listed users sees them. The rest of the card is always visible. The visual editor shows this choice only once users are ticked. |
 | `show_countdown` | `false` | Countdown of the window shut-off in the dial instead of the status (*Off in 25 s*, *On in 8 s*, *Heating paused*). |
