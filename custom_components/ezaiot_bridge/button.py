@@ -46,7 +46,7 @@ class EzaiotSaveScheduleButton(ButtonEntity):
         self._attr_device_info = thermostat_device_info(coordinator, entry_id)
 
     async def async_press(self) -> None:
-        await self.coordinator.async_push_dp30()
+        await self.coordinator.profiles.async_send_now()
 
 
 class EzaiotSaveDisplayButton(ButtonEntity):
