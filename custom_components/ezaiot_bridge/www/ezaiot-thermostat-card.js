@@ -560,7 +560,8 @@ const ezLoadUsers = (hass) => {
         });
         return (Array.isArray(list) ? list : [])
           .filter((u) => !u.system_generated && u.is_active !== false && !EZ_SERVICE_NAMES.test(u.name || u.username || ""))
-          .map((u) => ({ id: u.id, name: u.name || u.username || u.id, pic: pics[u.id] || null }))
+          .map((u) => ({ id: u.id, name: u.name || u.username || u.id, pic: pics[u.id] || null,
+            admin: (u.group_ids || []).includes("system-admin") || u.is_owner === true }))
           .sort((a, b) => a.name.localeCompare(b.name));
       })
       .catch(() => {
@@ -670,7 +671,8 @@ const EZ_PERM_CSS = `
 const ezRestrictMode = (m) => (["range", "profile", "view"].includes(m) ? m : "range");
 
 /** Aufklappbarer Bereich „Benutzerrechte“ für einen Karten-Editor.
- *  blocks: [{ kind: "see", prefix: "" | "profile_" | "schedule_", title, hint }, { kind: "control", modes?, mayHint? }]
+ *  blocks: [{ kind: "see", prefix: "" | "profile_" | "schedule_", title, hint }, { kind: "control", modes?, mayHint? },
+ *           { kind: "settings" }]  settings = „Wer darf Einstellungen ändern“ (in der Integration gespeichert, nur Admins)
  *  modes: erlaubte Stufen (erste = Standard), Standard: range, profile, view
  *  onChange(patch): undefined in patch = Schlüssel entfernen. */
 class EzPermPanel {
@@ -729,7 +731,35 @@ class EzPermPanel {
         this._draw();
       });
     }
+    if (this._access === undefined && blocks.some((b) => b.kind === "settings") && hass?.callWS) {
+      this._access = null;
+      ezSettingsAccess(hass, true).then((a) => {
+        this._access = a;
+        this._sig = null;
+        this._draw();
+      });
+    }
     this._draw();
+  }
+
+  // „Wer darf Einstellungen ändern“ speichern (Integration, nicht Karte)
+  async _saveSettingsUsers(users) {
+    const prev = this._access;
+    this._access = { ...prev, settings_users: users };
+    this._sig = null;
+    this._draw();
+    try {
+      const res = await this._hass.callWS({ type: "ezaiot_bridge/settings/users", users });
+      this._access = { ...this._access, settings_users: res.settings_users };
+      ezSettingsAccess(this._hass, true);
+    } catch (e) {
+      this._access = prev;
+      this._sig = null;
+      this._draw();
+      this._hass && document.querySelector("home-assistant")?.dispatchEvent(
+        new CustomEvent("hass-notification", { detail: { message: `${ezSetT(this._hass).failed}: ${e?.message || e}` }, bubbles: true, composed: true })
+      );
+    }
   }
 
   _state() {
@@ -737,6 +767,7 @@ class EzPermPanel {
     const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
     const st = {};
     for (const b of this._blocks) {
+      if (b.kind === "settings") continue;
       if (b.kind === "see") {
         st[b.prefix] = { users: list(c[`${b.prefix}visible_users`]), mode: c[`${b.prefix}visible_mode`] === "except" ? "except" : "only" };
       } else {
@@ -752,6 +783,7 @@ class EzPermPanel {
   _emit(st) {
     const patch = {};
     for (const b of this._blocks) {
+      if (b.kind === "settings") continue;
       if (b.kind === "see") {
         const s = st[b.prefix];
         patch[`${b.prefix}visible_users`] = s.users.length ? [...s.users] : undefined;
@@ -770,7 +802,7 @@ class EzPermPanel {
     if (!this._hass || !this._blocks) return;
     const t = ezPermT(this._hass);
     const st = this._state();
-    const sig = JSON.stringify([detectLang(this._hass), this._blocks, st, this._users && this._users.length]);
+    const sig = JSON.stringify([detectLang(this._hass), this._blocks, st, this._users && this._users.length, this._access]);
     if (sig === this._sig) return;
     this._sig = sig;
     if (this._users === null) {
@@ -794,6 +826,18 @@ class EzPermPanel {
     const ed = t;
     const opts = I18N[detectLang(this._hass)].editor;
     const parts = this._blocks.map((b) => {
+      if (b.kind === "settings") {
+        // Nur Administratoren sehen und ändern die Liste
+        if (!this._access || !this._access.admin) return "";
+        const ss = ezSetT(this._hass);
+        const chosen = this._access.settings_users || [];
+        const people = all.filter((u) => !u.admin);
+        return `<div class="ph">${esc(ss.who)}</div>
+          <div class="sum ${chosen.length ? "lim" : "ok"}"><ha-icon icon="${chosen.length ? "mdi:account-cog" : "mdi:shield-account"}"></ha-icon>
+            <span>${esc(chosen.length ? ss.admins_plus(chosen.length) : ss.admins)}</span></div>
+          ${people.length ? people.map((u) => row(u, chosen.includes(u.id), "settings")).join("") : `<div class="hint">${esc(ss.who_none)}</div>`}
+          <div class="hint">${esc(ss.who_hint)}</div>`;
+      }
       if (b.kind === "see") {
         const s = st[b.prefix];
         const n = !s.users.length ? all.length : s.mode === "except" ? all.length - s.users.length : s.users.length;
@@ -831,14 +875,20 @@ class EzPermPanel {
       this._emit(next);
     };
     this._body.querySelectorAll("input[type=checkbox]").forEach((cb) =>
-      cb.addEventListener("change", () =>
+      cb.addEventListener("change", () => {
+        if (cb.dataset.b === "settings") {
+          const list = [...(this._access?.settings_users || [])].filter((id) => id !== cb.dataset.id);
+          if (cb.checked) list.push(cb.dataset.id);
+          this._saveSettingsUsers(list);
+          return;
+        }
         change((next) => {
           const list = next[cb.dataset.b].users;
           const i = list.indexOf(cb.dataset.id);
           if (cb.checked && i < 0) list.push(cb.dataset.id);
           if (!cb.checked && i >= 0) list.splice(i, 1);
-        })
-      )
+        });
+      })
     );
     this._body.querySelectorAll("input[type=radio]").forEach((rb) =>
       rb.addEventListener("change", () => change((next) => { next[rb.dataset.b].mode = rb.value; }))
@@ -853,6 +903,250 @@ class EzPermPanel {
     );
   }
 }
+
+// ── Einstellungen in der Karte ─────────────────────────────────────────────
+// HA zeigt „Konfigurieren“ nur Administratoren. Über das Zahnrad öffnen Administratoren und die
+// Benutzer aus „Wer darf Einstellungen ändern“ denselben Optionen-Dialog (WebSocket der Integration,
+// die Rechte prüft das Backend). Felder, Prüfungen und Rückfragen kommen aus der Integration.
+const EZ_SET = {
+  de: {
+    open: "Einstellungen",
+    save: "Speichern",
+    cancel: "Abbrechen",
+    close: "Schließen",
+    saved: "Einstellungen gespeichert.",
+    failed: "Fehler beim Speichern",
+    loading: "Einstellungen werden geladen …",
+    who: "Wer darf Einstellungen ändern",
+    admins: "Nur Administratoren",
+    admins_plus: (n) => `Administratoren und ${n} ${n === 1 ? "Benutzer" : "Benutzer"}`,
+    who_hint: "Diese Benutzer dürfen über das Zahnrad alle Einstellungen der Heizung ändern, ohne Administrator zu sein. Gilt für alle EZAIoT-Karten und wird in der Integration gespeichert, nicht in dieser Karte. Keine Auswahl = nur Administratoren.",
+    who_none: "Es gibt keine Benutzer ohne Administratorrechte.",
+  },
+  en: {
+    open: "Settings",
+    save: "Save",
+    cancel: "Cancel",
+    close: "Close",
+    saved: "Settings saved.",
+    failed: "Saving failed",
+    loading: "Loading settings …",
+    who: "Who can change settings",
+    admins: "Administrators only",
+    admins_plus: (n) => `Administrators and ${n} ${n === 1 ? "user" : "users"}`,
+    who_hint: "These users may change all heating settings via the gear without being administrators. Applies to all EZAIoT cards and is stored in the integration, not in this card. No selection = administrators only.",
+    who_none: "There are no users without administrator rights.",
+  },
+};
+const ezSetT = (hass) => EZ_SET[detectLang(hass)];
+
+// Darf der angemeldete Benutzer Einstellungen ändern? (einmal je Benutzer und Seitenaufruf)
+const ezAccessCache = new Map();
+const ezSettingsAccess = (hass, fresh = false) => {
+  const uid = hass?.user?.id || "";
+  if (!hass?.callWS) return Promise.resolve({ allowed: false, admin: false });
+  if (fresh || !ezAccessCache.has(uid)) {
+    ezAccessCache.set(
+      uid,
+      Promise.resolve(hass.callWS({ type: "ezaiot_bridge/settings/access" })).catch(() => ({ allowed: false, admin: false }))
+    );
+  }
+  return ezAccessCache.get(uid);
+};
+
+// Startwerte eines Formulars wie im HA-Dialog: default bzw. suggested_value, Abschnitte verschachtelt
+const ezInitialData = (schema) => {
+  const data = {};
+  (schema || []).forEach((f) => {
+    if (f.type === "expandable") {
+      data[f.name] = ezInitialData(f.schema);
+    } else if (f.description && f.description.suggested_value !== undefined) {
+      data[f.name] = f.description.suggested_value;
+    } else if (f.default !== undefined) {
+      data[f.name] = f.default;
+    }
+  });
+  return data;
+};
+
+/** Optionen-Dialog eines Eintrags als Popup öffnen.
+ *  target: { climate_entity } für ein Thermostat oder { general: true } für die Zentrale */
+const ezOpenSettings = async (hass, target, host) => {
+  if (document.querySelector(".ezaiot-settings-popup")) return;
+  const s = ezSetT(hass);
+  const overlay = document.createElement("div");
+  overlay.className = "ezaiot-settings-popup";
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:1001;display:flex;align-items:flex-start;justify-content:center;" +
+    "padding:max(16px, env(safe-area-inset-top)) 12px 16px;box-sizing:border-box;overflow-y:auto;" +
+    "background:rgba(0,0,0,0.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)";
+  const card = document.createElement("ha-card");
+  card.style.cssText = "width:min(600px,100%);margin:auto 0;padding:16px;box-sizing:border-box;position:relative";
+  card.innerHTML = `<style>
+      .ezs-head { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+      .ezs-head ha-icon { color: var(--secondary-text-color); }
+      .ezs-title { flex:1 1 auto; min-width:0; }
+      .ezs-t { font-size:18px; font-weight:500; line-height:1.3; }
+      .ezs-sub { font-size:13px; color: var(--secondary-text-color); }
+      .ezs-sub:empty { display:none; }
+      .ezs-x { width:36px; height:36px; border-radius:50%; border:none; background:transparent; color:var(--secondary-text-color);
+        cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+      .ezs-x:hover { color: var(--primary-text-color); }
+      .ezs-desc { color: var(--secondary-text-color); font-size:14px; margin:0 0 12px; white-space:pre-line; }
+      .ezs-err { color: var(--error-color, #db4437); font-size:14px; margin:8px 0; }
+      .ezs-err:empty { display:none; }
+      .ezs-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; flex-wrap:wrap; }
+      .ezs-actions button, .ezs-menu button { min-height:36px; padding:0 16px; border-radius:18px; font:inherit; font-weight:500; cursor:pointer;
+        border:1px solid var(--divider-color); background:transparent; color:var(--primary-text-color); }
+      .ezs-actions button.primary { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+      .ezs-actions button:disabled { opacity:.5; cursor:default; }
+      .ezs-menu { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+      .ezs-menu button { text-align:left; padding:8px 16px; border-radius:12px; }
+      .ezs-load { color: var(--secondary-text-color); padding: 12px 0; }
+    </style>
+    <div class="ezs-head"><ha-icon icon="mdi:cog-outline"></ha-icon><div class="ezs-title"><div class="ezs-t"></div><div class="ezs-sub"></div></div>
+      <button type="button" class="ezs-x" title="${escapeHtml(s.close)}"><ha-icon icon="mdi:close"></ha-icon></button></div>
+    <div class="ezs-body"><div class="ezs-load">${escapeHtml(s.loading)}</div></div>`;
+  overlay.appendChild(card);
+  const titleEl = card.querySelector(".ezs-t");
+  const subEl = card.querySelector(".ezs-sub");
+  let entryTitle = "";
+  const body = card.querySelector(".ezs-body");
+  titleEl.textContent = s.open;
+  let flowId = null;
+  let done = false;
+  const close = () => {
+    overlay.remove();
+    window.removeEventListener("keydown", onKey);
+    if (flowId && !done) hass.callWS({ type: "ezaiot_bridge/settings/abort", flow_id: flowId }).catch(() => {});
+  };
+  const onKey = (ev) => { if (ev.key === "Escape") close(); };
+  window.addEventListener("keydown", onKey);
+  overlay.addEventListener("click", (ev) => { if (ev.target === overlay) close(); });
+  card.querySelector(".ezs-x").addEventListener("click", close);
+  document.body.appendChild(overlay);
+
+  const toast = (message) =>
+    (host || document.querySelector("home-assistant"))?.dispatchEvent(
+      new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true })
+    );
+  let tr = {};
+  const base = "component.ezaiot_bridge.options";
+  const fill = (text, ph) => String(text || "").replace(/\{(\w+)\}/g, (m, k) => (ph && ph[k] !== undefined ? ph[k] : m));
+  const label = (step, field, path) => {
+    const sec = path && path.length ? `sections.${path[0]}.` : "";
+    if (field.type === "expandable") return tr[`${base}.step.${step}.sections.${field.name}.name`] || field.name;
+    return tr[`${base}.step.${step}.${sec}data.${field.name}`] || field.name;
+  };
+  const helper = (step, field, path) => {
+    const sec = path && path.length ? `sections.${path[0]}.` : "";
+    if (field.type === "expandable") return tr[`${base}.step.${step}.sections.${field.name}.description`] || "";
+    return tr[`${base}.step.${step}.${sec}data_description.${field.name}`] || "";
+  };
+
+  const show = (res) => {
+    if (res.type === "create_entry") {
+      done = true;
+      close();
+      toast(s.saved);
+      return;
+    }
+    if (res.type === "abort") {
+      done = true;
+      body.innerHTML = `<div class="ezs-desc"></div><div class="ezs-actions"><button type="button" class="primary">${escapeHtml(s.close)}</button></div>`;
+      body.querySelector(".ezs-desc").textContent = tr[`${base}.abort.${res.reason}`] || res.reason || "";
+      body.querySelector("button").addEventListener("click", close);
+      return;
+    }
+    const step = res.step_id;
+    const ph = res.description_placeholders || {};
+    const stepTitle = tr[`${base}.step.${step}.title`];
+    titleEl.textContent = stepTitle ? fill(stepTitle, ph) : entryTitle || s.open;
+    subEl.textContent = stepTitle && entryTitle && !target.general ? entryTitle : "";
+    const desc = fill(tr[`${base}.step.${step}.description`], ph);
+    body.innerHTML = "";
+    if (desc) {
+      let d;
+      if (customElements.get("ha-markdown")) {
+        d = document.createElement("ha-markdown");
+        d.breaks = true;
+        d.content = desc;
+      } else {
+        d = document.createElement("div");
+        d.textContent = desc;
+      }
+      d.classList.add("ezs-desc");
+      body.appendChild(d);
+    }
+    if (res.type === "menu") {
+      const menu = document.createElement("div");
+      menu.className = "ezs-menu";
+      const opts = Array.isArray(res.menu_options) ? res.menu_options : Object.keys(res.menu_options || {});
+      opts.forEach((opt) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = fill(tr[`${base}.step.${step}.menu_options.${opt}`] || opt, ph);
+        b.addEventListener("click", () => send({ next_step_id: opt }));
+        menu.appendChild(b);
+      });
+      body.appendChild(menu);
+      return;
+    }
+    const err = document.createElement("div");
+    err.className = "ezs-err";
+    const errors = res.errors || {};
+    if (errors.base) err.textContent = tr[`${base}.error.${errors.base}`] || errors.base;
+    let data = ezInitialData(res.data_schema);
+    const form = document.createElement("ha-form");
+    form.hass = hass;
+    form.schema = res.data_schema || [];
+    form.data = data;
+    form.error = Object.fromEntries(Object.entries(errors).filter(([k]) => k !== "base"));
+    form.computeLabel = (f, _d, o) => label(step, f, o?.path);
+    form.computeHelper = (f, o) => helper(step, f, o?.path);
+    form.computeError = (code) => tr[`${base}.error.${code}`] || code;
+    // Auswahl-Texte (z. B. Wochentage) wie im HA-Dialog: component.<domain>.selector.<key>
+    form.localizeValue = (key) => tr[`component.ezaiot_bridge.selector.${key}`] || "";
+    form.addEventListener("value-changed", (ev) => {
+      data = ev.detail.value;
+      form.data = data;
+    });
+    const actions = document.createElement("div");
+    actions.className = "ezs-actions";
+    actions.innerHTML = `<button type="button" data-x="cancel">${escapeHtml(s.cancel)}</button>
+      <button type="button" class="primary" data-x="save">${escapeHtml(s.save)}</button>`;
+    actions.querySelector("[data-x=cancel]").addEventListener("click", close);
+    actions.querySelector("[data-x=save]").addEventListener("click", () => send({ user_input: data }));
+    body.append(err, form, actions);
+  };
+
+  const send = async (payload) => {
+    body.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      show(await hass.callWS({ type: "ezaiot_bridge/settings/set", flow_id: flowId, ...payload }));
+    } catch (e) {
+      body.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+      const err = body.querySelector(".ezs-err");
+      if (err) err.textContent = `${s.failed}: ${e?.message || e}`;
+      else toast(`${s.failed}: ${e?.message || e}`);
+    }
+  };
+
+  try {
+    const res = await hass.callWS({ type: "ezaiot_bridge/settings/get", language: hass.language, ...target });
+    flowId = res.step.flow_id;
+    tr = res.translations || {};
+    entryTitle = res.title || "";
+    if (!overlay.isConnected) {
+      close();
+      return;
+    }
+    show(res.step);
+  } catch (e) {
+    body.innerHTML = `<div class="ezs-err"></div>`;
+    body.firstChild.textContent = `${s.failed}: ${e?.message || e}`;
+  }
+};
 
 const weekGraphMode = (value) =>
   value === true || value === "always" ? "always" : value === "schedule" ? "schedule" : "off";
@@ -2984,6 +3278,30 @@ class EzaiotThermostatCard extends HTMLElement {
           opacity: 1;
           background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55), transparent);
         }
+        .ez-gear {
+          flex: none;
+          width: 34px;
+          height: 34px;
+          padding: 0;
+          border: none;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(127, 127, 127, 0.14);
+          color: var(--secondary-text-color);
+          cursor: pointer;
+        }
+        .ez-gear[hidden] {
+          display: none;
+        }
+        .ez-gear:hover {
+          color: var(--primary-text-color);
+        }
+        .ez-gear ha-icon {
+          --mdc-icon-size: 20px;
+          color: inherit !important;
+        }
         ha-card.prism .section-header {
           color: var(--pz-text);
           font-size: 18px;
@@ -3443,6 +3761,7 @@ class EzaiotThermostatCard extends HTMLElement {
           <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
           <span>${titleBase} ${tr.title_suffix}</span>
           <span class="profile-badge" id="schedule-profile"></span>
+          <button type="button" class="ez-gear" hidden title="${escapeHtml(ezSetT(hass).open)}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>
         </div>
 
         <div class="select-row" id="schedule-select-row">
@@ -4399,6 +4718,16 @@ class EzaiotThermostatCard extends HTMLElement {
 
     this.shadowRoot.querySelector(".hub-btn")?.addEventListener("click", () => this._openHub());
 
+    // Zahnrad: Einstellungen des Thermostats (nur für Admins und „Wer darf Einstellungen ändern“)
+    const gear = this.shadowRoot.querySelector(".ez-gear");
+    if (gear && this._rawHass) {
+      gear.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        ezOpenSettings(this._rawHass, { climate_entity: this.config.entity }, this);
+      });
+      ezSettingsAccess(this._rawHass).then((a) => { gear.hidden = !a.allowed; });
+    }
+
     this.shadowRoot.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
         if (btn._longPressFired) {
@@ -5003,6 +5332,7 @@ class EzaiotThermostatCardEditor extends HTMLElement {
       ...(data.show_profiles ? [{ kind: "see", prefix: "profile_", title: pt.see_profile, hint: pt.hint_profile }] : []),
       { kind: "see", prefix: "schedule_", title: pt.see_schedule, hint: pt.hint_schedule },
       { kind: "control" },
+      { kind: "settings" },
     ]);
   }
 
@@ -5498,6 +5828,15 @@ class EzaiotRoomsCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    // Zahnrad nur für Admins und „Wer darf Einstellungen ändern“ (einmal prüfen)
+    if (this._settingsAllowed === undefined && hass?.callWS) {
+      this._settingsAllowed = false;
+      ezSettingsAccess(hass).then((a) => {
+        if (!a.allowed) return;
+        this._settingsAllowed = true;
+        this._render(true);
+      });
+    }
     this._render();
   }
 
@@ -5986,10 +6325,14 @@ class EzaiotRoomsCard extends HTMLElement {
     const headText = `<ha-icon class="hicon" icon="mdi:home-thermometer-outline"></ha-icon>
         <span class="htext"><span class="title">${esc(this.config.title || tr.title)}</span>
         ${list.length ? `<span class="count">${esc(fmt(tr.selected, { n: chosen.length, total: list.length }))}</span>` : ""}</span>`;
+    // Zahnrad: Einstellungen der Zentrale (nur für Admins und „Wer darf Einstellungen ändern“)
+    const gear = this._settingsAllowed
+      ? `<span class="chev gear" role="button" tabindex="0" data-a="settings" title="${esc(ezSetT(this._hass).open)}"><ha-icon icon="mdi:cog-outline"></ha-icon></span>`
+      : "";
     const head = popup || !this._scheduleAllowed()
-      ? popup ? `<div class="head">${headText}<button type="button" class="chev x" data-a="close" title="${esc(tr.close)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`
-        : `<div class="head">${headText}</div>`
-      : `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">${headText}
+      ? popup ? `<div class="head">${headText}${gear}<button type="button" class="chev x" data-a="close" title="${esc(tr.close)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`
+        : `<div class="head">${headText}${gear}</div>`
+      : `<button type="button" class="head" data-a="toggle" aria-expanded="${!collapsed}" title="${esc(tr.toggle)}">${headText}${gear}
         <span class="chev"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>`;
     const inner = list.length
       ? `${demo ? `<div class="demo">${esc(tr.demo)}</div>` : ""}
@@ -6134,7 +6477,12 @@ class EzaiotRoomsCard extends HTMLElement {
     if (focus) focus.focus();
 
     root.querySelectorAll("[data-a]").forEach((b) =>
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", async (ev) => {
+        if (b.dataset.a === "settings") {
+          ev.stopPropagation();
+          ezOpenSettings(this._hass, { general: true }, this);
+          return;
+        }
         if (b.dataset.a === "toggle") return this._toggleCollapsed();
         if (b.dataset.a === "close") {
           this.dispatchEvent(new CustomEvent("ezaiot-popup-close", { bubbles: true, composed: true }));
@@ -6460,6 +6808,7 @@ class EzaiotRoomsCard extends HTMLElement {
       .head .chev ha-icon { --mdc-icon-size: 20px; transition: transform 0.25s ease; transform: rotate(180deg); }
       .head[aria-expanded="false"] .chev ha-icon { transform: rotate(0deg); }
       .head:hover .chev { color: var(--primary-text-color); }
+      .head .chev.gear ha-icon { transform: none !important; }
       .checkrow { width: 100%; height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; }
       .checkrow ha-icon { --mdc-icon-size: 22px; flex: none; color: var(--secondary-text-color); }
       .checkrow.all { border-color: #43a047; background: rgba(67, 160, 71, 0.18); }
@@ -6685,6 +7034,7 @@ class EzaiotRoomsCardEditor extends HTMLElement {
       { kind: "see", prefix: "", title: pt.see, hint: pt.hint_card },
       { kind: "see", prefix: "schedule_", title: tr.e_schedule_visible_users, hint: tr.h_schedule_visible_users },
       { kind: "control", modes: ["view", "profile"], mayHint: tr.h_restricted_mode },
+      { kind: "settings" },
     ]);
   }
 }
