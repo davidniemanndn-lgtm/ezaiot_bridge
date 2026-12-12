@@ -13,12 +13,11 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-import voluptuous_serialize
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import UnknownFlow
-from homeassistant.helpers import config_validation as cv
+from homeassistant.data_entry_flow import UnknownFlow, section
+from homeassistant.helpers import selector
 from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
@@ -82,12 +81,42 @@ def _entry(hass: HomeAssistant, msg: dict[str, Any]):
     return None
 
 
+def _serialize_schema(schema: vol.Schema, nested: bool = False) -> list[dict[str, Any]]:
+    """Formular für die Karte in das Format des HA-Dialogs bringen (Felder, Abschnitte, Auswahl).
+
+    Eigene Umsetzung, weil das Hilfspaket dafür nicht in jeder HA-Installation vorhanden ist.
+    Die Formulare der Bridge nutzen nur Auswahlfelder (Selector) und Abschnitte (section).
+    """
+    fields: list[dict[str, Any]] = []
+    for key, value in schema.schema.items():
+        item: dict[str, Any] = {"name": str(key.schema), "required": isinstance(key, vol.Required)}
+        if key.default is not vol.UNDEFINED:
+            item["default"] = key.default()
+        if getattr(key, "description", None):
+            item["description"] = key.description
+        if isinstance(value, section) and not nested:
+            item.update(
+                {
+                    "type": "expandable",
+                    "schema": _serialize_schema(value.schema, nested=True),
+                    "expanded": not value.options.get("collapsed", False),
+                }
+            )
+        elif isinstance(value, selector.Selector):
+            item.update(value.serialize())
+        else:
+            # Kommt in den Formularen der Bridge nicht vor; als Textfeld anzeigen
+            item["selector"] = {"text": {}}
+        fields.append(item)
+    return fields
+
+
 def _result_json(result: dict[str, Any]) -> dict[str, Any]:
     """Dialogschritt für die Karte aufbereiten (wie es HA für seinen eigenen Dialog macht)."""
     data = {key: result[key] for key in _RESULT_KEYS if key in result}
     schema = result.get("data_schema")
     if schema is not None:
-        data["data_schema"] = voluptuous_serialize.convert(schema, custom_serializer=cv.custom_serializer)
+        data["data_schema"] = _serialize_schema(schema)
     return data
 
 
