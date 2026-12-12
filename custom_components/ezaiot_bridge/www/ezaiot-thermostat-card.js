@@ -972,7 +972,10 @@ const ezInitialData = (schema) => {
 /** Optionen-Dialog eines Eintrags als Popup öffnen.
  *  target: { climate_entity } für ein Thermostat oder { general: true } für die Zentrale */
 const ezOpenSettings = async (hass, target, host) => {
-  if (document.querySelector(".ezaiot-settings-popup")) return;
+  // Innerhalb von <home-assistant> einhängen: nur dort bekommen die HA-Felder ihre Daten
+  // (z. B. die Liste der Kalender-Regeln braucht Geräte- und Entitätsregister). Sonst am <body>.
+  const mount = document.querySelector("home-assistant")?.shadowRoot || document.body;
+  if (mount.querySelector(".ezaiot-settings-popup")) return;
   const s = ezSetT(hass);
   const overlay = document.createElement("div");
   overlay.className = "ezaiot-settings-popup";
@@ -1024,7 +1027,7 @@ const ezOpenSettings = async (hass, target, host) => {
   window.addEventListener("keydown", onKey);
   overlay.addEventListener("click", (ev) => { if (ev.target === overlay) close(); });
   card.querySelector(".ezs-x").addEventListener("click", close);
-  document.body.appendChild(overlay);
+  mount.appendChild(overlay);
 
   const toast = (message) =>
     (host || document.querySelector("home-assistant"))?.dispatchEvent(
