@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
+import re
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -121,6 +122,13 @@ SECTIONS = {
 GENERAL_SECTIONS = {
     SECTION_COSTS: COST_KEYS,
 }
+
+
+# Dienstkonten, die keine echten Menschen sind (wie in der Karte)
+_SERVICE_NAMES = re.compile(
+    r"^(claude|mqtt|mqtt[-_ ]?user|node[-_ ]?red|esphome|zigbee2mqtt|music assistant|supervisor|home assistant.*)$",
+    re.IGNORECASE,
+)
 
 
 def _suggested(options: dict, key: str) -> dict:
@@ -713,6 +721,8 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         options = []
         for user in await self.hass.auth.async_get_users():
             if user.system_generated or not user.is_active or user.is_admin:
+                continue
+            if _SERVICE_NAMES.match(user.name or ""):
                 continue
             options.append({"value": user.id, "label": user.name or user.id})
         known = {o["value"] for o in options}
