@@ -371,6 +371,16 @@ The heating plan hub has *Who can see it*, *Who sees the hub (expand)* and *Who 
 
 No selection = all users. If a user may not see the card, it is hidden for them. In the editor preview admins always see everything, with the note *Hidden for you*. Older keys (`profile_users`, `profile_users_mode`, `restrict_users`, `restrict_mode`, `restrict_range`) keep working and are converted the next time you save the card in the editor.
 
+#### Settings in the card (gear)
+
+Home Assistant shows **Configure** of an integration to administrators only. So that other people in the household can still adjust the heating, both cards have a **gear** (thermostat card: next to the schedule title, heating plan hub: in the header). It opens the same settings as **Configure**, with the same fields, checks and questions (for example when calendar rules are passed on to all thermostats). The thermostat card opens the settings of its thermostat, the hub opens the settings for all thermostats.
+
+| Setting | Options | Where it is stored |
+|---|---|---|
+| **Who can change settings** | Administrators only (default) / administrators and selected users | Option `settings_users` of the entry *EZAIoT Bridge – General* |
+
+You set the list in the card editor under **User permissions** (admins only) or in the integration: *EZAIoT Bridge – General* → **Configure** → **User permissions**. The gear is shown to administrators and to the users on the list, no one else sees it. Home Assistant checks the permission on every save, so hiding the gear is not the only protection. The list itself and **Restore Tuya Local** stay administrator-only. After saving, the entry reloads, so the entities of that room are unavailable for a few seconds.
+
 ### Custom schedule mode (week plan)
 
 <p align="center">

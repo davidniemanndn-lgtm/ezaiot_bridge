@@ -182,6 +182,16 @@
               "tuya_local_patch": "Applies to all thermostats. After applying on startup, a restart is offered under Settings → Repairs.",
               "tuya_local_restore": "After saving, puts the original files back (with confirmation) and turns automatic applying off."
             }
+          },
+          "permissions": {
+            "name": "User permissions",
+            "description": "Home Assistant shows “Configure” to administrators only. The users selected here may still change all heating settings – via the gear in the thermostat card and in the Heating schedule hub. No selection = administrators only.",
+            "data": {
+              "settings_users": "Who can change settings"
+            },
+            "data_description": {
+              "settings_users": "In addition to the administrators. This list and “Restore Tuya Local” stay administrator-only."
+            }
           }
         }
       },
