@@ -37,6 +37,9 @@ from .const import (
     DEFAULT_COST_MODEL,
     DEFAULT_HOLIDAY_PLAN_DAY,
     SECTION_TUYA,
+    SECTION_PERMISSIONS,
+    CONF_SETTINGS_USERS,
+    CONTEXT_ADMIN,
     CONF_HOUSE_POWER,
     CONF_PRICE,
     CONF_PRICE_ENTITY,
@@ -616,7 +619,14 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             cal_input = user_input.pop(SECTION_CALENDARS, None)
             tuya_input = user_input.pop(SECTION_TUYA, None)
+            perm_input = user_input.pop(SECTION_PERMISSIONS, None)
             data = {**opts}
+            # „Wer darf Einstellungen ändern“ (nur Administratoren sehen den Abschnitt)
+            if isinstance(perm_input, dict) and self._admin():
+                users = [u for u in perm_input.get(CONF_SETTINGS_USERS) or [] if u]
+                data.pop(CONF_SETTINGS_USERS, None)
+                if users:
+                    data[CONF_SETTINGS_USERS] = users
             for key, value in user_input.items():
                 if key in GENERAL_SECTIONS and isinstance(value, dict):
                     # leere Felder eines Abschnitts entfernen (z. B. Sensor abgewählt)
@@ -628,7 +638,7 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
             restore = False
             if isinstance(tuya_input, dict):
                 data[CONF_TUYA_PATCH] = bool(tuya_input.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH))
-                restore = bool(tuya_input.get(CONF_TUYA_RESTORE))
+                restore = bool(tuya_input.get(CONF_TUYA_RESTORE)) and self._admin()
             old_hub = calendars.normalize(opts)
             new_hub = calendars.from_input(cal_input) if isinstance(cal_input, dict) else old_hub
             data = calendars.apply_to_options(data, new_hub)
@@ -673,22 +683,48 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         tuya = {
             vol.Optional(CONF_TUYA_PATCH, default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH)): selector.BooleanSelector(),
         }
-        if backup != "–":
+        if backup != "–" and self._admin():
             tuya[vol.Optional(CONF_TUYA_RESTORE, default=False)] = selector.BooleanSelector()
+        fields = {
+            vol.Optional(SECTION_CALENDARS): section(
+                vol.Schema(calendars.schema_fields(self.hass, hub_form, names)),
+                {"collapsed": False},
+            ),
+            vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": True}),
+            vol.Optional(SECTION_TUYA): section(vol.Schema(tuya), {"collapsed": True}),
+        }
+        if self._admin():
+            fields[vol.Optional(SECTION_PERMISSIONS)] = section(
+                vol.Schema(await self._permission_fields(opts)), {"collapsed": True}
+            )
         return self.async_show_form(
             step_id="general",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(SECTION_CALENDARS): section(
-                        vol.Schema(calendars.schema_fields(self.hass, hub_form, names)),
-                        {"collapsed": False},
-                    ),
-                    vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": True}),
-                    vol.Optional(SECTION_TUYA): section(vol.Schema(tuya), {"collapsed": True}),
-                }
-            ),
+            data_schema=vol.Schema(fields),
             description_placeholders={"tuya_backup": backup},
         )
+
+    def _admin(self) -> bool:
+        """Von einem Administrator geöffnet? (HA-Dialog: immer; Karte: steht im Kontext)"""
+        return bool((getattr(self, "context", None) or {}).get(CONTEXT_ADMIN, True))
+
+    async def _permission_fields(self, opts: dict) -> dict:
+        """Abschnitt „Benutzerrechte“: wer außer den Administratoren Einstellungen ändern darf."""
+        chosen = [u for u in opts.get(CONF_SETTINGS_USERS) or [] if isinstance(u, str)]
+        options = []
+        for user in await self.hass.auth.async_get_users():
+            if user.system_generated or not user.is_active or user.is_admin:
+                continue
+            options.append({"value": user.id, "label": user.name or user.id})
+        known = {o["value"] for o in options}
+        options += [{"value": u, "label": u} for u in chosen if u not in known]
+        options.sort(key=lambda o: o["label"].casefold())
+        return {
+            vol.Optional(CONF_SETTINGS_USERS, default=chosen): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options, multiple=True, mode=selector.SelectSelectorMode.LIST
+                )
+            ),
+        }
 
     async def _async_finish(self):
         """Speichern; war „Tuya Local wiederherstellen“ angehakt, zuerst die Rückfrage dazu."""
