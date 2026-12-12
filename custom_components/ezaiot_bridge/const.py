@@ -112,6 +112,12 @@ SECTION_COSTS = "costs"
 # pv_price = PV/Batterie zu eigenem Preis (Mieterstrom), own_pv = eigene Anlage (entgangene Einspeisevergütung)
 SECTION_TUYA = "tuya_local"
 CONF_TUYA_RESTORE = "tuya_local_restore"  # Haken im Dialog, kein gespeicherter Wert
+# Einstellungen in der Karte: Benutzer, die zusätzlich zu den Administratoren die Optionen
+# ändern dürfen (gespeichert im allgemeinen Eintrag). Leer = nur Administratoren.
+SECTION_PERMISSIONS = "permissions"
+CONF_SETTINGS_USERS = "settings_users"
+# Kennzeichen im Kontext des Optionen-Dialogs: False = von der Karte für einen Nicht-Admin geöffnet
+CONTEXT_ADMIN = "ezaiot_admin"
 CONF_COST_MODEL = "cost_model"
 COST_MODELS = ("grid_only", "pv_free", "pv_price", "own_pv")
 DEFAULT_COST_MODEL = "own_pv"

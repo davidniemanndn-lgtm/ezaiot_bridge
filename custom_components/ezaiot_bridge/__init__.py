@@ -49,7 +49,7 @@ from .holidays import HolidayPlans
 from .preheat import PreheatLearner
 from .notifier import Notifier
 from .profiles import ProfileManager
-from . import tuya_patch
+from . import tuya_patch, websocket
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -227,6 +227,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await tuya_patch.async_restore(hass)
 
     hass.services.async_register(DOMAIN, "restore_tuya_local", _restore_tuya_local)
+
+    # Einstellungen in der Karte (Optionen-Dialog per WebSocket, mit Rechteprüfung)
+    websocket.async_register(hass)
 
     # Eintrag „EZAIoT Bridge – Allgemein“ einmalig anlegen (Einstellungen der ganzen
     # Integration). Der Schalter für Tuya Local stand früher in jedem Thermostat.

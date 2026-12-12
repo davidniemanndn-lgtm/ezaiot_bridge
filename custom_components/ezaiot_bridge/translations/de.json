@@ -182,6 +182,16 @@
               "tuya_local_patch": "Gilt für alle Thermostate. Nach dem Einspielen beim Start wird unter Einstellungen → Reparaturen ein Neustart angeboten.",
               "tuya_local_restore": "Spielt nach dem Speichern die Originaldateien zurück (mit Rückfrage) und schaltet das automatische Einspielen aus."
             }
+          },
+          "permissions": {
+            "name": "Benutzerrechte",
+            "description": "Home Assistant zeigt „Konfigurieren“ nur Administratoren. Die hier gewählten Benutzer dürfen trotzdem alle Einstellungen der Heizung ändern – über das Zahnrad in der Thermostat-Karte und im Heizzeitplan Zentrale. Keine Auswahl = nur Administratoren.",
+            "data": {
+              "settings_users": "Wer darf Einstellungen ändern"
+            },
+            "data_description": {
+              "settings_users": "Zusätzlich zu den Administratoren. Diese Liste und „Tuya Local wiederherstellen“ bleiben nur für Administratoren."
+            }
           }
         }
       },
