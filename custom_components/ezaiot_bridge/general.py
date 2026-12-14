@@ -8,6 +8,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -81,11 +82,26 @@ class _GeneralEntity:
         self.async_on_remove(async_dispatcher_connect(self.hass, tuya_patch.SIGNAL_STATUS, _update))
 
 
+class _AdminButton(_GeneralEntity, ButtonEntity):
+    """Taste, die nur Administratoren drücken dürfen. Automationen ohne Benutzer dürfen weiterhin."""
+
+    async def async_press(self) -> None:
+        context = self._context
+        if context is not None and context.user_id is not None:
+            user = await self.hass.auth.async_get_user(context.user_id)
+            if user is None or not user.is_admin:
+                raise Unauthorized(context=context)
+        await self._async_admin_press()
+
+    async def _async_admin_press(self) -> None:
+        raise NotImplementedError
+
+
 class _GeneralSensor(_GeneralEntity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
 
-class TuyaLocalApplyButton(_GeneralEntity, ButtonEntity):
+class TuyaLocalApplyButton(_AdminButton):
     """Anpassungen sofort einspielen (vorher werden die Originale gesichert)."""
 
     _key = "tuya_local_apply"
@@ -96,11 +112,11 @@ class TuyaLocalApplyButton(_GeneralEntity, ButtonEntity):
     def available(self) -> bool:
         return self._status["state"] != tuya_patch.STATE_NOT_FOUND
 
-    async def async_press(self) -> None:
+    async def _async_admin_press(self) -> None:
         await tuya_patch.async_apply_now(self.hass)
 
 
-class TuyaLocalRestoreButton(_GeneralEntity, ButtonEntity):
+class TuyaLocalRestoreButton(_AdminButton):
     """Originaldateien aus dem Backup zurückspielen (nur verfügbar, wenn es eins gibt)."""
 
     _key = "tuya_local_restore"
@@ -111,7 +127,7 @@ class TuyaLocalRestoreButton(_GeneralEntity, ButtonEntity):
     def available(self) -> bool:
         return self._status["backup"] is not None
 
-    async def async_press(self) -> None:
+    async def _async_admin_press(self) -> None:
         await tuya_patch.async_restore(self.hass)
 
 

@@ -1,7 +1,7 @@
 """Einstellungen in der Karte: der Optionen-Dialog per WebSocket, auch für berechtigte Nicht-Admins.
 
-Home Assistant zeigt „Konfigurieren“ nur Administratoren. Damit z. B. ein Benutzer die Heizung einstellen
-kann, ohne Administratorin zu werden, öffnet die Karte über diese Befehle denselben Optionen-Dialog.
+Home Assistant zeigt „Konfigurieren“ nur Administratoren. Damit z. B. Mitbewohner die Heizung
+einstellen können, ohne Administrator zu werden, öffnet die Karte über diese Befehle denselben Optionen-Dialog.
 Dadurch gelten dieselben Felder, Prüfungen und Rückfragen wie in HA selbst.
 
 Wer darf: Administratoren und die Benutzer in `settings_users` (Optionen des Eintrags
@@ -227,8 +227,10 @@ async def ws_set(hass: HomeAssistant, connection, msg) -> None:
 @callback
 def ws_abort(hass: HomeAssistant, connection, msg) -> None:
     """Dialog ohne Speichern schließen."""
-    owner = hass.data.get(_FLOWS, {}).pop(msg["flow_id"], None)
-    if owner == connection.user.id:
+    flows = hass.data.get(_FLOWS, {})
+    # Erst den Eigentümer prüfen, dann entfernen: fremde Dialoge bleiben unberührt
+    if flows.get(msg["flow_id"]) == connection.user.id:
+        flows.pop(msg["flow_id"])
         try:
             hass.config_entries.options.async_abort(msg["flow_id"])
         except UnknownFlow:
