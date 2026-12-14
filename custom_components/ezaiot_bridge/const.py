@@ -51,7 +51,10 @@ GENERAL_UNIQUE_ID = "general"
 
 # Tuya Local: eigene Anpassungen nach Updates automatisch einspielen (Optionen, standardmäßig an)
 CONF_TUYA_PATCH = "tuya_local_patch"
-DEFAULT_TUYA_PATCH = True
+# Neuinstallationen: aus, bis ausdrücklich zugestimmt wurde
+DEFAULT_TUYA_PATCH = False
+# Einträge aus früheren Versionen ohne gespeicherten Wert: dort war die Funktion immer an
+LEGACY_TUYA_PATCH = True
 
 PLATFORMS = ["time", "number", "switch", "button", "select", "sensor", "binary_sensor"]
 

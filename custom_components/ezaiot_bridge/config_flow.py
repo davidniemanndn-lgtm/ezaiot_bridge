@@ -254,6 +254,16 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         eligible = _ezaiot_climates(self.hass)
 
+        # Ohne Zustimmung wird Tuya Local nicht angefasst: zuerst fragen, wenn noch kein
+        # EZAIoT-Thermostat da ist (ohne die Gerätedefinition kann es keins geben)
+        if (
+            user_input is None
+            and not getattr(self, "_asked", False)
+            and not tuya_patch.patch_enabled(self.hass)
+            and not _ezaiot_climates(self.hass, include_configured=True)
+        ):
+            return await self.async_step_tuya_consent()
+
         if user_input is not None:
             if user_input.get(CONF_ALLOW_OTHER):
                 return await self.async_step_other()
@@ -271,6 +281,34 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors["base"] = self._missing_error()
         fields[vol.Optional(CONF_ALLOW_OTHER, default=False)] = selector.BooleanSelector()
         return self.async_show_form(step_id="user", data_schema=vol.Schema(fields), errors=errors)
+
+    async def async_step_tuya_consent(self, user_input=None):
+        """Erklären, was an Tuya Local geändert wird, und nur mit Haken einspielen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._asked = True
+            if not user_input.get(CONF_TUYA_PATCH):
+                return await self.async_step_user()
+            try:
+                result = await tuya_patch.async_apply_now(self.hass)
+            except HomeAssistantError as err:
+                errors["base"] = getattr(err, "translation_key", None) or "tuya_local_apply_failed"
+            else:
+                if tuya_patch.general_entry(self.hass) is None:
+                    await self.hass.config_entries.flow.async_init(
+                        DOMAIN, context={"source": config_entries.SOURCE_IMPORT}, data={CONF_TUYA_PATCH: True}
+                    )
+                if result is not None and result.changed:
+                    return self.async_abort(reason="tuya_restart")
+                return await self.async_step_user()
+        return self.async_show_form(
+            step_id="tuya_consent",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_TUYA_PATCH, default=False): selector.BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={"backup": f"{tuya_patch.BACKUP_SUBDIR}/<Version>/"},
+        )
 
     async def async_step_other(self, user_input=None):
         """Anderes Tuya-Local-Thermostat auf eigenes Risiko (ohne Prüfung der Gerätedefinition).
@@ -354,6 +392,8 @@ class EzaiotBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_CLIMATE_ENTITY: climate_id,
                 CONF_DP30_ENTITY: dp30_id,
                 CONF_DP106_ENTITY: dp106_id,
+                # Neu eingerichtet: ohne allgemeinen Eintrag gilt keine Zustimmung
+                CONF_TUYA_PATCH: False,
             },
             options=options,
         )
@@ -637,9 +677,9 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                 else:
                     data[key] = value
             restore = False
-            if isinstance(tuya_input, dict):
-                data[CONF_TUYA_PATCH] = bool(tuya_input.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH))
-                restore = bool(tuya_input.get(CONF_TUYA_RESTORE)) and self._admin()
+            if isinstance(tuya_input, dict) and self._admin():
+                data[CONF_TUYA_PATCH] = bool(tuya_input.get(CONF_TUYA_PATCH, tuya_patch.patch_enabled(self.hass)))
+                restore = bool(tuya_input.get(CONF_TUYA_RESTORE))
             old_hub = calendars.normalize(opts)
             new_hub = calendars.from_input(cal_input) if isinstance(cal_input, dict) else old_hub
             data = calendars.apply_to_options(data, new_hub)
@@ -682,7 +722,7 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         }
         backup = await _tuya_backup_text(self.hass)
         tuya = {
-            vol.Optional(CONF_TUYA_PATCH, default=opts.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH)): selector.BooleanSelector(),
+            vol.Optional(CONF_TUYA_PATCH, default=tuya_patch.patch_enabled(self.hass)): selector.BooleanSelector(),
         }
         if backup != "–" and self._admin():
             tuya[vol.Optional(CONF_TUYA_RESTORE, default=False)] = selector.BooleanSelector()
@@ -692,9 +732,10 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
                 {"collapsed": False},
             ),
             vol.Optional(SECTION_COSTS): section(vol.Schema(costs), {"collapsed": True}),
-            vol.Optional(SECTION_TUYA): section(vol.Schema(tuya), {"collapsed": True}),
         }
+        # Tuya Local ändert Dateien: Abschnitt nur für Administratoren
         if self._admin():
+            fields[vol.Optional(SECTION_TUYA)] = section(vol.Schema(tuya), {"collapsed": True})
             fields[vol.Optional(SECTION_PERMISSIONS)] = section(
                 vol.Schema(await self._permission_fields(opts)), {"collapsed": True}
             )
