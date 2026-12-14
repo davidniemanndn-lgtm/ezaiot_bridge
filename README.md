@@ -645,7 +645,7 @@ So the one restart Tuya Local asks for after an update is enough.
 **Settings:** the integration creates an extra entry **EZAIoT Bridge** by itself (once, next to your thermostats). Its *Configure* opens the **hub: settings for all thermostats** (calendar rules, heating costs, Tuya Local); a thermostat's *Configure* only has that thermostat's settings.
 
 - *Tuya Local → Apply changes automatically*: on by default. Applies to all thermostats.
-- *Tuya Local → Restore Tuya Local now* (shown once a backup exists): after saving, asks once more, then puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local`.
+- *Tuya Local → Restore Tuya Local now* (shown once a backup exists): after saving, asks once more, then puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local` (administrators only; automations may call it).
 
 **Device EZAIoT Bridge:** the general entry has a service device with two buttons (under *Configuration*) and diagnostic sensors. All of them can be put on a dashboard:
 
