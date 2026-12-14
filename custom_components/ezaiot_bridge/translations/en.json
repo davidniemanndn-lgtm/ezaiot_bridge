@@ -18,6 +18,13 @@
         "data": {
           "climate_entity": "Thermostat"
         }
+      },
+      "tuya_consent": {
+        "title": "Modify Tuya Local?",
+        "description": "For the weekly schedule and display settings to work, the bridge has to change files of the **Tuya Local** integration:\n\n- create or replace the device definition `ezaiot_r9lite_thermostat.yaml`\n- add missing names and icons to `icons.json`, `translations/de.json` and `translations/en.json`\n\nThe original files are backed up to `{backup}` first. After a Tuya Local update the bridge applies the changes again (checked every 5 minutes and on shutdown). You can turn this off or undo it at any time under *EZAIoT Bridge → Configure → Tuya Local*.\n\nWithout the tick, nothing is changed.",
+        "data": {
+          "tuya_local_patch": "Yes, modify Tuya Local"
+        }
       }
     },
     "error": {
@@ -25,10 +32,13 @@
       "dp30_restart_needed": "The EZAIoT bridge has just added the device definition to Tuya Local. Restart Home Assistant once (Settings → Repairs), then the weekly schedule entity (DP 30) is available.",
       "no_ezaiot_found": "No EZAIoT thermostat found. Add the thermostat to Tuya Local first (device type 'EZAIoT R9Lite'). If you have just added a thermostat or the device definition was just applied, restart Home Assistant once.",
       "not_tuya_local": "This thermostat does not come from Tuya Local. The bridge only works with thermostats from Tuya Local.",
-      "all_configured": "All EZAIoT thermostats from Tuya Local are already set up. Add a new thermostat to Tuya Local first."
+      "all_configured": "All EZAIoT thermostats from Tuya Local are already set up. Add a new thermostat to Tuya Local first.",
+      "tuya_local_not_found": "Tuya Local was not found as a custom integration.",
+      "tuya_local_apply_failed": "Tuya Local could not be updated."
     },
     "abort": {
-      "already_configured": "This thermostat is already configured."
+      "already_configured": "This thermostat is already configured.",
+      "tuya_restart": "Tuya Local has been modified. Restart Home Assistant (Settings → Repairs). Then add the thermostat in Tuya Local and set up the bridge."
     }
   },
   "options": {
@@ -179,7 +189,7 @@
               "tuya_local_restore": "Restore Tuya Local now"
             },
             "data_description": {
-              "tuya_local_patch": "Applies to all thermostats. After applying on startup, a restart is offered under Settings → Repairs.",
+              "tuya_local_patch": "Applies to all thermostats. Changes files of Tuya Local: device definition, icons and names (the originals are backed up first). Applied again after Tuya Local updates. Off = Tuya Local is not touched.",
               "tuya_local_restore": "After saving, puts the original files back (with confirmation) and turns automatic applying off."
             }
           },

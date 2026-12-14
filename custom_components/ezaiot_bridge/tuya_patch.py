@@ -5,7 +5,9 @@ Damit gehen unsere Änderungen verloren: die Gerätedefinition ezaiot_r9lite_the
 (u. a. DP 30 und DP 106 als Text-Entitäten) sowie die Namen und Symbole in icons.json,
 translations/de.json und translations/en.json.
 
-Beim Start prüft die Bridge das einmal (abschaltbar im Eintrag „EZAIoT Bridge – Allgemein“):
+Geändert wird nur mit Zustimmung (bei der Einrichtung oder per Schalter im Eintrag
+„EZAIoT Bridge – Allgemein“). Ältere Einrichtungen behalten die Funktion.
+Ist sie an, prüft die Bridge beim Start:
 - Die YAML wird durch unsere Fassung ersetzt, wenn sie abweicht.
 - In die JSON-Dateien werden nur fehlende Schlüssel ergänzt. Vorhandene Einträge von
   Tuya Local bleiben unverändert.
@@ -38,7 +40,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_KIND, CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH, DOMAIN, KIND_GENERAL
+from .const import CONF_KIND, CONF_TUYA_PATCH, DOMAIN, KIND_GENERAL, LEGACY_TUYA_PATCH
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -196,10 +198,17 @@ def restore_backup(tuya: TuyaLocal, config_dir: Path) -> PatchResult:
     if not files:
         raise FileNotFoundError(str(folder))
     result = PatchResult()
+    base = tuya.path.resolve()
     for rel, existed in files.items():
-        if ".." in Path(rel).parts:
-            continue
         target = tuya.path / rel
+        try:
+            # Nur Dateien innerhalb von Tuya Local, auch wenn der Backup-Index verändert wurde
+            if Path(rel).is_absolute() or ".." in Path(rel).parts:
+                raise ValueError(rel)
+            target.resolve().relative_to(base)
+        except (OSError, ValueError):
+            _LOGGER.warning("Eintrag im Backup-Index übersprungen: %s", rel)
+            continue
         try:
             if existed:
                 _write_atomic(target, (folder / rel).read_text(encoding="utf-8"))
@@ -316,12 +325,15 @@ def general_entry(hass: HomeAssistant):
 def patch_enabled(hass: HomeAssistant) -> bool:
     """Automatik an? Steht im allgemeinen Eintrag."""
     if (general := general_entry(hass)) is not None:
-        return bool(general.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH))
+        return bool(general.options.get(CONF_TUYA_PATCH, LEGACY_TUYA_PATCH))
     # Allgemeiner Eintrag noch nicht angelegt (erster Start nach dem Update): früher stand der
-    # Schalter in jedem Thermostat. Ohne Thermostat (Neuinstallation) gilt der Standard = an,
-    # sonst fände die Einrichtung die Wochenplan-Entität (DP 30) nicht.
+    # Schalter in jedem Thermostat. Ohne Eintrag (Neuinstallation) wird nichts geändert.
     entries = hass.config_entries.async_entries(DOMAIN)
-    return all(e.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) for e in entries)
+    if not entries:
+        return False
+    return all(
+        e.options.get(CONF_TUYA_PATCH, e.data.get(CONF_TUYA_PATCH, LEGACY_TUYA_PATCH)) for e in entries
+    )
 
 
 @callback
@@ -330,7 +342,7 @@ def async_set_patch_enabled(hass: HomeAssistant, enabled: bool) -> None:
     general = general_entry(hass)
     entries = [general] if general is not None else hass.config_entries.async_entries(DOMAIN)
     for entry in entries:
-        if entry.options.get(CONF_TUYA_PATCH, DEFAULT_TUYA_PATCH) != enabled:
+        if entry.options.get(CONF_TUYA_PATCH) != enabled:
             hass.config_entries.async_update_entry(
                 entry, options={**entry.options, CONF_TUYA_PATCH: enabled}
             )
@@ -499,6 +511,7 @@ async def _async_start_watch(hass: HomeAssistant, path: Path) -> None:
         await _async_check("update")
 
     async def _async_on_stop(_event) -> None:
+        hass.data.pop(DATA_WATCH, None)  # einmaliger Listener: nicht mehr abmelden
         # Letzte Chance vor dem Neustart (z. B. direkt nach dem HACS-Update neu gestartet)
         await _async_check("stop")
 
@@ -506,6 +519,14 @@ async def _async_start_watch(hass: HomeAssistant, path: Path) -> None:
         async_track_time_interval(hass, _async_on_interval, WATCH_INTERVAL, cancel_on_shutdown=True),
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_on_stop),
     )
+
+
+@callback
+def async_stop_watch(hass: HomeAssistant) -> None:
+    """Intervall und Stop-Listener abmelden (letzter Eintrag entladen)."""
+    for unsub in hass.data.pop(DATA_WATCH, ()):
+        unsub()
+    hass.data.pop(DATA_DONE, None)  # beim nächsten Einrichten wieder prüfen und überwachen
 
 
 async def async_apply_now(hass: HomeAssistant) -> PatchResult:

@@ -9,7 +9,7 @@ from typing import Callable
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry, ConfigEntryState
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
@@ -29,7 +29,6 @@ from .const import (
     COST_KEYS,
     CONF_KIND,
     CONF_TUYA_PATCH,
-    DEFAULT_TUYA_PATCH,
     KIND_GENERAL,
     CONF_CLIMATE_ENTITY,
     CONF_DP30_ENTITY,
@@ -335,9 +334,14 @@ async def _async_general_options_updated(hass: HomeAssistant, entry: ConfigEntry
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Entlädt die Integration."""
-    if _is_general(entry):
-        return await hass.config_entries.async_unload_platforms(entry, GENERAL_PLATFORMS)
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    platforms = GENERAL_PLATFORMS if _is_general(entry) else PLATFORMS
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
     if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
+        if not _is_general(entry):
+            hass.data[DOMAIN].pop(entry.entry_id, None)
+        if not any(
+            other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
+            for other in hass.config_entries.async_entries(DOMAIN)
+        ):
+            tuya_patch.async_stop_watch(hass)
     return unload_ok

@@ -6,7 +6,7 @@ Dadurch gelten dieselben Felder, Prüfungen und Rückfragen wie in HA selbst.
 
 Wer darf: Administratoren und die Benutzer in `settings_users` (Optionen des Eintrags
 „EZAIoT Bridge – Allgemein“). Das prüft das Backend bei jedem Befehl, die Karte blendet nur aus.
-Nur für Administratoren: die Liste selbst und „Tuya Local jetzt wiederherstellen“.
+Nur für Administratoren: die Liste selbst und der Abschnitt „Tuya Local“.
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from .const import (
     CONF_KIND,
     CONF_SETTINGS_USERS,
     CONTEXT_ADMIN,
-    CONF_TUYA_RESTORE,
     DOMAIN,
     KIND_GENERAL,
     SECTION_PERMISSIONS,
@@ -125,9 +124,7 @@ def _strip_admin_fields(user_input: dict[str, Any]) -> dict[str, Any]:
     data = dict(user_input)
     data.pop(SECTION_PERMISSIONS, None)
     data.pop(CONF_SETTINGS_USERS, None)
-    tuya = data.get(SECTION_TUYA)
-    if isinstance(tuya, dict):
-        data[SECTION_TUYA] = {k: v for k, v in tuya.items() if k != CONF_TUYA_RESTORE}
+    data.pop(SECTION_TUYA, None)  # ändert Dateien von Tuya Local
     return data
 
 

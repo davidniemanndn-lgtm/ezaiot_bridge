@@ -379,7 +379,7 @@ Home Assistant shows **Configure** of an integration to administrators only. So 
 |---|---|---|
 | **Who can change settings** | Administrators only (default) / administrators and selected users | Option `settings_users` of the entry *EZAIoT Bridge – General* |
 
-You set the list in the card editor under **User permissions** (admins only) or in the integration: *EZAIoT Bridge – General* → **Configure** → **User permissions**. The gear is shown to administrators and to the users on the list, no one else sees it. Home Assistant checks the permission on every save, so hiding the gear is not the only protection. The list itself and **Restore Tuya Local** stay administrator-only. After saving, the entry reloads, so the entities of that room are unavailable for a few seconds.
+You set the list in the card editor under **User permissions** (admins only) or in the integration: *EZAIoT Bridge – General* → **Configure** → **User permissions**. The gear is shown to administrators and to the users on the list, no one else sees it. Home Assistant checks the permission on every save, so hiding the gear is not the only protection. The list itself and the **Tuya Local** section stay administrator-only. After saving, the entry reloads, so the entities of that room are unavailable for a few seconds.
 
 ### Custom schedule mode (week plan)
 
@@ -644,7 +644,7 @@ So the one restart Tuya Local asks for after an update is enough.
 
 **Settings:** the integration creates an extra entry **EZAIoT Bridge** by itself (once, next to your thermostats). Its *Configure* opens the **hub: settings for all thermostats** (calendar rules, heating costs, Tuya Local); a thermostat's *Configure* only has that thermostat's settings.
 
-- *Tuya Local → Apply changes automatically*: on by default. Applies to all thermostats.
+- *Tuya Local → Apply changes automatically*: off on new installations. You are asked during setup, with a list of what gets changed; without your consent Tuya Local is not touched. Installations from earlier versions keep it on. Applies to all thermostats.
 - *Tuya Local → Restore Tuya Local now* (shown once a backup exists): after saving, asks once more, then puts the original files back and turns the automatic option off. Restart Home Assistant afterwards (*Settings → Repairs* offers it). Also available as the action `ezaiot_bridge.restore_tuya_local` (administrators only; automations may call it).
 
 **Device EZAIoT Bridge:** the general entry has a service device with two buttons (under *Configuration*) and diagnostic sensors. All of them can be put on a dashboard:
