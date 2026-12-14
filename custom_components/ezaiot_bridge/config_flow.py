@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
-import re
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -124,13 +123,6 @@ GENERAL_SECTIONS = {
 }
 
 
-# Dienstkonten, die keine echten Menschen sind (wie in der Karte)
-_SERVICE_NAMES = re.compile(
-    r"^(claude|mqtt|mqtt[-_ ]?user|node[-_ ]?red|esphome|zigbee2mqtt|music assistant|supervisor|home assistant.*)$",
-    re.IGNORECASE,
-)
-
-
 def _suggested(options: dict, key: str) -> dict:
     value = options.get(key)
     return {"suggested_value": value} if value not in (None, "", []) else {}
@@ -156,9 +148,10 @@ def _notify_target_exists(hass: HomeAssistant, target: str) -> bool:
     domain, _, service = target.partition(".")
     if not service:
         domain, service = "notify", target
-    return hass.services.has_service(domain, service) or (
-        domain == "notify" and hass.states.get(target) is not None
-    )
+    # Nur Benachrichtigungen: sonst ließe sich hier jeder beliebige Dienst eintragen
+    if domain != "notify":
+        return False
+    return hass.services.has_service(domain, service) or hass.states.get(target) is not None
 
 
 def _detect_tuya_text_entities(
@@ -721,8 +714,6 @@ class EzaiotGeneralOptionsFlow(config_entries.OptionsFlow):
         options = []
         for user in await self.hass.auth.async_get_users():
             if user.system_generated or not user.is_active or user.is_admin:
-                continue
-            if _SERVICE_NAMES.match(user.name or ""):
                 continue
             options.append({"value": user.id, "label": user.name or user.id})
         known = {o["value"] for o in options}

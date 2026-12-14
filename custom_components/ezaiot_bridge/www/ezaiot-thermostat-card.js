@@ -467,7 +467,7 @@ function showButtonLabels(cfg) {
   return cardStyle(cfg?.card_style) !== "classic";
 }
 
-// Benutzerrechte nach dem gemeinsamen Standard aller Karten von David:
+// Benutzerrechte nach dem gemeinsamen Standard aller Karten:
 // "Wer sieht es" (*_visible_users + *_visible_mode only/except) und
 // "Wer darf bedienen" (restricted_users + restricted_mode). Alte Schlüssel
 // werden beim Laden übernommen; der Editor speichert nur noch die neuen.
@@ -512,7 +512,7 @@ const ezSaveScheduleButton = (hass, selectId) => {
 };
 
 // ---------------------------------------------------------------- Benutzerrechte im Editor
-// Gleiche Bedienung wie in den anderen Karten von David (gemeinsamer Standard):
+// Gleiche Bedienung wie in den anderen Karten (gemeinsamer Standard):
 // Zusammenfassung, Haken-Liste der HA-Benutzer mit Bild/Initialen, Art der Auswahl
 // erst sichtbar, wenn jemand angehakt ist.
 
@@ -546,8 +546,6 @@ const ezHiddenNote = (haCard, show, hass) => {
   note.querySelector("span").textContent = EZ_PERM[detectLang(hass)].hidden;
 };
 
-// Dienstkonten, die keine echten Menschen sind (Claude, mqtt, Supervisor usw.)
-const EZ_SERVICE_NAMES = /^(claude|mqtt|mqtt[-_ ]?user|node[-_ ]?red|esphome|zigbee2mqtt|music assistant|supervisor|home assistant.*)$/i;
 let ezUsersPromise = null;
 /** HA-Benutzer laden (nur Admins dürfen das); Ergebnis: [{ id, name, pic }] */
 const ezLoadUsers = (hass) => {
@@ -559,7 +557,7 @@ const ezLoadUsers = (hass) => {
           if (id.startsWith("person.") && s?.attributes?.user_id) pics[s.attributes.user_id] = s.attributes.entity_picture || null;
         });
         return (Array.isArray(list) ? list : [])
-          .filter((u) => !u.system_generated && u.is_active !== false && !EZ_SERVICE_NAMES.test(u.name || u.username || ""))
+          .filter((u) => !u.system_generated && u.is_active !== false)
           .map((u) => ({ id: u.id, name: u.name || u.username || u.id, pic: pics[u.id] || null,
             admin: (u.group_ids || []).includes("system-admin") || u.is_owner === true }))
           .sort((a, b) => a.name.localeCompare(b.name));
@@ -3762,7 +3760,7 @@ class EzaiotThermostatCard extends HTMLElement {
 
         <div class="section-header">
           <ha-icon icon="mdi:calendar-month-outline"></ha-icon>
-          <span>${titleBase} ${tr.title_suffix}</span>
+          <span>${escapeHtml(titleBase)} ${tr.title_suffix}</span>
           <span class="profile-badge" id="schedule-profile"></span>
           <button type="button" class="ez-gear" hidden title="${escapeHtml(ezSetT(hass).open)}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>
         </div>
@@ -4598,8 +4596,8 @@ class EzaiotThermostatCard extends HTMLElement {
             ${
               p.default
                 ? `<div class="pp-hint">${escapeHtml(tr.base_hint)}</div>`
-                : `<div class="pp-row"><label>${escapeHtml(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
-                   <div class="pp-row"><label>${escapeHtml(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
+                : `<div class="pp-row"><label>${escapeHtml(tr.period_from)}</label><input type="date" data-f="start" value="${escapeHtml(start)}"></div>
+                   <div class="pp-row"><label>${escapeHtml(tr.period_to)}</label><input type="date" data-f="end" value="${escapeHtml(end)}"></div>
                    <div class="pp-actions">${p.period ? `<button type="button" data-a="period-clear" data-name="${name}">${escapeHtml(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${escapeHtml(tr.period_save)}</button></div>`
             }
             <div class="pp-row"><label>${escapeHtml(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${name}"><button type="button" class="pp-icon primary" data-a="rename" data-name="${name}" title="${escapeHtml(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>
@@ -5076,7 +5074,7 @@ class EzaiotThermostatCard extends HTMLElement {
         .map(
           (c) => `
         <div class="info-chip ${c.open ? "open" : ""}" data-more-info="${escapeHtml(c.entity)}" title="${escapeHtml(c.until ? c.label.replace("{t}", "") : c.label)}">
-          ${c.kind && prismChips ? pzContactIcon(c.kind, c.open) : `<ha-icon icon="${c.icon}"></ha-icon>`}
+          ${c.kind && prismChips ? pzContactIcon(c.kind, c.open) : `<ha-icon icon="${escapeHtml(c.icon)}"></ha-icon>`}
           <span${c.until ? ` data-until="${escapeHtml(c.until)}" data-tpl="${escapeHtml(c.label)}"` : ""}>${escapeHtml(c.until ? fmtCountdown(c.label, c.until) : c.label)}</span>
         </div>
       `
@@ -5132,7 +5130,7 @@ class EzaiotThermostatCard extends HTMLElement {
         if (bridge && !opts.includes("custom")) opts.push("custom");
         if (sel.options.length !== opts.length) {
           sel.innerHTML = opts
-            .map((o) => `<option value="${o}">${o === "custom" ? t(hass).modes.custom : scheduleModeLabel(hass, st, o)}</option>`)
+            .map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o === "custom" ? t(hass).modes.custom : scheduleModeLabel(hass, st, o))}</option>`)
             .join("");
         }
         const mode = bridge?.scheduleMode || st.state;
@@ -6175,8 +6173,8 @@ class EzaiotRoomsCard extends HTMLElement {
           const rename = esc(ed.rename ?? p.name);
           const baseHint = p.base.length ? `<div class="hint">${esc(fmt(tr.base_skip, { list: p.base.map((r) => r.name).join(", ") }))}</div>` : "";
           html += `<div class="pedit">
-            <div class="row"><label>${esc(tr.period_from)}</label><input type="date" data-f="start" value="${start}"></div>
-            <div class="row"><label>${esc(tr.period_to)}</label><input type="date" data-f="end" value="${end}"></div>
+            <div class="row"><label>${esc(tr.period_from)}</label><input type="date" data-f="start" value="${esc(start)}"></div>
+            <div class="row"><label>${esc(tr.period_to)}</label><input type="date" data-f="end" value="${esc(end)}"></div>
             <div class="actions">${p.periods.size ? `<button type="button" data-a="period-clear" data-name="${name}">${esc(tr.period_clear)}</button>` : ""}<button type="button" class="primary" data-a="period-save" data-name="${name}">${esc(tr.period_save)}</button></div>
             ${baseHint}
             <div class="row"><label>${esc(tr.rename)}</label><input type="text" maxlength="24" data-f="rename" value="${rename}"><button type="button" class="icon primary" data-a="rename" data-name="${name}" title="${esc(tr.rename)}"><ha-icon icon="mdi:check"></ha-icon></button></div>

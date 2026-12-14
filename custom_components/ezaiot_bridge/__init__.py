@@ -13,6 +13,7 @@ from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
@@ -226,7 +227,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def _restore_tuya_local(call: ServiceCall) -> None:
         await tuya_patch.async_restore(hass)
 
-    hass.services.async_register(DOMAIN, "restore_tuya_local", _restore_tuya_local)
+    # Nur Administratoren; Automationen ohne Benutzer dürfen weiterhin
+    async_register_admin_service(hass, DOMAIN, "restore_tuya_local", _restore_tuya_local)
 
     # Einstellungen in der Karte (Optionen-Dialog per WebSocket, mit Rechteprüfung)
     websocket.async_register(hass)

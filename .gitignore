@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Lokale Arbeitsnotizen, nicht veroeffentlichen
+CLAUDE.md
